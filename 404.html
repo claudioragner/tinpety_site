@@ -33,6 +33,13 @@
     font-weight: bold;
   }
   .btn:hover { background: #4316d6; }
+  .btn-site {
+    display: inline-block; margin-left: 8px;
+    color: #5c26ff; border: 2px solid #5c26ff; text-decoration: none;
+    padding: 12px 20px; border-radius: 8px; font-weight: bold;
+  }
+  .btn-site:hover { background: #f1ecff; }
+  .btn-site[hidden] { display: none; }
   .small { font-size: 12px; color: #999; margin-top: 16px; }
 </style>
 </head>
@@ -45,6 +52,7 @@
        href="https://play.google.com/store/apps/details?id=app.tinpety">
        Baixar o Tinpety
     </a>
+    <a id="siteBtn" class="btn-site" href="/entrar/" hidden>Ver no site</a>
     <p class="small">Se o app não abrir automaticamente, toque no botão acima.</p>
   </div>
 
@@ -78,6 +86,14 @@
         // Desktop ou caminho desconhecido: mostra a opção de download
         document.getElementById("msg").textContent =
           "Baixe o Tinpety para ver este pet.";
+      }
+
+      // Fora do Android, o pet também pode ser visto no site (exige login)
+      if (petId && !isAndroid) {
+        var site = document.getElementById("siteBtn");
+        site.setAttribute("href", "/perfil/pet/?id=" + petId);
+        site.hidden = false;
+        document.querySelector(".small").textContent = "No site, entre com a sua conta Tinpety para ver o perfil.";
       }
     })();
   </script>

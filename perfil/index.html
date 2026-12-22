@@ -91,6 +91,10 @@
 
   .grade { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; list-style: none; }
   .pet { min-width: 0; }
+  .pet a { display: block; color: inherit; text-decoration: none; border-radius: 16px; }
+  .pet a:hover .pet-nome { color: var(--brand); }
+  .pet a:hover .pet-foto img { transform: scale(1.03); }
+  .pet-foto img { transition: transform .2s; }
   .pet-foto {
     position: relative; overflow: hidden; aspect-ratio: 1 / 1;
     border-radius: 16px; background: var(--brand-light);
@@ -251,7 +255,7 @@
 </footer>
 
 <script type="module">
-  import { observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, sair, toast, MSG } from '/conta/conta.js?v=2';
+  import { observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, sair, toast, MSG } from '/conta/conta.js?v=3';
 
   const grade = document.getElementById('grade');
   const busca = document.getElementById('busca');
@@ -306,7 +310,10 @@
       const nome = document.createElement('p');
       nome.className = 'pet-nome';
       nome.textContent = p.nome;
-      li.append(foto, nome);
+      const link = document.createElement('a');
+      link.href = `/perfil/pet/?id=${encodeURIComponent(p.id)}`;
+      link.append(foto, nome);
+      li.appendChild(link);
       return li;
     }));
   }

@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pet — Tinpety</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/png" href="/favicon.png?v=2"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #5c26ff;
+    --brand-dark: #4316d6;
+    --brand-light: #f1ecff;
+    --ink: #1a1a2e;
+    --text: #424254;
+    --muted: #8a8a9a;
+    --line: #ececf2;
+    --erro: #d32f2f;
+    --sucesso: #2e7d32;
+  }
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    color: #212121;
+    background: #ffffff;
+  }
+  header a, footer a { color: inherit; text-decoration: none; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cabeçalho e menu (igual à home) */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+  }
+  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+  .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
+  .nav-links .nav-cta {
+    background: var(--brand); color: #fff;
+    padding: 9px 18px; border-radius: 999px;
+  }
+  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
+  #menu-toggle { display: none; }
+  .menu-btn { display: none; cursor: pointer; padding: 8px; }
+  .menu-btn span {
+    display: block; width: 22px; height: 2px; margin: 5px 0;
+    background: var(--ink); border-radius: 2px;
+  }
+
+  /* Página do pet (espelha a PerfilPetActivity do app) */
+  main.pet-pagina { max-width: 1080px; margin: 0 auto; padding: 24px 20px 56px; min-height: calc(100vh - 69px); }
+  .voltar { display: inline-block; font-size: 14px; color: var(--brand); text-decoration: none; margin-bottom: 18px; }
+  .voltar:hover { text-decoration: underline; }
+  .cabecalho { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
+  .foto-quadrada {
+    position: relative; overflow: hidden; flex: none;
+    border-radius: 16px; background: var(--brand-light); color: var(--brand);
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+  }
+  .foto-quadrada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .foto-quadrada img.recortada { inset: auto; max-width: none; object-fit: fill; }
+  .falecido img { filter: grayscale(1); }
+  .cabecalho .foto-quadrada { width: 120px; height: 120px; font-size: 44px; }
+  .cabecalho-info { flex: 1; min-width: 0; }
+  .cabecalho-info h1 { font-size: 26px; color: var(--ink); overflow-wrap: anywhere; }
+  .cabecalho-info .arroba { font-size: 15px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .btn-compartilhar {
+    flex: none; display: flex; align-items: center; gap: 8px;
+    background: none; border: 1.5px solid var(--line); border-radius: 999px;
+    padding: 9px 16px; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer;
+  }
+  .btn-compartilhar:hover { border-color: var(--brand); color: var(--brand); }
+  .btn-compartilhar svg { width: 18px; height: 18px; }
+  .tarja-perdido {
+    background: #fdecea; color: #b71c1c; border-radius: 12px; padding: 12px 16px; margin-bottom: 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    font-size: 14px; line-height: 1.5;
+  }
+  .tarja-perdido strong { display: block; font-size: 15px; }
+  .tarja-perdido a {
+    background: #1faa59; color: #fff; text-decoration: none; font-weight: 600;
+    padding: 9px 16px; border-radius: 999px; font-size: 14px; white-space: nowrap;
+  }
+  .tarja-perdido a:hover { background: #178a47; }
+
+  .abas { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .abas button {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
+    padding: 12px 8px; font: inherit; font-size: 15px; font-weight: 500; color: var(--muted); cursor: pointer;
+  }
+  .abas button svg { width: 20px; height: 20px; flex: none; }
+  .abas button[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+  .abas button:hover { color: var(--brand); }
+
+  .grade-fotos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; list-style: none; }
+  .grade-fotos button { display: block; width: 100%; aspect-ratio: 1 / 1; border: 0; padding: 0; cursor: zoom-in; border-radius: 12px; }
+  .grade-fotos .foto-quadrada { width: 100%; height: 100%; border-radius: 12px; }
+
+  .secao { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; }
+  .secao h2 { font-size: 17px; color: var(--ink); margin-bottom: 4px; }
+  .secao h3 { font-size: 13px; font-weight: 600; color: var(--brand); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 6px; }
+  .secao dl { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 16px; font-size: 14px; line-height: 1.5; }
+  .secao dt { color: var(--muted); }
+  .secao dd { color: var(--ink); overflow-wrap: anywhere; }
+  .secao dd a { color: var(--brand); text-decoration: none; font-weight: 500; }
+  .secao dd a:hover { text-decoration: underline; }
+
+  .geracao { text-align: center; }
+  .geracao h2 { font-size: 14px; font-weight: 600; color: var(--brand); margin-bottom: 10px; }
+  .fileira { display: flex; justify-content: center; gap: 12px; overflow-x: auto; padding: 2px 2px 6px; list-style: none; }
+  .fileira li { flex: none; width: 104px; }
+  .fileira a { color: var(--ink); text-decoration: none; display: block; }
+  .fileira .foto-quadrada { width: 104px; height: 104px; border-radius: 14px; font-size: 34px; }
+  .fileira p { font-size: 13px; font-weight: 500; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fileira a:hover p { color: var(--brand); }
+  .conector { color: #c9bdfb; font-size: 14px; margin: 8px 0; text-align: center; }
+
+  .vazio-aba { text-align: center; color: var(--muted); font-size: 15px; padding: 40px 16px; }
+  .carregando-aba { text-align: center; padding: 40px 0; }
+  .carregando-aba::after {
+    content: ""; display: inline-block; width: 28px; height: 28px;
+    border: 3px solid var(--brand-light); border-top-color: var(--brand); border-radius: 50%;
+    animation: girar .8s linear infinite;
+  }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .aviso-pagina { text-align: center; padding: 64px 16px; color: var(--text); font-size: 15px; }
+  .aviso-pagina a { color: var(--brand); }
+  [hidden] { display: none !important; }
+
+  /* Visualizador de fotos */
+  .visualizador { margin: auto; border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; }
+  .visualizador::backdrop { background: rgba(10, 10, 20, 0.92); }
+  .visualizador .palco { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .visualizador img { max-width: calc(100vw - 32px); max-height: calc(100vh - 96px); border-radius: 8px; object-fit: contain; }
+  .visualizador button {
+    position: absolute; border: 0; background: rgba(255,255,255,.14); color: #fff; cursor: pointer;
+    width: 48px; height: 48px; border-radius: 50%; font-size: 26px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .visualizador button:hover { background: rgba(255,255,255,.26); }
+  .visualizador .fechar { top: 16px; right: 16px; }
+  .visualizador .anterior { left: 16px; top: 50%; transform: translateY(-50%); }
+  .visualizador .proxima { right: 16px; top: 50%; transform: translateY(-50%); }
+  .visualizador .contador { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.8); font-size: 14px; }
+
+  /* Aviso rápido (equivalente ao Snackbar) */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 100;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
+    color: #fff; font-size: 14px; line-height: 1.4; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity .2s, transform .2s;
+  }
+  .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+  .toast-erro { background: var(--erro); }
+  .toast-sucesso { background: var(--sucesso); }
+
+  /* Rodapé (igual à home) */
+  footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
+  .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+  .footer-grid ul { list-style: none; }
+  .footer-grid li { margin-bottom: 8px; }
+  .footer-grid a:hover { color: var(--brand); }
+  .copyright {
+    border-top: 1px solid var(--line); padding-top: 20px;
+    font-size: 12px; color: var(--muted); text-align: center;
+  }
+
+  /* Celular */
+  @media (max-width: 860px) {
+    .menu-btn { display: block; }
+    .nav-links {
+      display: none; position: absolute; top: 68px; left: 0; right: 0;
+      flex-direction: column; align-items: stretch; gap: 0;
+      background: #ffffff; border-bottom: 1px solid var(--line);
+      padding: 8px 20px 16px;
+    }
+    .nav-links li a { display: block; padding: 12px 0; }
+    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
+    #menu-toggle:checked ~ .nav-links { display: flex; }
+    .footer-grid { grid-template-columns: 1fr; text-align: center; }
+  }
+  @media (max-width: 860px) {
+    .grade-fotos { grid-template-columns: repeat(4, 1fr); }
+  }
+  /* Celular: 3 colunas de fotos, como no app */
+  @media (max-width: 560px) {
+    main.pet-pagina { padding: 16px 12px 40px; }
+    .cabecalho { gap: 14px; flex-wrap: wrap; }
+    .cabecalho .foto-quadrada { width: 88px; height: 88px; font-size: 32px; border-radius: 14px; }
+    .cabecalho-info h1 { font-size: 21px; }
+    .btn-compartilhar { width: 100%; justify-content: center; }
+    .abas button { font-size: 13px; flex-direction: column; gap: 4px; padding: 10px 4px; }
+    .grade-fotos { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grade-fotos button, .grade-fotos .foto-quadrada { border-radius: 10px; }
+    .secao { padding: 14px 16px; }
+    .secao dl { grid-template-columns: 1fr; gap: 0; }
+    .secao dd { margin-bottom: 8px; }
+    .fileira { justify-content: flex-start; }
+    .fileira li { width: 88px; }
+    .fileira .foto-quadrada { width: 88px; height: 88px; }
+    .visualizador .anterior, .visualizador .proxima { top: auto; bottom: 8px; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="container nav">
+    <a class="nav-logo" href="/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <input type="checkbox" id="menu-toggle"/>
+    <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+    <ul class="nav-links">
+      <li><a href="/#recursos">Recursos</a></li>
+      <li><a href="/privacidade/">Privacidade e Termos</a></li>
+      <li><a href="/seguranca-infantil/">Segurança Infantil</a></li>
+      <li><a href="/perfil/">Meus pets</a></li>
+      <li><a class="nav-cta" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Baixar app</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="pet-pagina">
+  <a class="voltar" href="/perfil/" id="voltar">&larr; Meus pets</a>
+
+  <div id="carregando" class="carregando-aba"></div>
+  <p id="nao-encontrado" class="aviso-pagina" hidden>Não encontramos este pet. Ele pode ter sido removido. <a href="/perfil/">Voltar para Meus pets</a></p>
+
+  <div id="conteudo" hidden>
+    <section class="cabecalho">
+      <div class="foto-quadrada" id="pet-foto" aria-hidden="true"></div>
+      <div class="cabecalho-info">
+        <h1 id="pet-nome"></h1>
+        <p class="arroba" id="pet-arroba"></p>
+      </div>
+      <button type="button" class="btn-compartilhar" id="btn-compartilhar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        Compartilhar
+      </button>
+    </section>
+
+    <div class="tarja-perdido" id="tarja-perdido" hidden>
+      <div><strong>⚠️ Este animal está perdido</strong><span id="visto-em"></span></div>
+      <a id="contato-perdido" href="#" target="_blank" rel="noopener" hidden>Falar com o tutor</a>
+    </div>
+
+    <div class="abas" role="tablist" aria-label="Seções do pet">
+      <button type="button" role="tab" id="aba-fotos" aria-controls="painel-fotos" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        Fotos
+      </button>
+      <button type="button" role="tab" id="aba-info" aria-controls="painel-info" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+        Informações
+      </button>
+      <button type="button" role="tab" id="aba-arvore" aria-controls="painel-arvore" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/></svg>
+        Árvore genealógica
+      </button>
+    </div>
+
+    <section role="tabpanel" id="painel-fotos" aria-labelledby="aba-fotos"></section>
+    <section role="tabpanel" id="painel-info" aria-labelledby="aba-info" hidden></section>
+    <section role="tabpanel" id="painel-arvore" aria-labelledby="aba-arvore" hidden></section>
+  </div>
+</main>
+
+<dialog class="visualizador" id="visualizador" aria-label="Foto ampliada">
+  <div class="palco">
+    <img id="foto-grande" alt=""/>
+    <button type="button" class="fechar" id="fechar-foto" aria-label="Fechar">&times;</button>
+    <button type="button" class="anterior" id="foto-anterior" aria-label="Foto anterior">&lsaquo;</button>
+    <button type="button" class="proxima" id="foto-proxima" aria-label="Próxima foto">&rsaquo;</button>
+    <p class="contador" id="contador"></p>
+  </div>
+</dialog>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <img src="/logotipo.svg" alt="Tinpety"/>
+        <p>A rede social do seu pet.</p>
+      </div>
+      <div>
+        <h4>Documentos</h4>
+        <ul>
+          <li><a href="/privacidade/">Política de Privacidade e Termos de Uso</a></li>
+          <li><a href="/seguranca-infantil/">Padrões de Segurança Infantil</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contato</h4>
+        <ul>
+          <li><a href="mailto:suporte@tinpety.com">suporte@tinpety.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
+  </div>
+</footer>
+
+<script type="module">
+  import {
+    observarSessao, ouvirPet, buscarFotosPet, buscarAnimal, buscarPerdido, buscarPetsPorIds,
+    buscarFilhosDe, buscarIrmaos, aplicarRecorte, toast, MSG,
+  } from '/conta/conta.js?v=3';
+
+  const petId = new URLSearchParams(location.search).get('id') || '';
+  const $ = (id) => document.getElementById(id);
+  const vazio = (v) => v === undefined || v === null || String(v).trim() === '';
+  let sessao = null;
+  let pet = null;
+  const carregado = {};   // abas já montadas para o pet atual
+
+  // Voltar: se veio de outra página do site, volta para ela
+  try {
+    const ref = document.referrer ? new URL(document.referrer) : null;
+    if (ref && ref.origin === location.origin && !/^\/(entrar|cadastro)\//.test(ref.pathname)) {
+      $('voltar').addEventListener('click', (e) => { e.preventDefault(); history.back(); });
+      if (!ref.pathname.startsWith('/perfil/')) $('voltar').innerHTML = '&larr; Voltar';
+    }
+  } catch { /* referrer inválido */ }
+
+  // ── Utilidades (PetUtils / InfoPetFragment) ──────────────────────────
+  function lerData(t) {
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((t || '').trim());
+    return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
+  }
+  function idadeEntre(nasc, fim) {
+    const n = lerData(nasc);
+    if (!n) return '';
+    const f = (fim && lerData(fim)) || new Date();
+    let anos = f.getFullYear() - n.getFullYear();
+    let meses = f.getMonth() - n.getMonth();
+    if (f.getDate() < n.getDate()) meses--;
+    if (meses < 0) { anos--; meses += 12; }
+    if (anos < 0) return '';
+    const partes = [];
+    if (anos > 0) partes.push(anos === 1 ? '1 ano' : `${anos} anos`);
+    if (meses > 0) partes.push(meses === 1 ? '1 mês' : `${meses} meses`);
+    return partes.length ? partes.join(' e ') : 'Menos de 1 mês';
+  }
+  function formatarSexo(s) {
+    const v = (s || '').trim();
+    const k = v.toLowerCase();
+    if (['m', 'macho', 'masculino'].includes(k)) return 'Macho';
+    if (['f', 'femea', 'fêmea', 'feminino'].includes(k)) return 'Fêmea';
+    return v ? v[0].toUpperCase() + v.slice(1) : '';
+  }
+  const num = (n, casas) => n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  function formatarPeso(p) {
+    if (vazio(p)) return '';
+    const kg = parseFloat(String(p).trim().replace(/kg|ton|t|g|\s/gi, '').replace(',', '.'));
+    if (Number.isNaN(kg)) return `${p} kg`;
+    if (kg >= 1000) return kg / 1000 >= 10 ? `${num(kg / 1000, 0)} t` : `${num(kg / 1000, 2)} t`;
+    if (kg >= 1) return `${num(kg, 0)} kg`;
+    return `${num(kg * 1000, 0)} g`;
+  }
+  function formatarAltura(a) {
+    if (vazio(a)) return '';
+    const cm = parseFloat(String(a).trim().replace(/mm|cm|m|\s/gi, '').replace(',', '.'));
+    if (Number.isNaN(cm)) return `${a} cm`;
+    if (cm >= 100) return `${num(cm / 100, 2)} m`;
+    if (cm >= 1) return `${num(cm, 1)} cm`;
+    return `${num(cm * 10, 0)} mm`;
+  }
+  const lista = (v) => Array.isArray(v) ? v.filter(Boolean).join(', ') : (vazio(v) ? '' : String(v));
+  const linkPet = (id) => `/perfil/pet/?id=${encodeURIComponent(id)}`;
+  const nomeComArroba = (p) => p.nome && p.identificador ? `${p.nome} (@${p.identificador})` : (p.nome || (p.identificador ? '@' + p.identificador : ''));
+
+  /** Foto quadrada com recorte; sem imagem, mostra a inicial. */
+  function fotoQuadrada(url, recorte, nome, falecido) {
+    const caixa = document.createElement('div');
+    caixa.className = 'foto-quadrada' + (falecido ? ' falecido' : '');
+    const inicial = (nome || '?').trim().charAt(0).toUpperCase();
+    if (url) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.src = url;
+      img.addEventListener('error', () => { caixa.textContent = inicial; }, { once: true });
+      aplicarRecorte(img, recorte);
+      caixa.appendChild(img);
+    } else {
+      caixa.textContent = inicial;
+    }
+    return caixa;
+  }
+
+  // ── Abas ──────────────────────────────────────────────────────────────
+  const ABAS = { fotos: montarFotos, info: montarInfo, arvore: montarArvore };
+  function abrirAba(nome, { atualizarEndereco = true } = {}) {
+    if (!ABAS[nome]) nome = 'fotos';
+    for (const k of Object.keys(ABAS)) {
+      $('aba-' + k).setAttribute('aria-selected', String(k === nome));
+      $('painel-' + k).hidden = k !== nome;
+    }
+    if (atualizarEndereco) history.replaceState(null, '', `${location.pathname}${location.search}#${nome}`);
+    if (pet && !carregado[nome]) { carregado[nome] = true; ABAS[nome](); }
+  }
+  for (const k of Object.keys(ABAS)) $('aba-' + k).addEventListener('click', () => abrirAba(k));
+  // Setas do teclado entre as abas
+  document.querySelector('.abas').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const ks = Object.keys(ABAS);
+    const atual = ks.findIndex((k) => $('aba-' + k).getAttribute('aria-selected') === 'true');
+    const prox = ks[(atual + (e.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length];
+    abrirAba(prox); $('aba-' + prox).focus();
+  });
+
+  function carregandoNo(painel) { painel.innerHTML = '<div class="carregando-aba" role="status" aria-label="Carregando"></div>'; }
+  function vazioNo(painel, texto) {
+    const p = document.createElement('p'); p.className = 'vazio-aba'; p.textContent = texto; painel.replaceChildren(p);
+  }
+  function falhaNo(painel, e) {
+    console.error(e); vazioNo(painel, 'Não foi possível carregar agora. Tente recarregar a página.');
+  }
+
+  // ── Aba Fotos (FotosPetFragment) ──────────────────────────────────────
+  let fotos = [];
+  let fotoAtual = 0;
+  async function montarFotos() {
+    const painel = $('painel-fotos');
+    carregandoNo(painel);
+    try {
+      fotos = await buscarFotosPet(petId);
+    } catch (e) { falhaNo(painel, e); return; }
+    if (!fotos.length) { vazioNo(painel, 'Nenhuma foto adicionada ainda.'); return; }
+    const ul = document.createElement('ul');
+    ul.className = 'grade-fotos';
+    fotos.forEach((f, i) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', `Ampliar foto ${i + 1} de ${fotos.length}`);
+      btn.appendChild(fotoQuadrada(f.url, f.recorte, pet.nome, pet.falecido));
+      btn.addEventListener('click', () => abrirFoto(i));
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+    painel.replaceChildren(ul);
+  }
+  function mostrarFoto(i) {
+    fotoAtual = (i + fotos.length) % fotos.length;
+    const img = $('foto-grande');
+    img.src = fotos[fotoAtual].url;
+    img.style.filter = pet.falecido ? 'grayscale(1)' : '';
+    img.alt = `Foto ${fotoAtual + 1} de ${pet.nome}`;
+    $('contador').textContent = `${fotoAtual + 1} / ${fotos.length}`;
+    $('foto-anterior').hidden = $('foto-proxima').hidden = fotos.length < 2;
+  }
+  function abrirFoto(i) { mostrarFoto(i); $('visualizador').showModal(); }
+  $('fechar-foto').addEventListener('click', () => $('visualizador').close());
+  $('foto-anterior').addEventListener('click', () => mostrarFoto(fotoAtual - 1));
+  $('foto-proxima').addEventListener('click', () => mostrarFoto(fotoAtual + 1));
+  $('visualizador').addEventListener('click', (e) => { if (e.target.classList.contains('palco')) $('visualizador').close(); });
+  $('visualizador').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') mostrarFoto(fotoAtual - 1);
+    if (e.key === 'ArrowRight') mostrarFoto(fotoAtual + 1);
+  });
+  // Deslizar o dedo para trocar de foto no celular
+  let toqueX = null;
+  $('visualizador').addEventListener('touchstart', (e) => { toqueX = e.touches[0].clientX; }, { passive: true });
+  $('visualizador').addEventListener('touchend', (e) => {
+    if (toqueX === null) return;
+    const dx = e.changedTouches[0].clientX - toqueX; toqueX = null;
+    if (Math.abs(dx) > 50 && fotos.length > 1) mostrarFoto(fotoAtual + (dx < 0 ? 1 : -1));
+  });
+
+  // ── Aba Informações (InfoPetFragment) ─────────────────────────────────
+  // Cada seção: [título, [[subtítulo, [[rótulo, valor | {texto, href}], ...]], ...]].
+  // Campos vazios, subseções vazias e seções vazias não aparecem (como no app).
+  function secaoHTML(titulo, subs) {
+    const subsComDados = subs.map(([st, campos]) => [st, campos.filter(([, v]) => v && !vazio(typeof v === 'object' ? v.texto : v))])
+      .filter(([, campos]) => campos.length);
+    if (!subsComDados.length) return null;
+    const sec = document.createElement('section');
+    sec.className = 'secao';
+    const h2 = document.createElement('h2'); h2.textContent = titulo; sec.appendChild(h2);
+    for (const [st, campos] of subsComDados) {
+      const h3 = document.createElement('h3'); h3.textContent = st; sec.appendChild(h3);
+      const dl = document.createElement('dl');
+      for (const [rotulo, valor] of campos) {
+        const dt = document.createElement('dt'); dt.textContent = rotulo;
+        const dd = document.createElement('dd');
+        if (typeof valor === 'object') {
+          const a = document.createElement('a'); a.href = valor.href; a.textContent = valor.texto; dd.appendChild(a);
+        } else dd.textContent = valor;
+        dl.append(dt, dd);
+      }
+      sec.appendChild(dl);
+    }
+    return sec;
+  }
+
+  async function montarInfo() {
+    const painel = $('painel-info');
+    carregandoNo(painel);
+    const p = pet;
+    const ids = [p.paiId, p.maeId].filter((x) => !vazio(x));
+    let animal = null, pais = [];
+    try {
+      [animal, pais] = await Promise.all([
+        buscarAnimal(p.nomeCientifico, p.raca).catch((e) => { console.warn('Catálogo de animais indisponível', e); return null; }),
+        buscarPetsPorIds(ids).catch(() => []),
+      ]);
+    } catch (e) { falhaNo(painel, e); return; }
+
+    const secoes = [];
+    secoes.push(secaoHTML('Dados do Pet', [
+      ['Informações Básicas', [
+        p.falecido ? ['Idade ao falecer', idadeEntre(p.dataNascimento, p.dataFalecimento)] : ['Idade', idadeEntre(p.dataNascimento)],
+        ['Data de Nascimento', p.dataNascimento],
+        p.falecido ? ['Data de Falecimento', p.dataFalecimento] : null,
+        ['Sexo', formatarSexo(p.sexoPet)],
+      ].filter(Boolean)],
+      ['Características Físicas', [
+        ['Peso', formatarPeso(p.peso)],
+        ['Altura', formatarAltura(p.altura)],
+        ['Cor', p.cor],
+      ]],
+    ]));
+    const pai = pais.find((x) => x.id === p.paiId);
+    const mae = pais.find((x) => x.id === p.maeId);
+    secoes.push(secaoHTML('Filiação', [['Pais Registrados', [
+      ['Pai', pai && { texto: nomeComArroba(pai), href: linkPet(pai.id) }],
+      ['Mãe', mae && { texto: nomeComArroba(mae), href: linkPet(mae.id) }],
+    ]]]));
+    secoes.push(secaoHTML('Saúde e Bem-estar', [
+      ['Comportamento', [['Temperamento', p.temperamento]]],
+      ['Condições de Saúde', [['Alergias', p.alergia], ['Doenças/Condições', p.doenca], ['Vacinação', p.vacina]]],
+    ]));
+    secoes.push(secaoHTML('Localização', [['Endereço', [
+      ['Cidade de nascimento', p.cidade], ['Cidade de moradia', p.cidadeMoradia],
+    ]]]));
+    const adocao = p.adocaoPet === true || String(p.adocaoPet).toLowerCase() === 'sim';
+    secoes.push(secaoHTML('Informações de Adoção', [['Status', [
+      ['Disponível para Adoção', adocao ? 'Sim' : 'Não'], ['Motivo da Adoção', p.motivoAdocao],
+    ]]]));
+    if (animal) {
+      const a = (k) => animal[k];
+      secoes.push(secaoHTML('Informações Gerais', [
+        ['Identificação', [['Nomes Comuns', lista(a('nomeComum'))], ['Tipo', a('tipo')], ['Raça', a('raca')]]],
+        ['Classificação Científica', [
+          ['Nome Científico', a('nomeCientifico')], ['Reino', a('reino')], ['Filo', a('filo')], ['Classe', a('classe')],
+          ['Ordem', a('ordem')], ['Família', a('familia')], ['Sub-Família', a('subFamilia')], ['Gênero', a('genero')],
+          ['Espécie', a('especie')], ['Sub-Espécie', a('subEspecie')],
+        ]],
+        ['Morfologia', [
+          ['Porte', a('porte')], ['Peso Médio', a('pesoMedio')], ['Altura Média', a('alturaMedia')],
+          ['Velocidade Máxima', a('velocidadeMaxima')], ['Vida Média', a('vidaMedia')],
+        ]],
+        ['Comportamento', [
+          ['Temperamento', a('temperamento')], ['Nível de Atividade', a('nivelAtividade')], ['Hábito', a('habito')],
+          ['Alimentação', a('alimentacao')], ['Reprodução', a('reproducao')], ['Maturidade Sexual', a('maturidadeSexual')],
+        ]],
+        ['Ecologia', [
+          ['Origem', a('origem')], ['Habitat Natural', a('habitatNatural')], ['Distribuição Geográfica', a('distribuicaoGeografica')],
+          ['Estado de Conservação', a('estadoConservacao')], ['Predadores', a('predador')], ['Uso Principal', a('usoPrincipal')],
+        ]],
+        ['Características', [['Características', a('caracteristica')]]],
+        ['Nomenclatura', [['Ano de Nomeação', a('anoNomeacao')], ['Nomeado por', a('quemNomeou')]]],
+      ]));
+    }
+    const montadas = secoes.filter(Boolean);
+    if (!montadas.length) { vazioNo(painel, 'Nenhuma informação cadastrada ainda.'); return; }
+    painel.replaceChildren(...montadas);
+  }
+
+  // ── Aba Árvore genealógica (ParentescoPetFragment) ────────────────────
+  const rotuloAncestral = (n) => ['Pai / Mãe', 'Avô / Avó', 'Bisavô / Bisavó', 'Trisavô / Trisavó'][n] || `${n + 1}ª geração ancestral`;
+  const rotuloDescendente = (n) => ['Filhos', 'Netos', 'Bisnetos', 'Trinetos'][n] || `${n + 1}ª geração`;
+  const MAX_GERACOES = 10;
+
+  async function montarArvore() {
+    const painel = $('painel-arvore');
+    carregandoNo(painel);
+    try {
+      const ancestrais = [];
+      const vistosA = new Set();
+      let ids = [pet.paiId, pet.maeId].filter((x) => !vazio(x));
+      for (let n = 0; n < MAX_GERACOES; n++) {
+        ids = [...new Set(ids)].filter((id) => !vistosA.has(id));
+        if (!ids.length) break;
+        ids.forEach((id) => vistosA.add(id));
+        const nivel = await buscarPetsPorIds(ids);
+        if (!nivel.length) break;
+        ancestrais.push([rotuloAncestral(n), nivel]);
+        ids = nivel.flatMap((x) => [x.paiId, x.maeId]).filter((x) => !vazio(x));
+      }
+      const irmaos = await buscarIrmaos(pet.paiId, pet.maeId, petId);
+      const descendentes = [];
+      const vistosD = new Set([petId]);
+      let pais = [petId];
+      for (let n = 0; n < MAX_GERACOES && pais.length; n++) {
+        const filhos = (await buscarFilhosDe(pais, petId)).filter((x) => !vistosD.has(x.id));
+        if (!filhos.length) break;
+        filhos.forEach((x) => vistosD.add(x.id));
+        descendentes.push([rotuloDescendente(n), filhos]);
+        pais = filhos.map((x) => x.id);
+      }
+
+      const geracoes = [...ancestrais.reverse(), ...(irmaos.length ? [['Irmãos', irmaos]] : []), ...descendentes];
+      if (!geracoes.length) { vazioNo(painel, 'Nenhum parente registrado ainda.'); return; }
+      const partes = [];
+      geracoes.forEach(([titulo, pets], i) => {
+        if (i > 0) { const c = document.createElement('div'); c.className = 'conector'; c.textContent = '▼'; c.setAttribute('aria-hidden', 'true'); partes.push(c); }
+        const sec = document.createElement('section');
+        sec.className = 'geracao';
+        const h2 = document.createElement('h2'); h2.textContent = titulo;
+        const ul = document.createElement('ul'); ul.className = 'fileira';
+        for (const x of pets) {
+          const li = document.createElement('li');
+          const a = document.createElement('a'); a.href = linkPet(x.id);
+          const nome = document.createElement('p'); nome.textContent = x.nome || '@' + (x.identificador || '');
+          a.append(fotoQuadrada(x.imageUrl, x.recorte, x.nome, x.falecido), nome);
+          li.appendChild(a); ul.appendChild(li);
+        }
+        sec.append(h2, ul);
+        partes.push(sec);
+      });
+      painel.replaceChildren(...partes);
+    } catch (e) { falhaNo(painel, e); }
+  }
+
+  // ── Cabeçalho, tarja de perdido e compartilhar ────────────────────────
+  let perdido = null;
+  function mostrarCabecalho() {
+    document.title = `${pet.nome || 'Pet'} — Tinpety`;
+    $('pet-nome').textContent = pet.nome || 'Nome não disponível';
+    $('pet-arroba').textContent = pet.identificador ? '@' + pet.identificador : '';
+    const caixa = $('pet-foto');
+    const nova = fotoQuadrada(pet.imageUrl, pet.recorte, pet.nome, pet.falecido);
+    caixa.className = nova.className;
+    caixa.replaceChildren(...nova.childNodes);
+    if (!pet.imageUrl) caixa.textContent = nova.textContent;
+  }
+  async function verificarPerdido() {
+    try { perdido = await buscarPerdido(petId); } catch { perdido = null; }
+    $('tarja-perdido').hidden = !perdido;
+    if (!perdido) return;
+    const souDono = sessao && perdido.userId === sessao.uid;
+    // "Visto em" e WhatsApp só para quem não é o dono, como no app
+    $('visto-em').textContent = !souDono && !vazio(perdido.local) ? `Visto em: ${perdido.local}` : '';
+    const tel = String(perdido.telefoneContato || '').replace(/\D/g, '');
+    const contato = $('contato-perdido');
+    contato.hidden = souDono || !tel;
+    if (!contato.hidden) {
+      const msg = `Olá! Vi no Tinpety que ${perdido.nomePet || pet.nome || 'seu pet'} está perdido. Posso ter informações para ajudar.`;
+      contato.href = `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
+    }
+  }
+  $('btn-compartilhar').addEventListener('click', async () => {
+    const nome = pet.nome || 'Um pet';
+    const link = `https://tinpety.com/pet/${encodeURIComponent(petId)}`;
+    let texto, titulo;
+    if (perdido) {
+      texto = `🐾 ${nome} está perdido!` + (!vazio(perdido.local) ? `\nVisto em: ${perdido.local}` : '') + `\n\nAjude a encontrá-lo no Tinpety:\n${link}`;
+      titulo = `${nome} está perdido — Tinpety`;
+    } else {
+      texto = `Veja o perfil de ${nome} no Tinpety:\n${link}`;
+      titulo = `${nome} — Tinpety`;
+    }
+    if (navigator.share) {
+      try { await navigator.share({ title: titulo, text: texto }); } catch { /* cancelado */ }
+      return;
+    }
+    try { await navigator.clipboard.writeText(texto); toast('Link copiado!', 'sucesso'); }
+    catch { toast('Não foi possível copiar o link.'); }
+  });
+
+  // ── Início ────────────────────────────────────────────────────────────
+  function naoEncontrado() {
+    $('carregando').hidden = true; $('conteudo').hidden = true; $('nao-encontrado').hidden = false;
+  }
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(petId)) naoEncontrado();
+  else observarSessao((s) => {
+    if (!s) {
+      location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname + location.search + location.hash));
+      return;
+    }
+    sessao = s;
+    let primeira = true;
+    ouvirPet(petId, (p) => {
+      if (!p) { naoEncontrado(); return; }
+      pet = p;
+      mostrarCabecalho();
+      $('carregando').hidden = true; $('nao-encontrado').hidden = true; $('conteudo').hidden = false;
+      if (primeira) {
+        primeira = false;
+        verificarPerdido();
+        abrirAba(location.hash.slice(1), { atualizarEndereco: false });
+      } else {
+        // Dados mudaram no app: remonta a aba aberta e descarta as outras
+        const aberta = Object.keys(ABAS).find((k) => !$('painel-' + k).hidden);
+        for (const k of Object.keys(carregado)) delete carregado[k];
+        abrirAba(aberta, { atualizarEndereco: false });
+      }
+    }, (e) => { console.error(e); toast(MSG.erroRede); });
+  });
+</script>
+
+</body>
+</html>

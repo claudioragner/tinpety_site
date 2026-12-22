@@ -13,7 +13,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField,
-  collection, query, where, getDocs, writeBatch, onSnapshot, connectFirestoreEmulator,
+  collection, query, where, getDocs, writeBatch, onSnapshot, documentId, connectFirestoreEmulator,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
 
@@ -461,6 +461,80 @@ export function aplicarRecorte(img, recorte) {
     img.style.top = `${(-topo / lado) * 100}%`;
   };
   if (img.complete && img.naturalWidth) ajustar(); else img.addEventListener('load', ajustar, { once: true });
+}
+
+// ─── Página do pet (PerfilPetActivity e suas abas) ───────────────────────
+/** Documento de pet → objeto usado pelas páginas. */
+function petDe(snap) {
+  const d = snap.data();
+  return {
+    ...d,
+    id: snap.id,
+    nome: d.nomePet || '',
+    recorte: lerRecorte(d),
+    falecido: Boolean(d.dataFalecimento && String(d.dataFalecimento).trim()),
+  };
+}
+
+/** Escuta um pet em tempo real. `cb(pet)` ou `cb(null)` se não existir. */
+export function ouvirPet(petId, cb, aoErro) {
+  return onSnapshot(doc(db, 'pets', petId), (snap) => cb(snap.exists() ? petDe(snap) : null), aoErro);
+}
+
+/** Fotos do pet, das mais recentes para as mais antigas (FotosPetFragment). */
+export async function buscarFotosPet(petId) {
+  const snaps = await getDocs(query(collection(db, 'fotos'), where('petId', '==', petId)));
+  const fotos = [];
+  for (const s of snaps.docs) {
+    const d = s.data();
+    if (!/^https?:\/\//.test(d.urlFoto || '')) continue; // Fotos.isValid()
+    const t = d.timestamp && typeof d.timestamp.toMillis === 'function' ? d.timestamp.toMillis() : null;
+    fotos.push({ id: s.id, url: d.urlFoto, recorte: lerRecorte(d), quando: t });
+  }
+  fotos.sort((a, b) => (a.quando === null) - (b.quando === null) || (b.quando || 0) - (a.quando || 0));
+  return fotos;
+}
+
+/** Ficha da espécie/raça no catálogo `animais` (InfoPetFragment.carregarDadosAnimais). */
+export async function buscarAnimal(nomeCientifico, raca) {
+  if (!nomeCientifico || !nomeCientifico.trim()) return null;
+  let q = query(collection(db, 'animais'), where('nomeCientifico', '==', nomeCientifico));
+  if (raca && raca.trim()) q = query(q, where('raca', '==', raca));
+  const snaps = await getDocs(q);
+  return snaps.empty ? null : snaps.docs[0].data();
+}
+
+/** Registro em animaisPerdidos/{petId}, se o pet estiver marcado como perdido. */
+export async function buscarPerdido(petId) {
+  const snap = await getDoc(doc(db, 'animaisPerdidos', petId));
+  return snap.exists() && snap.get('animalPerdido') === true ? snap.data() : null;
+}
+
+const pedacos = (lista, n = 30) => Array.from({ length: Math.ceil(lista.length / n) }, (_, i) => lista.slice(i * n, i * n + n));
+async function juntarConsultas(consultas, excluir) {
+  const vistos = new Set(excluir ? [excluir] : []);
+  const pets = [];
+  for (const r of await Promise.all(consultas.map((q) => getDocs(q)))) {
+    for (const s of r.docs) if (!vistos.has(s.id)) { vistos.add(s.id); pets.push(petDe(s)); }
+  }
+  return pets;
+}
+export function buscarPetsPorIds(ids) {
+  if (!ids.length) return Promise.resolve([]);
+  return juntarConsultas(pedacos(ids).map((c) => query(collection(db, 'pets'), where(documentId(), 'in', c))));
+}
+export function buscarFilhosDe(ids, excluir) {
+  if (!ids.length) return Promise.resolve([]);
+  return juntarConsultas(pedacos(ids).flatMap((c) => [
+    query(collection(db, 'pets'), where('paiId', 'in', c)),
+    query(collection(db, 'pets'), where('maeId', 'in', c)),
+  ]), excluir);
+}
+export function buscarIrmaos(paiId, maeId, excluir) {
+  const consultas = [];
+  if (paiId) consultas.push(query(collection(db, 'pets'), where('paiId', '==', paiId)));
+  if (maeId) consultas.push(query(collection(db, 'pets'), where('maeId', '==', maeId)));
+  return consultas.length ? juntarConsultas(consultas, excluir) : Promise.resolve([]);
 }
 
 // ─── Login com e-mail e senha ────────────────────────────────────────────

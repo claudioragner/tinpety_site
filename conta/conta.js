@@ -1,0 +1,652 @@
+// Login e cadastro do site — lógica compartilhada por /entrar/ e /cadastro/.
+//
+// Espelha as regras do app Android (LoginActivity, CadastroUsuarioActivity,
+// LoginThrottleHelper e CadastroGuardHelper no repositório tinpety_app):
+// mesmo projeto Firebase, mesmos campos gravados em usuarios/{uid}, mesmas
+// validações e mensagens. Ao mudar uma regra lá, mude aqui também.
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendPasswordResetEmail, sendEmailVerification, signInWithPopup, GoogleAuthProvider,
+  linkWithCredential, signOut, deleteUser, connectAuthEmulator,
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField,
+  collection, query, where, getDocs, writeBatch, connectFirestoreEmulator,
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
+
+// ─── Configuração ────────────────────────────────────────────────────────
+// App Web do projeto yoshilove-4d5b8. Copie os valores do Console do
+// Firebase → Configurações do projeto → Seus apps → app Web. Não são
+// segredos: o Firebase foi feito para expor estes valores no navegador.
+const firebaseConfig = {
+  apiKey: '',
+  authDomain: 'yoshilove-4d5b8.firebaseapp.com',
+  projectId: 'yoshilove-4d5b8',
+  storageBucket: '',
+  messagingSenderId: '',
+  appId: '',
+};
+
+// Chave do site do reCAPTCHA Enterprise para o App Check. Só é necessária se
+// o App Check estiver sendo exigido no Auth ou no Firestore. Vazia = desligado.
+const APP_CHECK_SITE_KEY = '';
+
+/** Versão dos Termos de Uso aceita no cadastro (AvisoTermos.VERSAO_ATUAL no app). */
+const TERMO_VERSAO = '1.0';
+const PLATAFORMA = 'Web';
+const VERSAO_SITE = 'site';
+
+export const SENHA_MIN = 6;
+export const NOME_MIN = 2;
+
+export const configurado = Boolean(firebaseConfig.apiKey && firebaseConfig.appId);
+
+let auth = null;
+let db = null;
+
+if (configurado) {
+  const app = initializeApp(firebaseConfig);
+  if (APP_CHECK_SITE_KEY) {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+      isTokenAutoRefreshEnabled: true,
+    });
+  }
+  auth = getAuth(app);
+  auth.languageCode = 'pt-BR';
+  db = getFirestore(app);
+
+  // Testes locais com o Firebase Emulator: http://localhost:8000/entrar/?emulador
+  const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (local && new URLSearchParams(location.search).has('emulador')) {
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  }
+}
+
+// ─── Mensagens (as mesmas do strings.xml do app) ─────────────────────────
+export const MSG = {
+  emailObrigatorio: 'Email é obrigatório',
+  emailInvalido: 'Email inválido',
+  emailDescartavel: 'Use um e-mail permanente. E-mails temporários não são aceitos.',
+  emailExistente: 'Este email já está em uso',
+  senhaObrigatoria: 'Senha é obrigatória',
+  senhaCurta: `Senha deve ter pelo menos ${SENHA_MIN} caracteres`,
+  senhaFraca: `A senha deve ter no mínimo ${SENHA_MIN} caracteres`,
+  credenciaisInvalidas: 'E-mail ou senha incorretos.',
+  confirmacaoObrigatoria: 'Confirmação de senha é obrigatória',
+  senhasDiferentes: 'Senhas não coincidem',
+  nomeObrigatorio: `Nome é obrigatório e deve ter pelo menos ${NOME_MIN} caracteres`,
+  nomeCurto: `Nome deve ter pelo menos ${NOME_MIN} caracteres`,
+  aceitarTermos: 'Você deve aceitar os termos de uso',
+  muitasTentativas: 'Muitas tentativas malsucedidas. Aguarde alguns minutos e tente novamente.',
+  erroRede: 'Problemas com a conexão',
+  contaNaoEncontrada: 'Conta não encontrada. Faça um novo cadastro.',
+  contaSuspensa: 'Esta conta foi suspensa. Fale com suporte@tinpety.com.',
+  erroInesperado: 'Ocorreu um erro inesperado. Tente novamente.',
+  popupBloqueado: 'O navegador bloqueou a janela do Google. Permita pop-ups para tinpety.com e tente de novo.',
+  indisponivel: 'O acesso pelo site ainda não foi ativado. Enquanto isso, use o app.',
+};
+
+// ─── Validação ───────────────────────────────────────────────────────────
+// Equivalente prático ao Patterns.EMAIL_ADDRESS do Android.
+const EMAIL_RE = /^[A-Za-z0-9+._%'-]{1,256}@[A-Za-z0-9][A-Za-z0-9-]{0,64}(\.[A-Za-z0-9][A-Za-z0-9-]{0,25})+$/;
+export const emailValido = (email) => EMAIL_RE.test(email);
+
+/** Domínios de e-mail temporário (CadastroGuardHelper.DOMINIOS_DESCARTAVEIS). */
+const DOMINIOS_DESCARTAVEIS = new Set([
+  'mailinator.com', 'guerrillamail.com', 'guerrillamail.info', 'sharklasers.com',
+  '10minutemail.com', 'tempmail.com', 'temp-mail.org', 'tempmail.net',
+  'throwawaymail.com', 'yopmail.com', 'yopmail.fr', 'getnada.com',
+  'trashmail.com', 'dispostable.com', 'maildrop.cc', 'fakeinbox.com',
+  'mytemp.email', 'emailondeck.com', 'moakt.com', 'tempr.email',
+  'spamgourmet.com', 'mailnesia.com', 'inboxbear.com', 'tempmailo.com',
+]);
+export function emailDescartavel(email) {
+  const at = email.lastIndexOf('@');
+  if (at < 0 || at === email.length - 1) return false;
+  return DOMINIOS_DESCARTAVEIS.has(email.slice(at + 1).trim().toLowerCase());
+}
+
+// ─── Proteção contra força bruta (LoginThrottleHelper) ───────────────────
+// 5 falhas → 30 s · 7 → 5 min · 10 → 30 min. Por e-mail, zera no sucesso
+// e após 1 hora sem tentativas. Barreira do navegador; o Firebase Auth tem
+// o próprio limite no servidor.
+const THROTTLE_KEY = 'tinpety_login_throttle';
+const lerJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+const gravarJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* modo privado */ } };
+const chaveEmail = (email) => email.trim().toLowerCase();
+
+export function bloqueioRestante(email) {
+  const r = lerJSON(THROTTLE_KEY)[chaveEmail(email)];
+  return r && r.ate > Date.now() ? r.ate - Date.now() : 0;
+}
+export function registrarFalha(email) {
+  const todos = lerJSON(THROTTLE_KEY);
+  const k = chaveEmail(email);
+  const agora = Date.now();
+  const r = todos[k] || {};
+  const falhas = (agora - (r.ultima || 0) > 60 * 60 * 1000 ? 0 : (r.falhas || 0)) + 1;
+  let bloqueio = 0;
+  if (falhas >= 10) bloqueio = 30 * 60 * 1000;
+  else if (falhas >= 7) bloqueio = 5 * 60 * 1000;
+  else if (falhas >= 5) bloqueio = 30 * 1000;
+  todos[k] = { falhas, ultima: agora, ate: bloqueio ? agora + bloqueio : (r.ate || 0) };
+  gravarJSON(THROTTLE_KEY, todos);
+}
+export function registrarSucesso(email) {
+  const todos = lerJSON(THROTTLE_KEY);
+  delete todos[chaveEmail(email)];
+  gravarJSON(THROTTLE_KEY, todos);
+}
+export function formatarEspera(ms) {
+  const seg = Math.max(1, Math.floor(ms / 1000));
+  if (seg < 60) return seg === 1 ? '1 segundo' : `${seg} segundos`;
+  const min = Math.ceil(seg / 60);
+  return min === 1 ? '1 minuto' : `${min} minutos`;
+}
+
+// ─── Limite de cadastros por navegador (CadastroGuardHelper) ─────────────
+// No máximo 3 contas em 24 h e 1 minuto entre duas.
+const GUARD_KEY = 'tinpety_cadastro_guard';
+export function motivoBloqueioCadastro() {
+  const g = lerJSON(GUARD_KEY);
+  const agora = Date.now();
+  if (g.ultimo && agora - g.ultimo < 60 * 1000) {
+    const faltam = Math.max(1, Math.floor((60 * 1000 - (agora - g.ultimo)) / 1000));
+    return `Aguarde ${faltam} segundos para criar outra conta.`;
+  }
+  if (agora - (g.inicio || 0) > 24 * 60 * 60 * 1000) return null;
+  if ((g.count || 0) >= 3) return 'Limite de contas criadas neste dispositivo atingido. Tente novamente mais tarde.';
+  return null;
+}
+function registrarCadastro() {
+  const g = lerJSON(GUARD_KEY);
+  const agora = Date.now();
+  let { inicio = 0, count = 0 } = g;
+  if (agora - inicio > 24 * 60 * 60 * 1000) { inicio = agora; count = 0; }
+  gravarJSON(GUARD_KEY, { inicio, count: count + 1, ultimo: agora });
+}
+
+// ─── Interface: aviso, diálogo e carregamento ────────────────────────────
+export function toast(texto, tipo = 'erro') {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+  }
+  // Com um diálogo aberto, o aviso precisa ficar dentro dele para não sumir
+  // atrás do escurecimento (o diálogo fica numa camada acima da página).
+  const host = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+  if (el.parentElement !== host) host.appendChild(el);
+  el.textContent = texto;
+  el.className = `toast toast-${tipo} visivel`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('visivel'), 4500);
+}
+
+/**
+ * Diálogo modal (equivalente ao AlertDialog). Resolve com o id do botão
+ * clicado, ou null se for fechado. `conteudo` é um nó opcional (campos);
+ * `validar(id)` pode impedir o fechamento devolvendo false.
+ */
+export function dialogo({ titulo, mensagem, conteudo, botoes, validar, fechavel = true }) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg';
+    const h = document.createElement('h2');
+    h.textContent = titulo;
+    dlg.appendChild(h);
+    if (mensagem) {
+      for (const par of mensagem.split('\n\n')) {
+        const p = document.createElement('p');
+        p.textContent = par;
+        dlg.appendChild(p);
+      }
+    }
+    if (conteudo) dlg.appendChild(conteudo);
+    const barra = document.createElement('div');
+    barra.className = 'dlg-botoes';
+    for (const b of botoes) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = b.texto;
+      btn.className = b.principal ? 'btn btn-primario' : 'btn btn-texto';
+      btn.addEventListener('click', async () => {
+        if (validar && (await validar(b.id)) === false) return;
+        dlg.close(b.id);
+      });
+      barra.appendChild(btn);
+    }
+    dlg.appendChild(barra);
+    dlg.addEventListener('cancel', (e) => { if (!fechavel) e.preventDefault(); });
+    dlg.addEventListener('close', () => {
+      const t = dlg.querySelector('#toast');
+      if (t) document.body.appendChild(t);
+      resolve(dlg.returnValue || null);
+      dlg.remove();
+    });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    const primeiroCampo = dlg.querySelector('input');
+    if (primeiroCampo) primeiroCampo.focus();
+  });
+}
+
+/** Liga/desliga o estado "carregando" de um formulário (girar = spinner no botão principal). */
+export function carregando(form, sim, { girar = true } = {}) {
+  form.classList.toggle('carregando', sim && girar);
+  for (const el of form.querySelectorAll('input, button')) el.disabled = sim;
+}
+
+/** Mostra ou limpa o erro de um campo (equivalente ao TextInputLayout.setError). */
+export function erroCampo(input, texto) {
+  const campo = input.closest('.campo');
+  const msg = campo.querySelector('.campo-erro');
+  campo.classList.toggle('com-erro', Boolean(texto));
+  input.setAttribute('aria-invalid', texto ? 'true' : 'false');
+  msg.textContent = texto || '';
+}
+
+/** Some com o erro assim que o usuário volta a digitar. */
+export function limparErroAoDigitar(...inputs) {
+  for (const i of inputs) i.addEventListener('input', () => erroCampo(i, null));
+}
+
+/** Botões de mostrar/ocultar senha. */
+export function ativarOlhoSenha(raiz = document) {
+  for (const btn of raiz.querySelectorAll('.olho')) {
+    btn.addEventListener('click', () => {
+      const input = btn.parentElement.querySelector('input');
+      const mostrar = input.type === 'password';
+      input.type = mostrar ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', String(mostrar));
+      btn.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+    });
+  }
+}
+
+/** Campo de formulário montado em JavaScript, para uso dentro de diálogos. */
+export function campoDialogo({ rotulo, tipo, autocomplete, valor = '' }) {
+  const wrap = document.createElement('div');
+  wrap.className = 'campo';
+  const id = `dlg-${Math.random().toString(36).slice(2, 8)}`;
+  wrap.innerHTML = `<label for="${id}"></label><div class="campo-input"><input id="${id}"/></div><p class="campo-erro" aria-live="polite"></p>`;
+  wrap.querySelector('label').textContent = rotulo;
+  const input = wrap.querySelector('input');
+  input.type = tipo;
+  input.autocomplete = autocomplete;
+  input.value = valor;
+  limparErroAoDigitar(input);
+  return { wrap, input };
+}
+
+// ─── Erros do Firebase → mensagens do app ────────────────────────────────
+export function mensagemErro(e) {
+  switch (e && e.code) {
+    case 'auth/invalid-email': return MSG.emailInvalido;
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found': return MSG.credenciaisInvalidas;
+    case 'auth/email-already-in-use': return MSG.emailExistente;
+    case 'auth/weak-password': return MSG.senhaFraca;
+    case 'auth/too-many-requests': return MSG.muitasTentativas;
+    case 'auth/network-request-failed':
+    case 'unavailable': return MSG.erroRede;
+    case 'auth/user-disabled': return MSG.contaSuspensa;
+    case 'auth/popup-blocked': return MSG.popupBloqueado;
+    default:
+      console.error('Erro de autenticação', e);
+      return MSG.erroInesperado;
+  }
+}
+const credencialInvalida = (e) => ['auth/invalid-credential', 'auth/invalid-login-credentials',
+  'auth/wrong-password', 'auth/user-not-found'].includes(e && e.code);
+
+// ─── Sessão ──────────────────────────────────────────────────────────────
+// Enquanto um fluxo de login/cadastro está em andamento, a página não deve
+// reagir às mudanças de sessão (ex.: Google autenticou mas o documento do
+// usuário ainda não foi criado).
+let fluxoEmAndamento = false;
+
+/**
+ * Chama `cb(perfil)` com { uid, nome, email } quando há uma sessão válida,
+ * ou `cb(null)` quando não há. Uma sessão sem documento em usuarios/{uid}
+ * é encerrada, como o app faz ao abrir.
+ */
+export function observarSessao(cb) {
+  if (!configurado) { cb(null); return; }
+  onAuthStateChanged(auth, async (user) => {
+    if (fluxoEmAndamento) return;
+    if (!user) { cb(null); return; }
+    try {
+      const snap = await getDoc(doc(db, 'usuarios', user.uid));
+      if (!snap.exists() || snap.get('ativo') === false) { await signOut(auth); cb(null); return; }
+      cb({ uid: user.uid, nome: snap.get('nome') || user.displayName || '', email: user.email });
+    } catch (e) {
+      console.warn('Não foi possível verificar a sessão', e);
+      cb(null);
+    }
+  });
+}
+
+export async function sair() {
+  if (auth) await signOut(auth);
+}
+
+/**
+ * Depois de autenticar: confere o documento do usuário, oferece reativar
+ * conta desativada e registra o acesso. Devolve o perfil ou null (já com o
+ * aviso exibido e a sessão encerrada).
+ */
+async function concluirLogin(user) {
+  const ref = doc(db, 'usuarios', user.uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) {
+    await signOut(auth);
+    toast(MSG.contaNaoEncontrada);
+    return null;
+  }
+
+  if (snap.get('ativo') === false) {
+    const r = await dialogo({
+      titulo: 'Conta desativada',
+      mensagem: 'Sua conta está desativada. Deseja reativá-la agora e continuar usando o app?',
+      botoes: [{ id: 'nao', texto: 'Cancelar' }, { id: 'sim', texto: 'Reativar', principal: true }],
+      fechavel: false,
+    });
+    if (r !== 'sim') { await signOut(auth); return null; }
+    await updateDoc(ref, { ativo: true, desativadoEm: deleteField(), ultimoAcesso: serverTimestamp() });
+    reativarPets(user.uid);
+  }
+
+  const atualizacao = { ultimoAcesso: serverTimestamp(), plataforma: PLATAFORMA };
+  if (user.emailVerified && snap.get('emailVerificado') !== true) atualizacao.emailVerificado = true;
+  updateDoc(ref, atualizacao).catch((e) => console.warn('Falha ao registrar acesso', e));
+
+  return { uid: user.uid, nome: snap.get('nome') || user.displayName || '', email: user.email };
+}
+
+/** Reativa os pets do usuário, exceto os falecidos (igual ao app). */
+async function reativarPets(uid) {
+  try {
+    const pets = await getDocs(query(collection(db, 'pets'), where('userId', '==', uid)));
+    const batch = writeBatch(db);
+    let n = 0;
+    for (const p of pets.docs) {
+      if (p.get('dataFalecimento')) continue;
+      batch.update(p.ref, { ativo: true });
+      n++;
+    }
+    if (n) await batch.commit();
+  } catch (e) {
+    console.warn('Falha ao reativar pets', e);
+  }
+}
+
+// ─── Login com e-mail e senha ────────────────────────────────────────────
+/**
+ * Devolve { perfil } no sucesso, { erroSenha } quando o e-mail ou a senha
+ * estão errados (para marcar o campo) ou { aviso } para os demais casos.
+ */
+export async function entrarComEmail(email, senha) {
+  if (!configurado) return { aviso: MSG.indisponivel };
+  const espera = bloqueioRestante(email);
+  if (espera > 0) return { aviso: `Muitas tentativas de login. Tente novamente em ${formatarEspera(espera)}.` };
+
+  fluxoEmAndamento = true;
+  try {
+    const { user } = await signInWithEmailAndPassword(auth, email, senha);
+    registrarSucesso(email);
+    const perfil = await concluirLogin(user);
+    return perfil ? { perfil } : {};
+  } catch (e) {
+    if (credencialInvalida(e)) {
+      registrarFalha(email);
+      return { erroSenha: MSG.credenciaisInvalidas };
+    }
+    return { aviso: mensagemErro(e) };
+  } finally {
+    fluxoEmAndamento = false;
+  }
+}
+
+// ─── Login com Google ────────────────────────────────────────────────────
+export async function entrarComGoogle() {
+  if (!configurado) return { aviso: MSG.indisponivel };
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+
+  fluxoEmAndamento = true;
+  try {
+    const resultado = await signInWithPopup(auth, provider);
+    const user = resultado.user;
+    const snap = await getDoc(doc(db, 'usuarios', user.uid));
+    if (snap.exists()) {
+      const perfil = await concluirLogin(user);
+      return perfil ? { perfil } : {};
+    }
+    // Primeiro acesso: aceite dos termos antes de criar a conta
+    return await criarContaGoogle(user);
+  } catch (e) {
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return {};
+    if (e.code === 'auth/account-exists-with-different-credential') return await vincularGoogle(e);
+    return { aviso: mensagemErro(e) };
+  } finally {
+    fluxoEmAndamento = false;
+  }
+}
+
+async function criarContaGoogle(user) {
+  const caixa = document.createElement('label');
+  caixa.className = 'termos';
+  caixa.innerHTML = '<input type="checkbox"/> <span>Li e aceito os <a href="/privacidade/" target="_blank" rel="noopener">Termos de Uso e Política de Privacidade</a></span>';
+  const cbx = caixa.querySelector('input');
+  const nome = user.displayName || 'Usuário';
+
+  const r = await dialogo({
+    titulo: `Bem-vindo, ${user.displayName || 'você'}!`,
+    mensagem: 'Antes de criar sua conta, leia e aceite nossos Termos de Uso e Política de Privacidade.',
+    conteudo: caixa,
+    botoes: [{ id: 'cancelar', texto: 'Cancelar' }, { id: 'continuar', texto: 'Continuar', principal: true }],
+    validar: (id) => {
+      if (id === 'continuar' && !cbx.checked) { toast(MSG.aceitarTermos); return false; }
+      return true;
+    },
+    fechavel: false,
+  });
+
+  if (r !== 'continuar') {
+    // Recusou os termos: apaga o registro recém-criado no Auth, sem deixar conta órfã
+    await deleteUser(user).catch((e) => console.warn('Não foi possível apagar a conta recusada', e));
+    await signOut(auth);
+    return {};
+  }
+
+  try {
+    await setDoc(doc(db, 'usuarios', user.uid), {
+      userId: user.uid,
+      nome,
+      email: user.email || '',
+      fotoPerfil: user.photoURL || null,
+      loginGoogle: true,
+      provedor: 'google',
+      criadoEm: serverTimestamp(),
+      ultimoAcesso: serverTimestamp(),
+      ativo: true,
+      versaoApp: VERSAO_SITE,
+      plataforma: PLATAFORMA,
+      tipoUsuario: 'cliente',
+      emailVerificado: true, // o Google já verifica o e-mail
+      termoAceito: true,
+      termoVersao: TERMO_VERSAO,
+      termoAceitoEm: serverTimestamp(),
+    });
+    toast(`Bem-vindo, ${nome}!`, 'sucesso');
+    return { perfil: { uid: user.uid, nome, email: user.email }, novo: true };
+  } catch (e) {
+    console.error('Erro ao criar usuário Google', e);
+    await signOut(auth);
+    return { aviso: 'Não foi possível criar sua conta. Tente novamente.' };
+  }
+}
+
+/**
+ * O e-mail do Google já tem conta com senha: pede a senha, entra e vincula
+ * o Google à conta existente (cenário 2 da LoginActivity).
+ */
+async function vincularGoogle(erro) {
+  const pendente = GoogleAuthProvider.credentialFromError(erro);
+  const email = erro.customData && erro.customData.email;
+  if (!pendente || !email) return { aviso: MSG.erroInesperado };
+
+  const { wrap, input } = campoDialogo({ rotulo: 'Senha', tipo: 'password', autocomplete: 'current-password' });
+  let perfil = null;
+  const r = await dialogo({
+    titulo: 'Vincular conta Google',
+    mensagem: `Já existe uma conta com o e-mail ${email}.\n\nDigite a senha dela para vincular o acesso pelo Google.`,
+    conteudo: wrap,
+    botoes: [{ id: 'cancelar', texto: 'Cancelar' }, { id: 'vincular', texto: 'Vincular', principal: true }],
+    fechavel: false,
+    validar: async (id) => {
+      if (id !== 'vincular') return true;
+      if (input.value.length < SENHA_MIN) { erroCampo(input, MSG.senhaCurta); return false; }
+      const espera = bloqueioRestante(email);
+      if (espera > 0) { erroCampo(input, `Muitas tentativas. Tente novamente em ${formatarEspera(espera)}.`); return false; }
+      try {
+        const { user } = await signInWithEmailAndPassword(auth, email, input.value);
+        registrarSucesso(email);
+        await linkWithCredential(user, pendente);
+        perfil = await concluirLogin(user);
+        return true;
+      } catch (e) {
+        if (credencialInvalida(e)) { registrarFalha(email); erroCampo(input, 'Senha inválida'); return false; }
+        erroCampo(input, mensagemErro(e));
+        return false;
+      }
+    },
+  });
+  if (r !== 'vincular') return {};
+  if (perfil) toast('Contas vinculadas com sucesso!', 'sucesso');
+  return perfil ? { perfil } : {};
+}
+
+// ─── Recuperação de senha ────────────────────────────────────────────────
+export async function esqueciSenha(emailInicial = '') {
+  if (!configurado) { toast(MSG.indisponivel); return; }
+  const { wrap, input } = campoDialogo({ rotulo: 'E-mail', tipo: 'email', autocomplete: 'email', valor: emailInicial });
+  let enviadoPara = null;
+  const r = await dialogo({
+    titulo: 'Recuperar senha',
+    mensagem: 'Digite seu e-mail para receber as instruções de recuperação:',
+    conteudo: wrap,
+    botoes: [{ id: 'cancelar', texto: 'Cancelar' }, { id: 'enviar', texto: 'Enviar', principal: true }],
+    validar: async (id) => {
+      if (id !== 'enviar') return true;
+      const email = input.value.trim();
+      if (!email) { erroCampo(input, MSG.emailObrigatorio); return false; }
+      if (!emailValido(email)) { erroCampo(input, MSG.emailInvalido); return false; }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        enviadoPara = email;
+        return true;
+      } catch (e) {
+        erroCampo(input, e.code === 'auth/user-not-found'
+          ? 'Este email não está cadastrado em nosso sistema.'
+          : (e.code === 'auth/network-request-failed' ? 'Erro de conexão. Verifique sua internet.' : 'Erro ao enviar email. Tente novamente.'));
+        return false;
+      }
+    },
+  });
+  if (r === 'enviar' && enviadoPara) {
+    await dialogo({
+      titulo: 'Email enviado!',
+      mensagem: `As instruções para recuperar sua senha foram enviadas para:\n\n${enviadoPara}\n\nVerifique sua caixa de entrada e também a pasta de spam.`,
+      botoes: [{ id: 'ok', texto: 'OK', principal: true }],
+    });
+  }
+}
+
+// ─── Cadastro com e-mail e senha ─────────────────────────────────────────
+/**
+ * Devolve { perfil } no sucesso, { erroEmail } / { erroSenha } para marcar
+ * o campo, ou { aviso } para os demais casos.
+ */
+export async function cadastrar(nome, email, senha) {
+  if (!configurado) return { aviso: MSG.indisponivel };
+  const bloqueio = motivoBloqueioCadastro();
+  if (bloqueio) return { aviso: bloqueio };
+
+  fluxoEmAndamento = true;
+  try {
+    let user;
+    try {
+      ({ user } = await createUserWithEmailAndPassword(auth, email, senha));
+    } catch (e) {
+      if (e.code === 'auth/email-already-in-use') return { erroEmail: MSG.emailExistente };
+      if (e.code === 'auth/invalid-email') return { erroEmail: MSG.emailInvalido };
+      if (e.code === 'auth/weak-password') return { erroSenha: MSG.senhaFraca };
+      return { aviso: mensagemErro(e) };
+    }
+    registrarCadastro();
+
+    const dados = {
+      userId: user.uid,
+      nome: nome.trim(),
+      email: email.trim(),
+      fotoPerfil: null,
+      criadoEm: serverTimestamp(),
+      ultimoAcesso: serverTimestamp(),
+      ativo: true,
+      versaoApp: VERSAO_SITE,
+      plataforma: PLATAFORMA,
+      tipoUsuario: 'cliente',
+      loginGoogle: false,
+      provedor: 'email',
+      emailVerificado: user.emailVerified,
+      // Registro do aceite dos Termos de Uso — obrigatório para fins legais (LGPD)
+      termoAceito: true,
+      termoVersao: TERMO_VERSAO,
+      termoAceitoEm: serverTimestamp(),
+    };
+
+    // Se gravar os dados falhar, oferece tentar de novo; desistindo, apaga o
+    // registro no Auth para o e-mail não ficar preso a uma conta sem dados.
+    for (;;) {
+      try {
+        await setDoc(doc(db, 'usuarios', user.uid), dados);
+        break;
+      } catch (e) {
+        console.error('Erro ao salvar usuário', e);
+        const r = await dialogo({
+          titulo: MSG.erroRede,
+          mensagem: 'Não foi possível salvar seus dados. Deseja tentar novamente?',
+          botoes: [{ id: 'nao', texto: 'Não' }, { id: 'sim', texto: 'Sim', principal: true }],
+          fechavel: false,
+        });
+        if (r !== 'sim') {
+          await deleteUser(user).catch(() => signOut(auth));
+          return { aviso: 'Cadastro cancelado. Tente novamente mais tarde.' };
+        }
+      }
+    }
+
+    sendEmailVerification(user).catch((e) => console.warn('Falha ao enviar e-mail de verificação', e));
+    await dialogo({
+      titulo: 'Verifique seu e-mail',
+      mensagem: `Conta criada com sucesso!\n\nEnviamos um e-mail de verificação para:\n${email.trim()}\n\nVerifique sua caixa de entrada (e a pasta de spam) para confirmar seu endereço. Você já pode usar o app normalmente.`,
+      botoes: [{ id: 'ok', texto: 'Continuar', principal: true }],
+      fechavel: false,
+    });
+    return { perfil: { uid: user.uid, nome: dados.nome, email: dados.email }, novo: true };
+  } finally {
+    fluxoEmAndamento = false;
+  }
+}

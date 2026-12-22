@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Criar conta — Tinpety</title>
+<meta name="description" content="Crie sua conta no Tinpety, a rede social do seu pet."/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Tinpety"/>
+<meta property="og:title" content="Criar conta — Tinpety"/>
+<meta property="og:description" content="Crie sua conta no Tinpety, a rede social do seu pet."/>
+<meta property="og:url" content="https://tinpety.com/cadastro/"/>
+<meta property="og:image" content="https://tinpety.com/app-icon.png"/>
+<link rel="icon" type="image/png" href="/favicon.png?v=2"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #5c26ff;
+    --brand-dark: #4316d6;
+    --brand-light: #f1ecff;
+    --ink: #1a1a2e;
+    --text: #424254;
+    --muted: #8a8a9a;
+    --line: #ececf2;
+    --erro: #d32f2f;
+    --sucesso: #2e7d32;
+  }
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    color: #212121;
+    background: #ffffff;
+  }
+  header a, footer a { color: inherit; text-decoration: none; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cabeçalho e menu (igual à home) */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+  }
+  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+  .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
+  .nav-links .nav-cta {
+    background: var(--brand); color: #fff;
+    padding: 9px 18px; border-radius: 999px;
+  }
+  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
+  #menu-toggle { display: none; }
+  .menu-btn { display: none; cursor: pointer; padding: 8px; }
+  .menu-btn span {
+    display: block; width: 22px; height: 2px; margin: 5px 0;
+    background: var(--ink); border-radius: 2px;
+  }
+
+  /* Cartão de acesso (igual em /entrar/ e /cadastro/) */
+  main.auth {
+    min-height: calc(100vh - 69px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 48px 16px;
+    background: linear-gradient(180deg, var(--brand-light) 0%, #ffffff 100%);
+  }
+  .auth-card {
+    width: 100%; max-width: 420px;
+    background: #fff; border-radius: 20px;
+    box-shadow: 0 12px 40px rgba(92, 38, 255, 0.12);
+    padding: 36px 32px 28px;
+  }
+  .auth-topo { text-align: center; margin-bottom: 24px; }
+  .auth-topo img { width: 64px; height: 64px; border-radius: 24%; display: block; margin: 0 auto 14px; }
+  .auth-topo h1 { font-size: 22px; color: var(--ink); margin-bottom: 4px; }
+  .auth-topo p { font-size: 14px; color: var(--text); }
+  .aviso-config {
+    background: var(--brand-light); color: #3a12b8;
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 18px;
+    font-size: 13px; line-height: 1.5;
+  }
+  .campo { margin-bottom: 14px; }
+  .campo label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
+  .campo-input { position: relative; }
+  .campo input {
+    width: 100%; height: 48px; padding: 0 14px;
+    border: 1.5px solid #d6d6e0; border-radius: 12px;
+    font: inherit; font-size: 16px; color: var(--ink); background: #fff;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .campo-input:has(.olho) input { padding-right: 48px; }
+  .campo input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(92, 38, 255, 0.15); }
+  .campo.com-erro input { border-color: var(--erro); }
+  .campo.com-erro input:focus { box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.15); }
+  .campo-erro { font-size: 12px; color: var(--erro); margin-top: 5px; min-height: 0; }
+  .campo-erro:empty { display: none; }
+  .olho {
+    position: absolute; right: 4px; top: 4px; width: 40px; height: 40px;
+    border: 0; background: none; cursor: pointer; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; color: var(--muted);
+  }
+  .olho:hover { color: var(--brand); background: var(--brand-light); }
+  .olho svg { width: 20px; height: 20px; }
+  .olho .fechado { display: none; }
+  .olho[aria-pressed="true"] .aberto { display: none; }
+  .olho[aria-pressed="true"] .fechado { display: block; }
+  .linha-extra { display: flex; justify-content: flex-end; margin: -4px 0 18px; }
+  .link {
+    background: none; border: 0; padding: 0; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 500; color: var(--brand); text-decoration: none;
+  }
+  .link:hover { text-decoration: underline; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    height: 48px; padding: 0 20px; border-radius: 999px; border: 0;
+    font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn-bloco { width: 100%; }
+  .btn-primario { background: var(--brand); color: #fff; }
+  .btn-primario:hover:not(:disabled) { background: var(--brand-dark); }
+  .btn-google { background: #fff; color: var(--ink); border: 1.5px solid #d6d6e0; }
+  .btn-google:hover:not(:disabled) { border-color: var(--brand); }
+  .btn-google svg { width: 20px; height: 20px; }
+  .btn-texto { background: none; color: var(--brand); padding: 0 14px; }
+  .btn-texto:hover { background: var(--brand-light); }
+  .ou {
+    display: flex; align-items: center; gap: 12px;
+    margin: 18px 0; font-size: 12px; color: var(--muted);
+  }
+  .ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .rodape-card { text-align: center; font-size: 14px; color: var(--text); margin-top: 22px; }
+  .rodape-card a { color: var(--brand); font-weight: 600; text-decoration: none; }
+  .rodape-card a:hover { text-decoration: underline; }
+  .termos { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text); line-height: 1.45; cursor: pointer; margin: 4px 0 18px; }
+  .termos input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--brand); flex: none; }
+  .termos a { color: var(--brand); }
+  form.carregando .btn-primario { position: relative; color: transparent; }
+  form.carregando .btn-primario::after {
+    content: ""; position: absolute; width: 20px; height: 20px;
+    border: 2.5px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%;
+    animation: girar .7s linear infinite;
+  }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .conectado { text-align: center; }
+  .conectado p { font-size: 14px; color: var(--text); line-height: 1.6; margin-bottom: 20px; }
+  .conectado .btn + .btn { margin-top: 10px; }
+  [hidden] { display: none !important; }
+
+  /* Diálogos (equivalentes ao AlertDialog do app) */
+  .dlg {
+    margin: auto; border: 0; border-radius: 20px; padding: 24px;
+    width: min(400px, calc(100vw - 32px));
+    box-shadow: 0 20px 60px rgba(26, 26, 46, 0.25);
+    color: var(--ink);
+  }
+  .dlg::backdrop { background: rgba(26, 26, 46, 0.45); }
+  .dlg h2 { font-size: 18px; margin-bottom: 10px; }
+  .dlg p { font-size: 14px; color: var(--text); line-height: 1.55; margin-bottom: 10px; word-break: break-word; }
+  .dlg .campo { margin-top: 6px; }
+  .dlg .termos { margin: 12px 0 4px; }
+  .dlg-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .dlg-botoes .btn { height: 42px; font-size: 14px; }
+
+  /* Aviso rápido (equivalente ao Snackbar) */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 100;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
+    color: #fff; font-size: 14px; line-height: 1.4; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity .2s, transform .2s;
+  }
+  .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+  .toast-erro { background: var(--erro); }
+  .toast-sucesso { background: var(--sucesso); }
+
+  /* Rodapé (igual à home) */
+  footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
+  .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+  .footer-grid ul { list-style: none; }
+  .footer-grid li { margin-bottom: 8px; }
+  .footer-grid a:hover { color: var(--brand); }
+  .copyright {
+    border-top: 1px solid var(--line); padding-top: 20px;
+    font-size: 12px; color: var(--muted); text-align: center;
+  }
+
+  /* Celular */
+  @media (max-width: 860px) {
+    .menu-btn { display: block; }
+    .nav-links {
+      display: none; position: absolute; top: 68px; left: 0; right: 0;
+      flex-direction: column; align-items: stretch; gap: 0;
+      background: #ffffff; border-bottom: 1px solid var(--line);
+      padding: 8px 20px 16px;
+    }
+    .nav-links li a { display: block; padding: 12px 0; }
+    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
+    #menu-toggle:checked ~ .nav-links { display: flex; }
+    .footer-grid { grid-template-columns: 1fr; text-align: center; }
+  }
+  /* Celular pequeno: o cartão vira a própria tela */
+  @media (max-width: 520px) {
+    main.auth { align-items: flex-start; padding: 0; background: #fff; }
+    .auth-card { max-width: none; border-radius: 0; box-shadow: none; padding: 28px 20px 36px; }
+    .dlg-botoes { flex-wrap: wrap-reverse; }
+    .dlg-botoes .btn { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="container nav">
+    <a class="nav-logo" href="/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <input type="checkbox" id="menu-toggle"/>
+    <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+    <ul class="nav-links">
+      <li><a href="/#recursos">Recursos</a></li>
+      <li><a href="/privacidade/">Privacidade e Termos</a></li>
+      <li><a href="/seguranca-infantil/">Segurança Infantil</a></li>
+      <li><a href="/entrar/">Entrar</a></li>
+      <li><a class="nav-cta" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Baixar app</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="auth">
+  <div class="auth-card">
+
+    <!-- Formulário de cadastro -->
+    <section id="tela-cadastro">
+      <div class="auth-topo">
+        <img src="/app-icon.png" alt=""/>
+        <h1>Criar sua conta</h1>
+        <p>Comece a conectar o seu pet com outros tutores.</p>
+      </div>
+
+      <p class="aviso-config" id="aviso-config" hidden>
+        O cadastro pelo site ainda não foi ativado. Enquanto isso, use o app.
+      </p>
+
+      <button type="button" class="btn btn-google btn-bloco" id="btn-google">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Continuar com Google
+      </button>
+
+      <div class="ou">ou com seu e-mail</div>
+
+      <form id="form-cadastro" novalidate>
+        <div class="campo">
+          <label for="nome">Nome</label>
+          <div class="campo-input"><input id="nome" type="text" autocomplete="name" autocapitalize="words" placeholder="Seu nome"/></div>
+          <p class="campo-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="email">E-mail</label>
+          <div class="campo-input"><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="voce@exemplo.com"/></div>
+          <p class="campo-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <div class="campo-input">
+            <input id="senha" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres"/>
+            <button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false">
+              <svg class="aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.4 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+            </button>
+          </div>
+          <p class="campo-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="confirma">Confirme a senha</label>
+          <div class="campo-input">
+            <input id="confirma" type="password" autocomplete="new-password" placeholder="Repita a senha"/>
+            <button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false">
+              <svg class="aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.4 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+            </button>
+          </div>
+          <p class="campo-erro" aria-live="polite"></p>
+        </div>
+        <label class="termos">
+          <input type="checkbox" id="termos"/>
+          <span>Li e aceito os <a href="/privacidade/" target="_blank" rel="noopener">Termos de Uso e Política de Privacidade</a></span>
+        </label>
+        <button type="submit" class="btn btn-primario btn-bloco">Criar conta</button>
+      </form>
+
+      <p class="rodape-card">Já tem uma conta? <a href="/entrar/">Entrar</a></p>
+    </section>
+
+    <!-- Conta criada / sessão ativa -->
+    <section id="tela-conectado" class="conectado" hidden>
+      <div class="auth-topo">
+        <img src="/app-icon.png" alt=""/>
+        <h1 id="ola">Olá!</h1>
+      </div>
+      <p>Você está conectado como <strong id="email-conectado"></strong>.<br/>
+        Baixe o app e entre com a mesma conta para criar o perfil do seu pet.</p>
+      <a class="btn btn-primario btn-bloco" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Baixar o app na Google Play</a>
+      <button type="button" class="btn btn-texto btn-bloco" id="btn-sair">Sair da conta</button>
+    </section>
+
+  </div>
+</main>
+
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <img src="/logotipo.svg" alt="Tinpety"/>
+        <p>A rede social do seu pet.</p>
+      </div>
+      <div>
+        <h4>Documentos</h4>
+        <ul>
+          <li><a href="/privacidade/">Política de Privacidade e Termos de Uso</a></li>
+          <li><a href="/seguranca-infantil/">Padrões de Segurança Infantil</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contato</h4>
+        <ul>
+          <li><a href="mailto:suporte@tinpety.com">suporte@tinpety.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
+  </div>
+</footer>
+
+<script type="module">
+  import {
+    configurado, MSG, SENHA_MIN, NOME_MIN, emailValido, emailDescartavel, cadastrar, entrarComGoogle,
+    observarSessao, sair, toast, carregando, erroCampo, limparErroAoDigitar, ativarOlhoSenha,
+  } from '/conta/conta.js';
+
+  const form = document.getElementById('form-cadastro');
+  const nome = document.getElementById('nome');
+  const email = document.getElementById('email');
+  const senha = document.getElementById('senha');
+  const confirma = document.getElementById('confirma');
+  const termos = document.getElementById('termos');
+  const btnGoogle = document.getElementById('btn-google');
+  const telaCadastro = document.getElementById('tela-cadastro');
+  const telaConectado = document.getElementById('tela-conectado');
+
+  ativarOlhoSenha();
+  limparErroAoDigitar(nome, email, senha, confirma);
+
+  if (!configurado) document.getElementById('aviso-config').hidden = false;
+
+  function mostrarConectado(perfil) {
+    const primeiroNome = (perfil.nome || '').trim().split(/\s+/)[0];
+    document.getElementById('ola').textContent = primeiroNome ? `Olá, ${primeiroNome}!` : 'Olá!';
+    document.getElementById('email-conectado').textContent = perfil.email || '';
+    telaCadastro.hidden = true;
+    telaConectado.hidden = false;
+  }
+  function mostrarCadastro() {
+    telaConectado.hidden = true;
+    telaCadastro.hidden = false;
+  }
+
+  observarSessao((perfil) => (perfil ? mostrarConectado(perfil) : mostrarCadastro()));
+
+  // Validação ao sair do campo, como no app
+  nome.addEventListener('blur', () => {
+    const v = nome.value.trim();
+    erroCampo(nome, v && v.length < NOME_MIN ? MSG.nomeCurto : null);
+  });
+  email.addEventListener('blur', () => {
+    const v = email.value.trim();
+    erroCampo(email, v && !emailValido(v) ? MSG.emailInvalido : null);
+  });
+  senha.addEventListener('blur', () => {
+    const v = senha.value;
+    erroCampo(senha, v && v.length < SENHA_MIN ? MSG.senhaCurta : null);
+  });
+  confirma.addEventListener('blur', () => {
+    const s = senha.value, c = confirma.value;
+    erroCampo(confirma, s && c && s !== c ? MSG.senhasDiferentes : null);
+  });
+
+  function validar() {
+    const n = nome.value.trim(), e = email.value.trim(), s = senha.value, c = confirma.value;
+    let primeiro = null;
+    const marcar = (input, msg) => { erroCampo(input, msg); primeiro ||= input; };
+
+    if (n.length < NOME_MIN) marcar(nome, MSG.nomeObrigatorio);
+
+    if (!e) marcar(email, MSG.emailObrigatorio);
+    else if (!emailValido(e)) marcar(email, MSG.emailInvalido);
+    else if (emailDescartavel(e)) marcar(email, MSG.emailDescartavel);
+
+    if (!s) marcar(senha, MSG.senhaObrigatoria);
+    else if (s.length < SENHA_MIN) marcar(senha, MSG.senhaCurta);
+
+    if (!c) marcar(confirma, MSG.confirmacaoObrigatoria);
+    else if (s !== c) marcar(confirma, MSG.senhasDiferentes);
+
+    if (primeiro) { primeiro.focus(); return false; }
+    if (!termos.checked) { toast(MSG.aceitarTermos); termos.focus(); return false; }
+    return true;
+  }
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    for (const i of [nome, email, senha, confirma]) erroCampo(i, null);
+    if (!validar()) return;
+    carregando(form, true); btnGoogle.disabled = true;
+    try {
+      const r = await cadastrar(nome.value, email.value.trim(), senha.value);
+      if (r.perfil) { toast('Cadastro realizado com sucesso', 'sucesso'); mostrarConectado(r.perfil); }
+      else if (r.erroEmail) { erroCampo(email, r.erroEmail); email.focus(); }
+      else if (r.erroSenha) { erroCampo(senha, r.erroSenha); senha.focus(); }
+      else if (r.aviso) toast(r.aviso);
+    } finally {
+      carregando(form, false); btnGoogle.disabled = false;
+    }
+  });
+
+  btnGoogle.addEventListener('click', async () => {
+    carregando(form, true, { girar: false }); btnGoogle.disabled = true;
+    try {
+      const r = await entrarComGoogle();
+      if (r.perfil) mostrarConectado(r.perfil);
+      else if (r.aviso) toast(r.aviso);
+    } finally {
+      carregando(form, false); btnGoogle.disabled = false;
+    }
+  });
+
+  document.getElementById('btn-sair').addEventListener('click', async () => {
+    await sair();
+    senha.value = ''; confirma.value = '';
+    mostrarCadastro();
+  });
+</script>
+
+</body>
+</html>

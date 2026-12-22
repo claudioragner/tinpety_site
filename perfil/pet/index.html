@@ -138,7 +138,13 @@
   .visualizador { margin: auto; border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; }
   .visualizador::backdrop { background: rgba(10, 10, 20, 0.92); }
   .visualizador .palco { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-  .visualizador img { max-width: calc(100vw - 32px); max-height: calc(100vh - 96px); border-radius: 8px; object-fit: contain; }
+  .visualizador .moldura { position: relative; line-height: 0; }
+  .visualizador canvas, .visualizador img { max-width: calc(100vw - 32px); max-height: calc(100vh - 96px); border-radius: 8px; }
+  .visualizador .marca {
+    position: absolute; right: 14px; bottom: 12px; text-align: right; pointer-events: none;
+    color: rgba(255,255,255,.85); text-shadow: 0 1px 4px rgba(0,0,0,.7); font-size: 14px; line-height: 1.25;
+  }
+  .visualizador .marca strong { display: block; font-size: 20px; }
   .visualizador button {
     position: absolute; border: 0; background: rgba(255,255,255,.14); color: #fff; cursor: pointer;
     width: 48px; height: 48px; border-radius: 50%; font-size: 26px; line-height: 1;
@@ -148,7 +154,7 @@
   .visualizador .fechar { top: 16px; right: 16px; }
   .visualizador .anterior { left: 16px; top: 50%; transform: translateY(-50%); }
   .visualizador .proxima { right: 16px; top: 50%; transform: translateY(-50%); }
-  .visualizador .contador { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.8); font-size: 14px; }
+  .visualizador .contador { pointer-events: none; position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.8); font-size: 14px; }
 
   /* Fotos protegidas: sem arrastar, selecionar nem menu de segurar o toque */
   .foto-quadrada img, .visualizador img { -webkit-user-drag: none; }
@@ -279,7 +285,11 @@
 
 <dialog class="visualizador" id="visualizador" aria-label="Foto ampliada">
   <div class="palco">
-    <img id="foto-grande" alt=""/>
+    <div class="moldura">
+      <canvas id="foto-grande" role="img" hidden></canvas>
+      <img id="foto-simples" alt="" hidden/>
+      <div class="marca" id="marca" aria-hidden="true" hidden><strong>Tinpety</strong><span id="marca-arroba"></span></div>
+    </div>
     <button type="button" class="fechar" id="fechar-foto" aria-label="Fechar">&times;</button>
     <button type="button" class="anterior" id="foto-anterior" aria-label="Foto anterior">&lsaquo;</button>
     <button type="button" class="proxima" id="foto-proxima" aria-label="Próxima foto">&rsaquo;</button>
@@ -469,14 +479,78 @@
     });
     painel.replaceChildren(ul);
   }
-  function mostrarFoto(i) {
+  function carregarImagem(url, cors) {
+    return new Promise((ok, falha) => {
+      const img = new Image();
+      if (cors) img.crossOrigin = 'anonymous';
+      img.referrerPolicy = 'no-referrer';
+      img.onload = () => ok(img);
+      img.onerror = () => falha(new Error('Falha ao carregar a foto'));
+      img.src = url;
+    });
+  }
+  /** Carrega a foto com permissão de leitura dos pixels, necessária para gravar a marca. */
+  async function carregarParaMarca(url) {
+    try { return await carregarImagem(url, true); } catch {
+      // A miniatura pode ter deixado no cache uma cópia sem a permissão: baixa de novo
+      const resp = await fetch(url, { cache: 'reload', referrerPolicy: 'no-referrer' });
+      if (!resp.ok) throw new Error(`Foto: HTTP ${resp.status}`);
+      const local = URL.createObjectURL(await resp.blob());
+      try { return await carregarImagem(local); } finally { URL.revokeObjectURL(local); }
+    }
+  }
+  /** Desenha a foto (até 1600 px) com "Tinpety" e o @identificador no canto. */
+  const LADO_MAX = 1600;
+  function desenharComMarca(img) {
+    const canvas = $('foto-grande');
+    const escala = Math.min(1, LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
+    const h = canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+    const g = canvas.getContext('2d');
+    g.drawImage(img, 0, 0, w, h);
+    const margem = Math.min(w, h) * 0.035;
+    const linhas = [['Tinpety', 700, 0.055], [pet.identificador ? '@' + pet.identificador : '', 500, 0.036]].filter(([t]) => t);
+    g.textAlign = 'right';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    g.shadowColor = 'rgba(0, 0, 0, 0.7)';
+    let y = h - margem;
+    for (const [texto, peso, fracao] of linhas.reverse()) {
+      const tamanho = Math.min(w, h) * fracao;
+      g.font = `${peso} ${tamanho}px Roboto, Arial, sans-serif`;
+      g.shadowBlur = tamanho * 0.25;
+      g.fillText(texto, w - margem, y, w - margem * 2);
+      y -= tamanho * 1.2;
+    }
+  }
+  let pedidoFoto = 0;
+  async function mostrarFoto(i) {
     fotoAtual = (i + fotos.length) % fotos.length;
-    const img = $('foto-grande');
-    img.src = fotos[fotoAtual].url;
-    img.style.filter = pet.falecido ? 'grayscale(1)' : '';
-    img.alt = `Foto ${fotoAtual + 1} de ${pet.nome}`;
+    const pedido = ++pedidoFoto;   // ignora respostas de fotos já trocadas
+    const { url } = fotos[fotoAtual];
+    const canvas = $('foto-grande'), simples = $('foto-simples'), marca = $('marca');
+    const descricao = `Foto ${fotoAtual + 1} de ${pet.nome}`;
+    canvas.hidden = simples.hidden = marca.hidden = true;
+    canvas.setAttribute('aria-label', descricao);
+    simples.alt = descricao;
+    canvas.style.filter = simples.style.filter = pet.falecido ? 'grayscale(1)' : '';
     $('contador').textContent = `${fotoAtual + 1} / ${fotos.length}`;
     $('foto-anterior').hidden = $('foto-proxima').hidden = fotos.length < 2;
+    try {
+      const img = await carregarParaMarca(url);
+      if (pedido !== pedidoFoto) return;
+      desenharComMarca(img);
+      canvas.hidden = false;
+    } catch (e) {
+      if (pedido !== pedidoFoto) return;
+      // Sem permissão para ler os pixels: mostra a foto com a marca sobreposta
+      console.warn('Marca d\'água sobreposta (não gravada na foto)', e);
+      $('marca-arroba').textContent = pet.identificador ? '@' + pet.identificador : '';
+      simples.onload = () => { if (pedido === pedidoFoto) simples.hidden = marca.hidden = false; };
+      simples.onerror = () => { if (pedido === pedidoFoto) toast('Não foi possível abrir esta foto.'); };
+      simples.referrerPolicy = 'no-referrer';
+      simples.src = url;
+    }
   }
   function abrirFoto(i) { mostrarFoto(i); $('visualizador').showModal(); }
   $('fechar-foto').addEventListener('click', () => $('visualizador').close());

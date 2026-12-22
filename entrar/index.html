@@ -284,9 +284,8 @@
         <img src="/app-icon.png" alt=""/>
         <h1 id="ola">Olá!</h1>
       </div>
-      <p>Você está conectado como <strong id="email-conectado"></strong>.<br/>
-        Os perfis, combinações e conversas dos seus pets ficam no app Tinpety.</p>
-      <a class="btn btn-primario btn-bloco" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Abrir o app na Google Play</a>
+      <p>Você está conectado como <strong id="email-conectado"></strong>.</p>
+      <a class="btn btn-primario btn-bloco" href="/perfil/">Ver meus pets</a>
       <button type="button" class="btn btn-texto btn-bloco" id="btn-sair">Sair da conta</button>
     </section>
 
@@ -348,7 +347,15 @@
     telaLogin.hidden = false;
   }
 
-  observarSessao((perfil) => (perfil ? mostrarConectado(perfil) : mostrarLogin()));
+  // Para onde ir depois do login: o endereço pedido em ?voltar= (só páginas
+  // deste site) ou, por padrão, a página Meus pets.
+  const voltar = new URLSearchParams(location.search).get('voltar');
+  const destino = voltar && /^\/(?![\/\\])/.test(voltar) ? voltar : '/perfil/';
+
+  observarSessao((perfil) => {
+    if (perfil && voltar) { location.replace(destino); return; }
+    perfil ? mostrarConectado(perfil) : mostrarLogin();
+  });
 
   // Validação ao sair do campo, como no app
   email.addEventListener('blur', () => {
@@ -373,7 +380,7 @@
   }
 
   function tratarResultado(r) {
-    if (r.perfil) { toast('Login realizado com sucesso', 'sucesso'); mostrarConectado(r.perfil); }
+    if (r.perfil) location.assign(destino);
     else if (r.erroSenha) { erroCampo(senha, r.erroSenha); senha.focus(); }
     else if (r.aviso) toast(r.aviso);
   }

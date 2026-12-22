@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Meus pets — Tinpety</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/png" href="/favicon.png?v=2"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #5c26ff;
+    --brand-dark: #4316d6;
+    --brand-light: #f1ecff;
+    --ink: #1a1a2e;
+    --text: #424254;
+    --muted: #8a8a9a;
+    --line: #ececf2;
+    --erro: #d32f2f;
+    --sucesso: #2e7d32;
+  }
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    color: #212121;
+    background: #ffffff;
+  }
+  header a, footer a { color: inherit; text-decoration: none; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cabeçalho e menu (igual à home) */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+  }
+  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+  .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
+  .nav-links .nav-cta {
+    background: var(--brand); color: #fff;
+    padding: 9px 18px; border-radius: 999px;
+  }
+  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
+  #menu-toggle { display: none; }
+  .menu-btn { display: none; cursor: pointer; padding: 8px; }
+  .menu-btn span {
+    display: block; width: 22px; height: 2px; margin: 5px 0;
+    background: var(--ink); border-radius: 2px;
+  }
+
+  /* Perfil (espelha o PerfilFragment do app) */
+  main.perfil { max-width: 1080px; margin: 0 auto; padding: 32px 20px 56px; min-height: calc(100vh - 69px); }
+  .tutor { display: flex; align-items: center; gap: 18px; margin-bottom: 28px; }
+  .tutor-foto {
+    position: relative; overflow: hidden; flex: none;
+    width: 88px; height: 88px; border-radius: 50%;
+    background: var(--brand-light); color: var(--brand);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 700;
+  }
+  .tutor-info { flex: 1; min-width: 0; }
+  .tutor-info h1 { font-size: 24px; color: var(--ink); overflow-wrap: anywhere; }
+  .tutor-info p { font-size: 15px; color: var(--text); margin-top: 2px; }
+  .btn-sair {
+    flex: none; background: none; border: 1.5px solid var(--line); border-radius: 999px;
+    padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer;
+  }
+  .btn-sair:hover { border-color: var(--brand); color: var(--brand); }
+
+  .ferramentas { display: flex; gap: 10px; margin-bottom: 20px; }
+  .busca { position: relative; flex: 1; }
+  .busca svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+  .busca input {
+    width: 100%; height: 46px; padding: 0 14px 0 42px;
+    border: 1.5px solid #d6d6e0; border-radius: 12px;
+    font: inherit; font-size: 16px; color: var(--ink); background: #fff;
+  }
+  .busca input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(92, 38, 255, 0.15); }
+  .ordenar {
+    flex: none; height: 46px; padding: 0 14px; display: flex; align-items: center; gap: 8px;
+    border: 1.5px solid #d6d6e0; border-radius: 12px; background: #fff;
+    font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer;
+  }
+  .ordenar:hover { border-color: var(--brand); color: var(--brand); }
+  .ordenar svg { width: 18px; height: 18px; }
+
+  .grade { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; list-style: none; }
+  .pet { min-width: 0; }
+  .pet-foto {
+    position: relative; overflow: hidden; aspect-ratio: 1 / 1;
+    border-radius: 16px; background: var(--brand-light);
+  }
+  .pet-foto img, .tutor-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pet-foto img.recortada, .tutor-foto img.recortada { inset: auto; max-width: none; object-fit: fill; }
+  .pet.falecido img { filter: grayscale(1); }
+  .pet-nome {
+    margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--ink); text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .esqueleto .pet-foto, .esqueleto .pet-nome {
+    background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
+    background-size: 200% 100%; animation: brilho 1.2s infinite linear;
+  }
+  .esqueleto .pet-nome { height: 14px; width: 60%; margin: 10px auto 0; border-radius: 7px; }
+  @keyframes brilho { to { background-position: -200% 0; } }
+
+  .vazio { text-align: center; padding: 48px 16px; color: var(--text); }
+  .vazio img { width: 72px; height: 72px; border-radius: 24%; margin-bottom: 16px; }
+  .vazio p { font-size: 15px; line-height: 1.6; max-width: 420px; margin: 0 auto 20px; }
+  .vazio a {
+    display: inline-block; background: var(--brand); color: #fff; text-decoration: none;
+    padding: 12px 24px; border-radius: 999px; font-weight: 600; font-size: 15px;
+  }
+  .vazio a:hover { background: var(--brand-dark); }
+  [hidden] { display: none !important; }
+
+  /* Aviso rápido (equivalente ao Snackbar) */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 100;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
+    color: #fff; font-size: 14px; line-height: 1.4; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity .2s, transform .2s;
+  }
+  .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+  .toast-erro { background: var(--erro); }
+  .toast-sucesso { background: var(--sucesso); }
+
+  /* Rodapé (igual à home) */
+  footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
+  .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+  .footer-grid ul { list-style: none; }
+  .footer-grid li { margin-bottom: 8px; }
+  .footer-grid a:hover { color: var(--brand); }
+  .copyright {
+    border-top: 1px solid var(--line); padding-top: 20px;
+    font-size: 12px; color: var(--muted); text-align: center;
+  }
+
+  /* Celular */
+  @media (max-width: 860px) {
+    .menu-btn { display: block; }
+    .nav-links {
+      display: none; position: absolute; top: 68px; left: 0; right: 0;
+      flex-direction: column; align-items: stretch; gap: 0;
+      background: #ffffff; border-bottom: 1px solid var(--line);
+      padding: 8px 20px 16px;
+    }
+    .nav-links li a { display: block; padding: 12px 0; }
+    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
+    #menu-toggle:checked ~ .nav-links { display: flex; }
+    .footer-grid { grid-template-columns: 1fr; text-align: center; }
+  }
+  @media (max-width: 860px) {
+    .grade { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  }
+  /* Celular: 3 colunas, como no app */
+  @media (max-width: 560px) {
+    main.perfil { padding: 20px 12px 40px; }
+    .tutor { gap: 14px; margin-bottom: 20px; }
+    .tutor-foto { width: 72px; height: 72px; font-size: 28px; }
+    .tutor-info h1 { font-size: 20px; }
+    .btn-sair { padding: 7px 12px; font-size: 13px; }
+    .ordenar span { display: none; }
+    .grade { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .pet-foto { border-radius: 12px; }
+    .pet-nome { font-size: 13px; margin-top: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="container nav">
+    <a class="nav-logo" href="/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <input type="checkbox" id="menu-toggle"/>
+    <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+    <ul class="nav-links">
+      <li><a href="/#recursos">Recursos</a></li>
+      <li><a href="/privacidade/">Privacidade e Termos</a></li>
+      <li><a href="/seguranca-infantil/">Segurança Infantil</a></li>
+      <li><a href="/perfil/" aria-current="page">Meus pets</a></li>
+      <li><a class="nav-cta" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Baixar app</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="perfil">
+  <section class="tutor">
+    <div class="tutor-foto" id="tutor-foto" aria-hidden="true"></div>
+    <div class="tutor-info">
+      <h1 id="tutor-nome">&nbsp;</h1>
+      <p id="quantidade">&nbsp;</p>
+    </div>
+    <button type="button" class="btn-sair" id="btn-sair">Sair</button>
+  </section>
+
+  <div class="ferramentas" id="ferramentas" hidden>
+    <label class="busca">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="busca" placeholder="Buscar nos meus pets" aria-label="Buscar nos meus pets" autocomplete="off"/>
+    </label>
+    <button type="button" class="ordenar" id="ordenar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
+      <span id="ordenar-texto">Aleatória</span>
+    </button>
+  </div>
+
+  <ul class="grade" id="grade" aria-live="polite"></ul>
+
+  <div class="vazio" id="vazio" hidden>
+    <img src="/app-icon.png" alt=""/>
+    <p>Você ainda não cadastrou nenhum animal. Adicione seu primeiro pet pelo app Tinpety!</p>
+    <a href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Abrir o app na Google Play</a>
+  </div>
+  <div class="vazio" id="sem-resultado" hidden>
+    <p>Nenhum pet encontrado com esse nome.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <img src="/logotipo.svg" alt="Tinpety"/>
+        <p>A rede social do seu pet.</p>
+      </div>
+      <div>
+        <h4>Documentos</h4>
+        <ul>
+          <li><a href="/privacidade/">Política de Privacidade e Termos de Uso</a></li>
+          <li><a href="/seguranca-infantil/">Padrões de Segurança Infantil</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contato</h4>
+        <ul>
+          <li><a href="mailto:suporte@tinpety.com">suporte@tinpety.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
+  </div>
+</footer>
+
+<script type="module">
+  import { observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, sair, toast, MSG } from '/conta/conta.js';
+
+  const grade = document.getElementById('grade');
+  const busca = document.getElementById('busca');
+  const btnOrdenar = document.getElementById('ordenar');
+  const ORDENS = ['aleatoria', 'az', 'za'];
+  const ROTULOS = { aleatoria: 'Aleatória', az: 'A–Z', za: 'Z–A' };
+  let ordem = localStorage.getItem('tinpety_ordem_pets');
+  if (!ORDENS.includes(ordem)) ordem = 'aleatoria';  // padrão do app
+  let pets = null;
+  let embaralhados = [];
+  const paraEncerrar = [];
+
+  // Esqueleto enquanto carrega (equivalente ao skeletonPerfil)
+  grade.innerHTML = '<li class="pet esqueleto"><div class="pet-foto"></div><div class="pet-nome"></div></li>'.repeat(6);
+
+  function textoQuantidade(n) {
+    return n === 1 ? '1 Animal' : `${n} Animais`;
+  }
+
+  function atualizarBotaoOrdem() {
+    document.getElementById('ordenar-texto').textContent = ROTULOS[ordem];
+    btnOrdenar.setAttribute('aria-label', `Ordenação: ${ROTULOS[ordem]}. Clique para mudar.`);
+  }
+
+  function desenhar() {
+    if (!pets) return;
+    document.getElementById('quantidade').textContent = textoQuantidade(pets.length);
+    document.getElementById('ferramentas').hidden = pets.length === 0;
+    document.getElementById('vazio').hidden = pets.length !== 0;
+
+    const termo = normalizar(busca.value);
+    let lista = ordem === 'aleatoria' ? embaralhados.slice() : pets.slice();
+    if (ordem === 'az') lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+    if (ordem === 'za') lista.sort((a, b) => b.nome.localeCompare(a.nome, 'pt-BR', { sensitivity: 'base' }));
+    if (termo) lista = lista.filter((p) => normalizar(p.nome).includes(termo));
+    document.getElementById('sem-resultado').hidden = !(pets.length && termo && !lista.length);
+
+    grade.replaceChildren(...lista.map((p) => {
+      const li = document.createElement('li');
+      li.className = 'pet' + (p.falecido ? ' falecido' : '');
+      const foto = document.createElement('div');
+      foto.className = 'pet-foto';
+      const img = document.createElement('img');
+      img.alt = p.falecido ? `${p.nome} (falecido)` : p.nome;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.src = p.imageUrl;
+      img.addEventListener('error', () => img.remove(), { once: true });
+      aplicarRecorte(img, p.recorte);
+      foto.appendChild(img);
+      const nome = document.createElement('p');
+      nome.className = 'pet-nome';
+      nome.textContent = p.nome;
+      li.append(foto, nome);
+      return li;
+    }));
+  }
+
+  // Mantém a mesma ordem aleatória entre atualizações em tempo real;
+  // só embaralha de novo ao escolher "Aleatória" outra vez.
+  function embaralhar() {
+    embaralhados = pets.slice();
+    for (let i = embaralhados.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [embaralhados[i], embaralhados[j]] = [embaralhados[j], embaralhados[i]];
+    }
+  }
+
+  function mostrarTutor(perfil) {
+    document.getElementById('tutor-nome').textContent = perfil.nome || 'Meu perfil';
+    const caixa = document.getElementById('tutor-foto');
+    caixa.replaceChildren();
+    const inicial = (perfil.nome || '?').trim().charAt(0).toUpperCase();
+    if (perfil.fotoPerfil) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = perfil.fotoPerfil;
+      img.addEventListener('error', () => { caixa.textContent = inicial; }, { once: true });
+      aplicarRecorte(img, perfil.recorte);
+      caixa.appendChild(img);
+    } else {
+      caixa.textContent = inicial;
+    }
+  }
+
+  atualizarBotaoOrdem();
+  busca.addEventListener('input', desenhar);
+  btnOrdenar.addEventListener('click', () => {
+    ordem = ORDENS[(ORDENS.indexOf(ordem) + 1) % ORDENS.length];
+    localStorage.setItem('tinpety_ordem_pets', ordem);
+    if (ordem === 'aleatoria' && pets) embaralhar();
+    atualizarBotaoOrdem();
+    desenhar();
+  });
+
+  function erro(e) {
+    console.error('Erro ao carregar o perfil', e);
+    toast(MSG.erroRede);
+  }
+
+  observarSessao((sessao) => {
+    paraEncerrar.splice(0).forEach((f) => f());
+    if (!sessao) {
+      location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname + location.search));
+      return;
+    }
+    mostrarTutor(sessao);
+    paraEncerrar.push(ouvirPerfil(sessao.uid, (perfil) => perfil && mostrarTutor(perfil), erro));
+    paraEncerrar.push(ouvirPets(sessao.uid, (lista) => {
+      const primeiraVez = pets === null;
+      const idsAntes = new Set((pets || []).map((p) => p.id));
+      pets = lista;
+      // Pets novos ou removidos entram/saem da ordem aleatória sem reembaralhar tudo
+      if (primeiraVez || lista.length !== idsAntes.size || lista.some((p) => !idsAntes.has(p.id))) {
+        const atuais = new Map(lista.map((p) => [p.id, p]));
+        const mantidos = embaralhados.filter((p) => atuais.has(p.id)).map((p) => atuais.get(p.id));
+        const novos = lista.filter((p) => !embaralhados.some((e) => e.id === p.id));
+        embaralhados = mantidos;
+        if (primeiraVez) embaralhar(); else embaralhados.push(...novos);
+      } else {
+        const atuais = new Map(lista.map((p) => [p.id, p]));
+        embaralhados = embaralhados.map((p) => atuais.get(p.id));
+      }
+      desenhar();
+    }, erro));
+  });
+
+  document.getElementById('btn-sair').addEventListener('click', async () => {
+    paraEncerrar.splice(0).forEach((f) => f());
+    await sair();
+  });
+</script>
+
+</body>
+</html>

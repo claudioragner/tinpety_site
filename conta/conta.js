@@ -13,7 +13,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField,
-  collection, query, where, getDocs, writeBatch, connectFirestoreEmulator,
+  collection, query, where, getDocs, writeBatch, onSnapshot, connectFirestoreEmulator,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
 
@@ -64,7 +64,9 @@ if (configurado) {
 
   // Testes locais com o Firebase Emulator: http://localhost:8000/entrar/?emulador
   const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-  if (local && new URLSearchParams(location.search).has('emulador')) {
+  // (o modo fica guardado na aba, para valer também nas páginas seguintes)
+  if (local && new URLSearchParams(location.search).has('emulador')) sessionStorage.setItem('tinpety_emulador', '1');
+  if (local && sessionStorage.getItem('tinpety_emulador')) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
   }
@@ -392,6 +394,73 @@ async function reativarPets(uid) {
   } catch (e) {
     console.warn('Falha ao reativar pets', e);
   }
+}
+
+// ─── Perfil e pets (PerfilViewModel / Pets.fromDocument) ─────────────────
+/** Recorte de foco salvo pelo app (cropX, cropY, cropSize em frações), ou null. */
+function lerRecorte(d) {
+  const x = d.cropX, y = d.cropY, t = d.cropSize;
+  return typeof x === 'number' && typeof y === 'number' && typeof t === 'number' ? { x, y, tamanho: t } : null;
+}
+
+/**
+ * Escuta o documento do usuário em tempo real. `cb` recebe
+ * { nome, fotoPerfil, recorte } ou null se o documento não existir.
+ * Devolve a função que encerra a escuta.
+ */
+export function ouvirPerfil(uid, cb, aoErro) {
+  return onSnapshot(doc(db, 'usuarios', uid), (snap) => {
+    if (!snap.exists()) { cb(null); return; }
+    const d = snap.data();
+    cb({ nome: d.nome || '', fotoPerfil: d.fotoPerfil || null, recorte: lerRecorte(d) });
+  }, aoErro);
+}
+
+/**
+ * Escuta os pets do usuário em tempo real (pets onde userId == uid).
+ * Como no app, pets sem foto principal (imageUrl) ficam de fora.
+ */
+export function ouvirPets(uid, cb, aoErro) {
+  return onSnapshot(query(collection(db, 'pets'), where('userId', '==', uid)), (snaps) => {
+    const pets = [];
+    for (const s of snaps.docs) {
+      const d = s.data();
+      if (!d.imageUrl || !String(d.imageUrl).trim()) continue;
+      pets.push({
+        id: s.id,
+        nome: d.nomePet || '',
+        imageUrl: d.imageUrl,
+        recorte: lerRecorte(d),
+        falecido: Boolean(d.dataFalecimento && String(d.dataFalecimento).trim()),
+      });
+    }
+    cb(pets);
+  }, aoErro);
+}
+
+/** Minúsculas e sem acentos, para a busca por nome (PetUtils.removeAccents). */
+export const normalizar = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+/**
+ * Exibe `img` dentro do seu contêiner quadrado com o mesmo recorte do app
+ * (FocusCropTransformation): um quadrado de lado min(largura, altura) × tamanho,
+ * a partir de (largura × x, altura × y). Sem recorte, centraliza (centerCrop).
+ */
+export function aplicarRecorte(img, recorte) {
+  const ajustar = () => {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!recorte || !w || !h) { img.classList.remove('recortada'); return; }
+    let lado = Math.max(1, Math.round(Math.min(w, h) * recorte.tamanho));
+    let esq = Math.max(0, Math.min(Math.round(w * recorte.x), w - lado));
+    let topo = Math.max(0, Math.min(Math.round(h * recorte.y), h - lado));
+    lado = Math.min(lado, w - esq, h - topo);
+    img.classList.add('recortada');
+    img.style.width = `${(w / lado) * 100}%`;
+    img.style.height = `${(h / lado) * 100}%`;
+    img.style.left = `${(-esq / lado) * 100}%`;
+    img.style.top = `${(-topo / lado) * 100}%`;
+  };
+  if (img.complete && img.naturalWidth) ajustar(); else img.addEventListener('load', ajustar, { once: true });
 }
 
 // ─── Login com e-mail e senha ────────────────────────────────────────────

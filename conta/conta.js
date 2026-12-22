@@ -22,13 +22,16 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gst
 // Firebase → Configurações do projeto → Seus apps → app Web. Não são
 // segredos: o Firebase foi feito para expor estes valores no navegador.
 const firebaseConfig = {
-  apiKey: '',
+  apiKey: 'AIzaSyDKpywkw0b9r-cI3QqMTe5n-n7Lc1p44QM',
   authDomain: 'yoshilove-4d5b8.firebaseapp.com',
   projectId: 'yoshilove-4d5b8',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  storageBucket: 'yoshilove-4d5b8.appspot.com',
+  messagingSenderId: '466283720945',
+  appId: '1:466283720945:web:efd3981872e8e45a29f950',
 };
+// O measurementId (Google Analytics) foi deixado de fora de propósito: o
+// Analytics grava cookies de rastreamento, o que exigiria aviso de cookies
+// e menção na Política de Privacidade (LGPD).
 
 // Chave do site do reCAPTCHA Enterprise para o App Check. Só é necessária se
 // o App Check estiver sendo exigido no Auth ou no Firestore. Vazia = desligado.

@@ -123,6 +123,10 @@
   .vazio a:hover { background: var(--brand-dark); }
   [hidden] { display: none !important; }
 
+  /* Fotos protegidas: sem arrastar, selecionar nem menu de segurar o toque */
+  .tutor-foto img, .pet-foto img { -webkit-user-drag: none; }
+  .tutor-foto, .pet-foto, a:has(img) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
   /* Aviso rápido (equivalente ao Snackbar) */
   .toast {
     position: fixed; left: 50%; bottom: 24px; z-index: 100;
@@ -253,6 +257,21 @@
     <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
   </div>
 </footer>
+
+<script>
+  // Dificulta copiar as fotos: bloqueia arrastar e o menu de "salvar imagem"
+  // (botão direito ou toque longo). Não impede capturas de tela.
+  (function () {
+    var FOTOS = '.tutor-foto, .pet-foto';
+    document.addEventListener('dragstart', function (e) {
+      var el = e.target;
+      if (el.closest && (el.closest(FOTOS) || el.querySelector('img'))) e.preventDefault();
+    });
+    document.addEventListener('contextmenu', function (e) {
+      if (e.target.closest && e.target.closest(FOTOS)) e.preventDefault();
+    });
+  })();
+</script>
 
 <script type="module">
   import { observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, sair, toast, MSG } from '/conta/conta.js?v=3';

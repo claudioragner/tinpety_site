@@ -19,7 +19,9 @@
     text-align: center;
   }
   .box { max-width: 420px; }
-  h1 { color: #6200ea; font-size: 22px; margin-bottom: 8px; }
+  .app-icon { width: 88px; height: 88px; border-radius: 24%; display: block; margin: 0 auto 16px; }
+  h1 { margin-bottom: 12px; }
+  h1 img { height: 40px; width: auto; display: block; margin: 0 auto; }
   p  { color: #555; line-height: 1.6; margin-bottom: 20px; }
   .btn {
     display: inline-block;
@@ -35,7 +37,8 @@
 </head>
 <body>
   <div class="box">
-    <h1>🐾 Tinpety</h1>
+    <img class="app-icon" src="/app-icon.png" alt=""/>
+    <h1><img src="/logotipo.svg" alt="Tinpety"/></h1>
     <p id="msg">Abrindo o aplicativo…</p>
     <a id="playBtn" class="btn"
        href="https://play.google.com/store/apps/details?id=app.tinpety">

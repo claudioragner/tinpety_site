@@ -150,6 +150,10 @@
   .visualizador .proxima { right: 16px; top: 50%; transform: translateY(-50%); }
   .visualizador .contador { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.8); font-size: 14px; }
 
+  /* Fotos protegidas: sem arrastar, selecionar nem menu de segurar o toque */
+  .foto-quadrada img, .visualizador img { -webkit-user-drag: none; }
+  .foto-quadrada, .visualizador, a:has(img) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
   /* Aviso rápido (equivalente ao Snackbar) */
   .toast {
     position: fixed; left: 50%; bottom: 24px; z-index: 100;
@@ -308,6 +312,21 @@
   </div>
 </footer>
 
+<script>
+  // Dificulta copiar as fotos: bloqueia arrastar e o menu de "salvar imagem"
+  // (botão direito ou toque longo). Não impede capturas de tela.
+  (function () {
+    var FOTOS = '.foto-quadrada, .visualizador';
+    document.addEventListener('dragstart', function (e) {
+      var el = e.target;
+      if (el.closest && (el.closest(FOTOS) || el.querySelector('img'))) e.preventDefault();
+    });
+    document.addEventListener('contextmenu', function (e) {
+      if (e.target.closest && e.target.closest(FOTOS)) e.preventDefault();
+    });
+  })();
+</script>
+
 <script type="module">
   import {
     observarSessao, ouvirPet, buscarFotosPet, buscarAnimal, buscarPerdido, buscarPetsPorIds,
@@ -463,7 +482,12 @@
   $('fechar-foto').addEventListener('click', () => $('visualizador').close());
   $('foto-anterior').addEventListener('click', () => mostrarFoto(fotoAtual - 1));
   $('foto-proxima').addEventListener('click', () => mostrarFoto(fotoAtual + 1));
-  $('visualizador').addEventListener('click', (e) => { if (e.target.classList.contains('palco')) $('visualizador').close(); });
+  // Fecha ao clicar no fundo; arrastar da foto para o fundo não conta
+  let pressionouFundo = false;
+  $('visualizador').addEventListener('pointerdown', (e) => { pressionouFundo = e.target.classList.contains('palco'); });
+  $('visualizador').addEventListener('click', (e) => {
+    if (pressionouFundo && e.target.classList.contains('palco')) $('visualizador').close();
+  });
   $('visualizador').addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') mostrarFoto(fotoAtual - 1);
     if (e.key === 'ArrowRight') mostrarFoto(fotoAtual + 1);

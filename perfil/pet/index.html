@@ -140,11 +140,11 @@
   .visualizador .palco { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
   .visualizador .moldura { position: relative; line-height: 0; }
   .visualizador canvas, .visualizador img { max-width: calc(100vw - 32px); max-height: calc(100vh - 96px); border-radius: 8px; }
-  .visualizador .marca {
-    position: absolute; right: 14px; bottom: 12px; text-align: right; pointer-events: none;
-    color: rgba(255,255,255,.85); text-shadow: 0 1px 4px rgba(0,0,0,.7); font-size: 14px; line-height: 1.25;
+  /* Cópia com marca d'água, invisível por cima da foto: é ela que "Salvar imagem" salva */
+  .visualizador #foto-salvar {
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+    -webkit-touch-callout: default;
   }
-  .visualizador .marca strong { display: block; font-size: 20px; }
   .visualizador button {
     position: absolute; border: 0; background: rgba(255,255,255,.14); color: #fff; cursor: pointer;
     width: 48px; height: 48px; border-radius: 50%; font-size: 26px; line-height: 1;
@@ -288,7 +288,7 @@
     <div class="moldura">
       <canvas id="foto-grande" role="img" hidden></canvas>
       <img id="foto-simples" alt="" hidden/>
-      <div class="marca" id="marca" aria-hidden="true" hidden><strong>Tinpety</strong><span id="marca-arroba"></span></div>
+      <img id="foto-salvar" alt="" aria-hidden="true" hidden/>
     </div>
     <button type="button" class="fechar" id="fechar-foto" aria-label="Fechar">&times;</button>
     <button type="button" class="anterior" id="foto-anterior" aria-label="Foto anterior">&lsaquo;</button>
@@ -332,6 +332,7 @@
       if (el.closest && (el.closest(FOTOS) || el.querySelector('img'))) e.preventDefault();
     });
     document.addEventListener('contextmenu', function (e) {
+      if (e.target.id === 'foto-salvar') return;   // esta já sai com a marca d'água
       if (e.target.closest && e.target.closest(FOTOS)) e.preventDefault();
     });
   })();
@@ -499,15 +500,22 @@
       try { return await carregarImagem(local); } finally { URL.revokeObjectURL(local); }
     }
   }
-  /** Desenha a foto (até 1600 px) com "Tinpety" e o @identificador no canto. */
+  /** Desenha a foto (até 1600 px) no canvas, sem marca: é o que aparece na tela. */
   const LADO_MAX = 1600;
-  function desenharComMarca(img) {
-    const canvas = $('foto-grande');
+  function desenharFoto(img, canvas) {
     const escala = Math.min(1, LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
     const w = canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
     const h = canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+  }
+  /** Gera o JPEG para salvar, com "Tinpety" e o @identificador no canto. */
+  function gerarComMarca(origem) {
+    const canvas = document.createElement('canvas');
+    const w = canvas.width = origem.width, h = canvas.height = origem.height;
     const g = canvas.getContext('2d');
-    g.drawImage(img, 0, 0, w, h);
+    g.fillStyle = '#fff';   // JPEG não tem transparência
+    g.fillRect(0, 0, w, h);
+    g.drawImage(origem, 0, 0);
     const margem = Math.min(w, h) * 0.035;
     const linhas = [['Tinpety', 700, 0.055], [pet.identificador ? '@' + pet.identificador : '', 500, 0.036]].filter(([t]) => t);
     g.textAlign = 'right';
@@ -522,15 +530,25 @@
       g.fillText(texto, w - margem, y, w - margem * 2);
       y -= tamanho * 1.2;
     }
+    return new Promise((ok, falha) => canvas.toBlob(
+      (b) => b ? ok(b) : falha(new Error('Falha ao gerar a cópia com marca')), 'image/jpeg', 0.9));
+  }
+  let urlSalvar = '';
+  function limparCopia() {
+    $('foto-salvar').hidden = true;
+    $('foto-salvar').removeAttribute('src');
+    if (urlSalvar) URL.revokeObjectURL(urlSalvar);
+    urlSalvar = '';
   }
   let pedidoFoto = 0;
   async function mostrarFoto(i) {
     fotoAtual = (i + fotos.length) % fotos.length;
     const pedido = ++pedidoFoto;   // ignora respostas de fotos já trocadas
     const { url } = fotos[fotoAtual];
-    const canvas = $('foto-grande'), simples = $('foto-simples'), marca = $('marca');
+    const canvas = $('foto-grande'), simples = $('foto-simples');
     const descricao = `Foto ${fotoAtual + 1} de ${pet.nome}`;
-    canvas.hidden = simples.hidden = marca.hidden = true;
+    canvas.hidden = simples.hidden = true;
+    limparCopia();
     canvas.setAttribute('aria-label', descricao);
     simples.alt = descricao;
     canvas.style.filter = simples.style.filter = pet.falecido ? 'grayscale(1)' : '';
@@ -539,14 +557,19 @@
     try {
       const img = await carregarParaMarca(url);
       if (pedido !== pedidoFoto) return;
-      desenharComMarca(img);
+      desenharFoto(img, canvas);
       canvas.hidden = false;
+      const copia = await gerarComMarca(canvas);
+      if (pedido !== pedidoFoto) return;
+      urlSalvar = URL.createObjectURL(copia);
+      $('foto-salvar').src = urlSalvar;
+      $('foto-salvar').hidden = false;
     } catch (e) {
       if (pedido !== pedidoFoto) return;
-      // Sem permissão para ler os pixels: mostra a foto com a marca sobreposta
-      console.warn('Marca d\'água sobreposta (não gravada na foto)', e);
-      $('marca-arroba').textContent = pet.identificador ? '@' + pet.identificador : '';
-      simples.onload = () => { if (pedido === pedidoFoto) simples.hidden = marca.hidden = false; };
+      if (!canvas.hidden) { console.warn('Sem cópia com marca para salvar', e); return; }
+      // Sem permissão para ler os pixels: só exibe a foto, com o menu de salvar bloqueado
+      console.warn('Foto exibida sem opção de salvar', e);
+      simples.onload = () => { if (pedido === pedidoFoto) simples.hidden = false; };
       simples.onerror = () => { if (pedido === pedidoFoto) toast('Não foi possível abrir esta foto.'); };
       simples.referrerPolicy = 'no-referrer';
       simples.src = url;

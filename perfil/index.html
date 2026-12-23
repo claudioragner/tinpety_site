@@ -276,7 +276,7 @@
 </script>
 
 <script type="module">
-  import { observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, sair, toast, MSG } from '/conta/conta.js?v=8';
+  import { observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, sair, toast, MSG } from '/conta/conta.js?v=9';
 
   const grade = document.getElementById('grade');
   const busca = document.getElementById('busca');
@@ -381,6 +381,13 @@
     console.error('Erro ao carregar o perfil', e);
     toast(MSG.erroRede);
   }
+
+  // Aviso deixado pela página do pet ao excluir
+  try {
+    const aviso = JSON.parse(sessionStorage.getItem('tinpety_aviso'));
+    sessionStorage.removeItem('tinpety_aviso');
+    if (aviso) toast(aviso.texto, aviso.tipo);
+  } catch { /* sem aviso */ }
 
   observarSessao((sessao) => {
     paraEncerrar.splice(0).forEach((f) => f());

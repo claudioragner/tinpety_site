@@ -163,6 +163,27 @@
   .visualizador .proxima { right: 16px; top: 50%; transform: translateY(-50%); }
   .visualizador .contador { pointer-events: none; position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.8); font-size: 14px; }
 
+  /* Confirmação de Excluir Animal */
+  .excluir { margin: auto; border: 0; border-radius: 20px; padding: 24px; width: 420px; max-width: calc(100vw - 24px); }
+  .excluir::backdrop { background: rgba(26, 26, 46, 0.6); }
+  .excluir h2 { font-size: 18px; color: var(--ink); margin-bottom: 8px; }
+  .excluir p { font-size: 15px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+  .excluir .erro-excluir { background: #fdecea; color: #b71c1c; border-radius: 10px; padding: 10px 14px; margin-top: 14px; font-size: 14px; }
+  .excluir-botoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .excluir-botoes button {
+    height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; background: none; color: var(--brand);
+    font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .excluir-botoes button:hover { background: var(--brand-light); }
+  .excluir-botoes #excluir-sim { background: var(--erro); color: #fff; }
+  .excluir-botoes #excluir-sim:hover { background: #b71c1c; }
+  .excluir-botoes button:disabled { cursor: default; }
+  .excluir-botoes #excluir-nao:disabled { opacity: .5; }
+  .excluir.ocupada #excluir-sim::before {
+    content: ""; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; animation: girar .8s linear infinite;
+  }
+
   /* Fotos protegidas: sem arrastar, selecionar nem menu de segurar o toque */
   .foto-quadrada img, .visualizador img { -webkit-user-drag: none; }
   .foto-quadrada, .visualizador, a:has(img) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -308,6 +329,16 @@
   </div>
 </dialog>
 
+<dialog class="excluir" id="excluir" aria-labelledby="excluir-titulo" aria-describedby="excluir-texto">
+  <h2 id="excluir-titulo">Confirmar Exclusão</h2>
+  <p id="excluir-texto"></p>
+  <p class="erro-excluir" id="excluir-erro" role="alert" hidden></p>
+  <div class="excluir-botoes">
+    <button type="button" id="excluir-nao" autofocus>Cancelar</button>
+    <button type="button" id="excluir-sim">Excluir para sempre</button>
+  </div>
+</dialog>
+
 <footer>
   <div class="container">
     <div class="footer-grid">
@@ -352,8 +383,8 @@
 <script type="module">
   import {
     observarSessao, ouvirPet, buscarFotosPet, buscarAnimal, buscarPerdido, buscarPetsPorIds,
-    buscarFilhosDe, buscarIrmaos, aplicarRecorte, publicarFoto, toast, MSG,
-  } from '/conta/conta.js?v=8';
+    buscarFilhosDe, buscarIrmaos, aplicarRecorte, publicarFoto, excluirPet, toast, MSG,
+  } from '/conta/conta.js?v=9';
   import { criarEnquadrador } from '/conta/componentes.js?v=1';
 
   const petId = new URLSearchParams(location.search).get('id') || '';
@@ -461,7 +492,37 @@
   $('menu-editar').addEventListener('click', () => { location.href = `/perfil/pet/editar/?id=${encodeURIComponent(petId)}`; });
   $('menu-arvore').addEventListener('click', () => abrirAba('arvore'));
   $('menu-transferir').addEventListener('click', () => emBreve('Transferir Animal'));
-  $('menu-excluir').addEventListener('click', () => emBreve('Excluir Animal'));
+
+  // Excluir Animal (PerfilPetActivity.deletePet)
+  const janelaExcluir = $('excluir');
+  let excluindo = false;
+  $('menu-excluir').addEventListener('click', () => {
+    $('excluir-texto').textContent = `Tem certeza que realmente quer apagar ${pet.nome || 'este pet'} para sempre? Todas as fotos e informações serão removidas.`;
+    $('excluir-erro').hidden = true;
+    janelaExcluir.showModal();
+  });
+  $('excluir-nao').addEventListener('click', () => janelaExcluir.close());
+  janelaExcluir.addEventListener('cancel', (e) => { if (excluindo) e.preventDefault(); });
+  function ocuparExclusao(sim) {
+    excluindo = sim;
+    $('excluir-nao').disabled = $('excluir-sim').disabled = sim;
+    janelaExcluir.classList.toggle('ocupada', sim);
+    $('excluir-sim').textContent = sim ? 'Excluindo…' : 'Excluir para sempre';
+  }
+  $('excluir-sim').addEventListener('click', async () => {
+    if (excluindo) return;
+    ocuparExclusao(true);
+    $('excluir-erro').hidden = true;
+    try {
+      await excluirPet(petId);
+      try { sessionStorage.setItem('tinpety_aviso', JSON.stringify({ texto: 'Pet e todas as fotos excluídos com sucesso.', tipo: 'sucesso' })); } catch { /* sem aviso */ }
+      location.replace('/perfil/');
+    } catch (e) {
+      ocuparExclusao(false);
+      $('excluir-erro').textContent = e.message;
+      $('excluir-erro').hidden = false;
+    }
+  });
 
   // Aviso deixado pela página de edição ao salvar
   try {

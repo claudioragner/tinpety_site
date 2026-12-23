@@ -513,29 +513,34 @@ export async function buscarFotosPet(petId) {
 }
 
 /**
- * Chama uma função de functions/fotosSite.js (repositório do app) mandando a
- * foto junto. Se falhar, lança um Error com a mensagem pronta para mostrar.
+ * Chama uma Cloud Function do site (functions/ no repositório do app). Se
+ * falhar, lança um Error com a mensagem pronta para mostrar.
  */
-async function enviarFoto(funcao, jpeg, dados, falha) {
+async function chamarFuncao(funcao, dados, falha) {
   try {
-    // O SDK do Functions só é baixado por quem envia fotos
+    // O SDK do Functions só é baixado por quem usa uma delas
     const { getFunctions, httpsCallable, connectFunctionsEmulator } =
       await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js');
     const funcoes = getFunctions(auth.app, 'southamerica-east1');
     if (emulador) connectFunctionsEmulator(funcoes, '127.0.0.1', 5001);
-    const imagem = await new Promise((ok, erro) => {
-      const leitor = new FileReader();
-      leitor.onload = () => ok(leitor.result.slice(leitor.result.indexOf(',') + 1));
-      leitor.onerror = () => erro(leitor.error);
-      leitor.readAsDataURL(jpeg);
-    });
-    return (await httpsCallable(funcoes, funcao, { timeout: 125000 })({ ...dados, imagem })).data;
+    return (await httpsCallable(funcoes, funcao, { timeout: 125000 })(dados)).data;
   } catch (e) {
     console.error(e);
     // Nestes códigos a mensagem é a da própria função, em português
     const daFuncao = ['invalid-argument', 'permission-denied', 'resource-exhausted', 'unavailable', 'unauthenticated'];
     throw new Error(daFuncao.includes(String(e.code).replace('functions/', '')) ? e.message : falha);
   }
+}
+
+/** chamarFuncao mandando a foto (Blob) junto, em base64. */
+async function enviarFoto(funcao, jpeg, dados, falha) {
+  const imagem = await new Promise((ok, erro) => {
+    const leitor = new FileReader();
+    leitor.onload = () => ok(leitor.result.slice(leitor.result.indexOf(',') + 1));
+    leitor.onerror = () => { console.error(leitor.error); erro(new Error(falha)); };
+    leitor.readAsDataURL(jpeg);
+  });
+  return chamarFuncao(funcao, { ...dados, imagem }, falha);
 }
 
 /**
@@ -756,6 +761,13 @@ export async function pedirFiliacao(pet, parente, tipo) {
     timestamp: serverTimestamp(), read: false, sent: false,
   }).catch((e) => console.warn('Falha ao avisar o tutor', e));
 }
+
+/**
+ * Exclui o pet e tudo o que é dele (PetImageRepository.deletarPetCompleto no
+ * app) pela Cloud Function excluirPetSite. Repetir depois de uma falha é seguro.
+ */
+export const excluirPet = (petId) => chamarFuncao('excluirPetSite', { petId },
+  'Não foi possível concluir a exclusão. Verifique sua conexão e tente novamente.');
 
 // ─── Login com e-mail e senha ────────────────────────────────────────────
 /**

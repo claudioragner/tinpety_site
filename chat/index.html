@@ -57,6 +57,19 @@
   .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
   .foto img.recortada { inset: auto; max-width: none; object-fit: fill; }
 
+  /* Busca, igual à de Meus pets */
+  .busca { position: relative; display: block; margin: 0 14px 16px; }
+  .busca[hidden] { display: none; }
+  .busca svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: #6b6b7b; pointer-events: none; }
+  .busca input {
+    width: 100%; height: 46px; padding: 0 14px 0 42px;
+    border: 1.5px solid #d6d6e0; border-radius: 12px;
+    font: inherit; font-size: 16px; color: var(--ink); background: #fff;
+  }
+  .busca input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(92, 38, 255, 0.15); }
+  .sem-resultado { padding: 8px 24px; text-align: center; font-size: 15px; color: #6b6b7b; overflow-wrap: anywhere; }
+  .sem-resultado:empty { display: none; }
+
   .matches { display: flex; gap: 4px; overflow-x: auto; list-style: none; padding: 0 12px 16px; }
   .matches a { display: block; width: 96px; padding: 8px; color: var(--ink); text-decoration: none; border-radius: 12px; }
   .matches .par { position: relative; width: 80px; height: 80px; }
@@ -212,6 +225,11 @@
 <main>
   <h1>Chat</h1>
   <div class="lado" id="lado">
+    <label class="busca" id="caixa-busca" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="busca" placeholder="Buscar pelo nome do pet" aria-label="Buscar conversas pelo nome do pet" autocomplete="off"/>
+    </label>
+    <p class="sem-resultado" id="sem-resultado" role="status"></p>
     <section id="secao-matches" aria-labelledby="t-matches" hidden>
       <h2 id="t-matches">Combinações</h2>
       <ul class="matches" id="matches"></ul>
@@ -280,7 +298,7 @@
 <script type="module">
   import {
     observarSessao, ouvirConversas, ouvirMensagens, criarConversaAdocao, enviarMensagem, excluirConversa, denunciarEBloquear,
-    prepararConversaAdocao, buscarBloqueados, aplicarRecorte, dialogo, toast,
+    prepararConversaAdocao, buscarBloqueados, aplicarRecorte, normalizar, dialogo, toast,
   } from '/conta/conta.js?v=15';
 
   const $ = (id) => document.getElementById(id);
@@ -333,7 +351,12 @@
 
   // ── Listas (ChatFragment) ────────────────────────────────────────────
   function desenharListas() {
-    const lista = todas.filter((c) => !c.oculta && !bloqueados.has(c.outroId));
+    const visiveis = todas.filter((c) => !c.oculta && !bloqueados.has(c.outroId)
+      && ((c.tipo === 'match' && !c.iniciada) || (c.iniciada && c.ultima)));
+    // c.pet é o pet do outro usuário (ou, para quem doa, o pet em adoção); o próprio
+    // pet de uma combinação não conta, senão a busca por ele traria todas
+    const termo = normalizar($('busca').value);
+    const lista = termo ? visiveis.filter((c) => normalizar(c.pet.nome).includes(termo)) : visiveis;
     const matches = lista.filter((c) => c.tipo === 'match' && !c.iniciada);
     const conversas = lista.filter((c) => c.iniciada && c.ultima);
     const focado = document.activeElement?.closest?.('#lado a')?.dataset.chave;
@@ -379,11 +402,16 @@
     }));
     $('secao-matches').hidden = !matches.length;
     $('secao-conversas').hidden = !conversas.length;
-    $('vazio').hidden = Boolean(matches.length || conversas.length);
+    $('vazio').hidden = visiveis.length > 0;
+    $('caixa-busca').hidden = !visiveis.length;
+    const nada = visiveis.length && !lista.length ? `Nenhum pet encontrado para “${$('busca').value.trim()}”.` : '';
+    if ($('sem-resultado').textContent !== nada) $('sem-resultado').textContent = nada;
     $('esqueleto').hidden = true;
     $('falha').hidden = true;
     if (focado) document.querySelector(`#lado a[data-chave="${CSS.escape(focado)}"]`)?.focus();
   }
+
+  $('busca').addEventListener('input', () => { if (todas) desenharListas(); });
 
   // ── Conversa aberta ──────────────────────────────────────────────────
   function abrir(c) {

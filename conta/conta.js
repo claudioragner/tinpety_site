@@ -322,6 +322,19 @@ const credencialInvalida = (e) => ['auth/invalid-credential', 'auth/invalid-logi
 let fluxoEmAndamento = false;
 
 /**
+ * Anota no navegador se há alguém conectado, para o logotipo levar ao perfil
+ * também nas páginas que não carregam o Firebase. É só uma dica de navegação:
+ * quem confere a sessão de verdade é a página do perfil.
+ */
+function marcarConectado(sim) {
+  try {
+    if (sim) localStorage.setItem('tinpety_conectado', '1');
+    else localStorage.removeItem('tinpety_conectado');
+  } catch { /* armazenamento bloqueado */ }
+  document.querySelector('.nav-logo')?.setAttribute('href', sim ? '/perfil/' : '/');
+}
+
+/**
  * Chama `cb(perfil)` com { uid, nome, email } quando há uma sessão válida,
  * ou `cb(null)` quando não há. Uma sessão sem documento em usuarios/{uid}
  * é encerrada, como o app faz ao abrir.
@@ -330,10 +343,11 @@ export function observarSessao(cb) {
   if (!configurado) { cb(null); return; }
   onAuthStateChanged(auth, async (user) => {
     if (fluxoEmAndamento) return;
-    if (!user) { cb(null); return; }
+    if (!user) { marcarConectado(false); cb(null); return; }
     try {
       const snap = await getDoc(doc(db, 'usuarios', user.uid));
-      if (!snap.exists() || snap.get('ativo') === false) { await signOut(auth); cb(null); return; }
+      if (!snap.exists() || snap.get('ativo') === false) { await signOut(auth); marcarConectado(false); cb(null); return; }
+      marcarConectado(true);
       cb({ uid: user.uid, nome: snap.get('nome') || user.displayName || '', email: user.email });
     } catch (e) {
       console.warn('Não foi possível verificar a sessão', e);
@@ -344,6 +358,7 @@ export function observarSessao(cb) {
 
 export async function sair() {
   if (auth) await signOut(auth);
+  marcarConectado(false);
 }
 
 /**
@@ -560,6 +575,7 @@ export async function entrarComEmail(email, senha) {
     }
     return { aviso: mensagemErro(e) };
   } finally {
+    marcarConectado(Boolean(auth.currentUser));
     fluxoEmAndamento = false;
   }
 }
@@ -586,6 +602,7 @@ export async function entrarComGoogle() {
     if (e.code === 'auth/account-exists-with-different-credential') return await vincularGoogle(e);
     return { aviso: mensagemErro(e) };
   } finally {
+    marcarConectado(Boolean(auth.currentUser));
     fluxoEmAndamento = false;
   }
 }
@@ -793,6 +810,7 @@ export async function cadastrar(nome, email, senha) {
     });
     return { perfil: { uid: user.uid, nome: dados.nome, email: dados.email }, novo: true };
   } finally {
+    marcarConectado(Boolean(auth.currentUser));
     fluxoEmAndamento = false;
   }
 }

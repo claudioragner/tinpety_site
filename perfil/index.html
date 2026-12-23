@@ -126,6 +126,48 @@
   .vazio a:hover { background: var(--brand-dark); }
   [hidden] { display: none !important; }
 
+  /* Transferências pendentes (item_transferencia_pendente e _enviada) */
+  .transferencias { max-width: 640px; margin: 32px auto 0; scroll-margin-top: 88px; }
+  .transferencias h2 { font-size: 16px; color: var(--ink); text-align: center; margin-bottom: 14px; }
+  .transferencias ul { list-style: none; display: grid; gap: 12px; }
+  .transf { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .transf .pet-foto { width: 64px; height: 64px; flex: none; border-radius: 12px; }
+  .transf-textos { flex: 1; min-width: 140px; }
+  .transf-textos strong, .transf-textos span { display: block; overflow-wrap: anywhere; }
+  .transf-textos strong { font-size: 16px; color: var(--ink); }
+  .transf-textos span { font-size: 14px; color: var(--text); margin-top: 2px; }
+  .transf-botoes { display: flex; gap: 8px; }
+  .transf-botoes .btn { height: 42px; font-size: 14px; }
+  .btn-aceitar { background: var(--sucesso); color: #fff; }
+  .btn-aceitar:hover:not(:disabled) { background: #1b5e20; }
+  .btn-recusar { background: #d81b60; color: #fff; }
+  .btn-recusar:hover:not(:disabled) { background: #ad1457; }
+  /* Selo "Transferência pendente" na foto do pet */
+  .selo { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; background: #e91e63; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .selo svg { width: 16px; height: 16px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    height: 48px; padding: 0 20px; border-radius: 999px; border: 0;
+    font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn-primario { background: var(--brand); color: #fff; }
+  .btn-primario:hover:not(:disabled) { background: var(--brand-dark); }
+  .btn-texto { background: none; color: var(--brand); padding: 0 14px; }
+  .btn-texto:hover { background: var(--brand-light); }
+  .dlg {
+    margin: auto; border: 0; border-radius: 20px; padding: 24px;
+    width: min(400px, calc(100vw - 32px));
+    box-shadow: 0 20px 60px rgba(26, 26, 46, 0.25);
+    color: var(--ink);
+  }
+  .dlg::backdrop { background: rgba(26, 26, 46, 0.45); }
+  .dlg h2 { font-size: 18px; margin-bottom: 10px; }
+  .dlg p { font-size: 14px; color: var(--text); line-height: 1.55; margin-bottom: 10px; word-break: break-word; }
+  .dlg-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .dlg-botoes .btn { height: 42px; font-size: 14px; }
+
   /* Fotos protegidas: sem arrastar, selecionar nem menu de segurar o toque */
   .tutor-foto img, .pet-foto img { -webkit-user-drag: none; }
   .tutor-foto, .pet-foto, a:has(img) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -187,6 +229,10 @@
     .grade { grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .pet-foto { border-radius: 12px; }
     .pet-nome { font-size: 13px; margin-top: 6px; }
+    .transf-botoes { width: 100%; }
+    .transf-botoes .btn { flex: 1; }
+    .dlg-botoes { flex-wrap: wrap-reverse; }
+    .dlg-botoes .btn { flex: 1; white-space: nowrap; }
   }
 </style>
 </head>
@@ -234,6 +280,17 @@
   <div class="vazio" id="sem-resultado" hidden>
     <p>Nenhum pet encontrado com esse nome.</p>
   </div>
+
+  <div id="transferencias">
+    <section class="transferencias" id="recebidas" aria-labelledby="t-recebidas" hidden>
+      <h2 id="t-recebidas">Transferências recebidas</h2>
+      <ul></ul>
+    </section>
+    <section class="transferencias" id="enviadas" aria-labelledby="t-enviadas" hidden>
+      <h2 id="t-enviadas">Transferências enviadas</h2>
+      <ul></ul>
+    </section>
+  </div>
 </main>
 
 <nav class="barra" aria-label="Seções">
@@ -261,7 +318,11 @@
 </script>
 
 <script type="module">
-  import { observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, toast, MSG } from '/conta/conta.js?v=14';
+  import {
+    observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, toast, MSG,
+    dialogo, ouvirTransferencias, responderTransferencia,
+  } from '/conta/conta.js?v=15';
+  import { pedirPosicao } from '/conta/locais.js?v=1';
 
   const grade = document.getElementById('grade');
   const busca = document.getElementById('busca');
@@ -272,6 +333,7 @@
   if (!ORDENS.includes(ordem)) ordem = 'aleatoria';  // padrão do app
   let pets = null;
   let embaralhados = [];
+  let pendentes = new Set();   // pets com transferência enviada e sem resposta
   const paraEncerrar = [];
 
   // Esqueleto enquanto carrega (equivalente ao skeletonPerfil)
@@ -313,6 +375,7 @@
       img.addEventListener('error', () => img.remove(), { once: true });
       aplicarRecorte(img, p.recorte);
       foto.appendChild(img);
+      if (pendentes.has(p.id)) foto.appendChild(seloPendente());
       const nome = document.createElement('p');
       nome.className = 'pet-nome';
       nome.textContent = p.nome;
@@ -331,6 +394,111 @@
     for (let i = embaralhados.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [embaralhados[i], embaralhados[j]] = [embaralhados[j], embaralhados[i]];
+    }
+  }
+
+  function seloPendente() {
+    const selo = document.createElement('span');
+    selo.className = 'selo';
+    selo.title = 'Transferência pendente';
+    selo.setAttribute('role', 'img');
+    selo.setAttribute('aria-label', 'Transferência pendente');
+    selo.innerHTML = '<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="M82,370C75,338 78,302 88,272C96,252 108,232 122,216C125,213 127,209 130,206C131,205 133,204 134,202C147,190 162,180 177,173C197,162 213,183 201,200C196,204 190,206 184,210C181,212 177,214 174,217C157,229 143,244 133,262C120,284 114,309 114,335C115,366 127,399 147,423C158,436 171,447 187,456C204,465 222,471 241,473C243,473 246,473 248,474C254,475 259,475 265,474C267,473 269,473 271,473C280,472 288,471 297,468C336,457 368,429 385,392C395,370 400,347 398,324C397,305 391,282 382,265C371,244 350,222 329,210C329,209 329,208 327,207C326,208 327,207 326,208C318,204 311,202 308,193C305,183 311,173 321,170C328,168 334,172 340,175C343,177 347,179 350,181C363,188 376,200 386,210C448,275 451,380 392,447C391,450 389,452 387,454C363,479 332,497 298,505C293,507 289,507 284,508C251,513 217,509 186,496C172,490 159,482 148,473C116,449 93,414 83,375C83,374 83,373 83,372C83,371 83,371 84,370C83,369 83,369 83,368C83,368 83,369 82,370Z"/><path d="M274,49L274,283L274,333C274,339 275,360 274,364C272,368 268,372 264,374C259,376 255,376 250,374C246,373 240,367 239,362C238,359 238,349 238,345L238,306L238,126C238,120 239,52 238,50C237,50 233,55 232,56L216,71L178,110L166,122C159,129 150,140 139,136C128,133 123,123 126,113C126,111 127,109 128,108C133,103 137,99 142,94L167,69L202,34C207,29 214,21 220,16C223,14 226,11 229,9C243,2 257,0 272,5C287,9 295,19 306,29L335,58L368,91C372,95 383,105 385,109C386,111 387,112 387,114C388,116 387,122 387,125C385,130 382,133 377,135L377,135L377,134C376,134 375,135 374,135C372,135 371,135 369,135C368,136 366,135 364,135C364,135 364,135 363,135C357,132 355,130 350,125L339,114L296,70L283,57C280,55 277,51 274,49Z"/><path d="M363,135C364,135 364,135 364,135C366,135 368,136 369,135C371,135 372,135 374,135C375,135 376,134 377,134L377,135L377,135C373,137 369,137 364,136C364,136 363,136 363,135Z"/><path d="M326,208C327,207 326,208 327,207C329,208 329,209 329,210C328,209 327,209 326,208Z"/><path d="M82,370C83,369 83,368 83,368C83,369 83,369 84,370C83,371 83,371 83,372C82,371 82,370 82,370Z"/></svg>';
+    return selo;
+  }
+
+  // ── Transferências pendentes (PerfilFragment) ─────────────────────────
+  let sessaoAtual = null;
+  /** Um cartão com a foto do pet; `acoes`: [[texto, classe, função], ...]. */
+  function cartaoTransferencia(t, pessoa, acoes) {
+    const li = document.createElement('li');
+    li.className = 'transf';
+    const link = document.createElement('a');
+    link.href = `/perfil/pet/?id=${encodeURIComponent(t.petId)}`;
+    link.setAttribute('aria-label', `Ver ${t.nomePet || 'pet'}`);
+    const foto = document.createElement('div');
+    foto.className = 'pet-foto';
+    if (t.imageUrl) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = t.imageUrl;
+      img.addEventListener('error', () => img.remove(), { once: true });
+      aplicarRecorte(img, t.recorte);
+      foto.appendChild(img);
+    }
+    link.appendChild(foto);
+    const textos = document.createElement('div');
+    textos.className = 'transf-textos';
+    const nome = document.createElement('strong'); nome.textContent = t.nomePet || '—';
+    const especie = document.createElement('span'); especie.textContent = t.nomeComumPet || '—';
+    const quem = document.createElement('span'); quem.textContent = pessoa;
+    textos.append(nome, especie, quem);
+    const botoes = document.createElement('div');
+    botoes.className = 'transf-botoes';
+    for (const [texto, classe, acao] of acoes) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `btn ${classe}`;
+      b.textContent = texto;
+      b.addEventListener('click', () => acao(t, li));
+      botoes.appendChild(b);
+    }
+    li.append(link, textos, botoes);
+    return li;
+  }
+
+  /** Confirma, grava a resposta e avisa. A lista se atualiza sozinha, em tempo real. */
+  async function responder(t, li, { status, titulo, mensagem, botao, voltar = 'Cancelar', antes, sucesso, falha }) {
+    const r = await dialogo({ titulo, mensagem, botoes: [{ id: 'nao', texto: voltar }, { id: 'sim', texto: botao, principal: true }] });
+    if (r !== 'sim') return;
+    const botoes = li.querySelectorAll('button');
+    botoes.forEach((b) => { b.disabled = true; });
+    try {
+      await responderTransferencia(sessaoAtual.uid, t, status, antes ? await antes() : null);
+      toast(sucesso, 'sucesso');
+    } catch (e) {
+      if (e.motivo === 'nao_pendente') {
+        toast(status === 'cancelado' ? 'Esta transferência já foi respondida.' : 'Esta transferência foi cancelada pelo remetente.', 'info');
+      } else { console.error(e); toast(falha); }
+    } finally {
+      botoes.forEach((b) => { b.disabled = false; });
+      const b = li.querySelector('.btn-aceitar');
+      if (b) b.textContent = 'Aceitar';
+    }
+  }
+  const aceitar = (t, li) => responder(t, li, {
+    status: 'aceito', titulo: 'Aceitar transferência', botao: 'Aceitar',
+    mensagem: `Deseja aceitar o animal "${t.nomePet}" de ${t.doadorNome || t.doadorEmail}?\n\nEle será adicionado à sua conta. O navegador pode pedir sua localização, que passa a ser a do animal.`,
+    // Como no app: sem localização, o pet fica com a que já tinha
+    // (o limite cobre quem ignora a pergunta do navegador, que não expira)
+    antes: () => {
+      li.querySelector('.btn-aceitar').textContent = 'Aceitando…';
+      return Promise.race([pedirPosicao().catch(() => null), new Promise((ok) => setTimeout(ok, 20000, null))]);
+    },
+    sucesso: `"${t.nomePet}" foi adicionado à sua conta!`, falha: 'Erro ao aceitar transferência',
+  });
+  const recusar = (t, li) => responder(t, li, {
+    status: 'recusado', titulo: 'Recusar transferência', botao: 'Recusar',
+    mensagem: `Deseja recusar o animal "${t.nomePet}"?`,
+    sucesso: `Transferência de "${t.nomePet}" recusada.`, falha: 'Erro ao recusar transferência',
+  });
+  const cancelar = (t, li) => responder(t, li, {
+    status: 'cancelado', titulo: 'Cancelar transferência', botao: 'Cancelar transferência', voltar: 'Voltar',
+    mensagem: `Deseja cancelar a solicitação de transferência de "${t.nomePet}" para ${t.recebedorEmail}?`,
+    sucesso: `Transferência de "${t.nomePet}" cancelada.`, falha: 'Erro ao cancelar transferência',
+  });
+
+  let rolarAte = location.hash === '#transferencias';
+  function mostrarTransferencias(id, cartoes) {
+    const secao = document.getElementById(id);
+    secao.querySelector('ul').replaceChildren(...cartoes);
+    secao.hidden = !cartoes.length;
+    // Os pets carregam junto e empurram a seção: espera a grade para rolar
+    if (rolarAte && cartoes.length) {
+      rolarAte = false;
+      const rolar = () => (pets ? secao.scrollIntoView({ block: 'center' }) : setTimeout(rolar, 100));
+      rolar();
     }
   }
 
@@ -380,7 +548,15 @@
       location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname + location.search));
       return;
     }
+    sessaoAtual = sessao;
     mostrarTutor(sessao);
+    paraEncerrar.push(ouvirTransferencias(sessao.uid, 'recebedorId', (lista) => mostrarTransferencias('recebidas',
+      lista.map((t) => cartaoTransferencia(t, `Doador: ${t.doadorNome || '—'}`, [['Aceitar', 'btn-aceitar', aceitar], ['Recusar', 'btn-recusar', recusar]]))), erro));
+    paraEncerrar.push(ouvirTransferencias(sessao.uid, 'doadorId', (lista) => {
+      pendentes = new Set(lista.map((t) => t.petId));
+      mostrarTransferencias('enviadas', lista.map((t) => cartaoTransferencia(t, `Destinatário: ${t.recebedorNome || '—'}`, [['Cancelar', 'btn-recusar', cancelar]])));
+      desenhar();
+    }, erro));
     paraEncerrar.push(ouvirPerfil(sessao.uid, (perfil) => perfil && mostrarTutor(perfil), erro));
     paraEncerrar.push(ouvirPets(sessao.uid, (lista) => {
       const primeiraVez = pets === null;

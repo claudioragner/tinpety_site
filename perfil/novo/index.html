@@ -43,7 +43,7 @@
   .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
   .nav-links .nav-cta {
     background: var(--brand); color: #fff;
-    padding: 9px 18px; border-radius: 999px;
+    padding: 9px 18px; border-radius: 10px;
   }
   .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
   /* Menu do usuário conectado, com as opções e os ícones do app */
@@ -124,7 +124,7 @@
   .acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px;
-    border: 0; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
+    border: 0; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn-primario { background: var(--brand); color: #fff; }
   .btn-primario:hover { background: var(--brand-dark); }
@@ -257,7 +257,7 @@
 
 <script type="module">
   import { observarSessao, buscarEspecies, criarPet, novoPetId, aplicarRecorte, normalizar, erroCampo, toast, NOME_MIN, MSG } from '/conta/conta.js?v=15';
-  import { criarEnquadrador, comSugestoes } from '/conta/componentes.js?v=1';
+  import { criarEnquadrador, comSugestoes } from '/conta/componentes.js?v=2';
 
   const $ = (id) => document.getElementById(id);
   const form = $('formulario');

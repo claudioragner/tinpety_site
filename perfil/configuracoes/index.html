@@ -43,7 +43,7 @@
   .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
   .nav-links .nav-cta {
     background: var(--brand); color: #fff;
-    padding: 9px 18px; border-radius: 999px;
+    padding: 9px 18px; border-radius: 10px;
   }
   .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
   /* Menu do usuário conectado, com as opções e os ícones do app */
@@ -108,7 +108,7 @@
   .olho[aria-pressed="true"] .fechado { display: block; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-    height: 48px; padding: 0 20px; border-radius: 999px; border: 0;
+    height: 48px; padding: 0 20px; border-radius: 12px; border: 0;
     font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
     transition: background .15s, border-color .15s;
   }
@@ -140,7 +140,7 @@
   .assuntos { display: flex; flex-wrap: wrap; gap: 8px; }
   .assuntos label { cursor: pointer; }
   .assuntos input { position: absolute; opacity: 0; }
-  .assuntos span { display: block; padding: 10px 16px; border: 1.5px solid #d6d6e0; border-radius: 999px; font-size: 14px; color: var(--ink); }
+  .assuntos span { display: block; padding: 10px 16px; border: 1.5px solid #d6d6e0; border-radius: 10px; font-size: 14px; color: var(--ink); }
   .assuntos input:checked + span { border-color: var(--brand); background: var(--brand-light); color: var(--brand); font-weight: 600; }
   .assuntos input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 1px; }
   .campo textarea { display: block; width: 100%; min-height: 140px; padding: 12px 14px; border: 1.5px solid #d6d6e0; border-radius: 12px; font: inherit; font-size: 16px; line-height: 1.45; color: var(--ink); resize: vertical; }

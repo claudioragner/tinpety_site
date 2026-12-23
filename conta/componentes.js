@@ -24,7 +24,7 @@ const CSS = `
 .nova-foto .erro-envio { background: #fdecea; color: #b71c1c; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
 .nova-foto-botoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .nova-foto-botoes button {
-  height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer;
+  height: 44px; padding: 0 18px; border: 0; border-radius: 10px; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600; background: none; color: var(--brand);
   display: flex; align-items: center; justify-content: center; gap: 8px;
 }

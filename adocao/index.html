@@ -285,7 +285,7 @@
   import {
     observarSessao, buscarAdocao, buscarBloqueados, ouvirConversasAdocao, ouvirPerdidos,
     aplicarRecorte, lerData, normalizar, toast, MSG,
-  } from '/conta/conta.js?v=10';
+  } from '/conta/conta.js?v=11';
   import { comSugestoes } from '/conta/componentes.js?v=1';
   import { buscarCidades, pedirPosicao, distanciaKm } from '/conta/locais.js?v=1';
 
@@ -588,6 +588,8 @@
 
   // ── Início ───────────────────────────────────────────────────────────
   const paraEncerrar = [];
+  const mudarLocal = location.hash === '#local';   // vindo das Configurações
+  if (mudarLocal) history.replaceState(null, '', location.pathname);
   $('secao-adocao').hidden = false;
   $('lista').innerHTML = ESQUELETO;
   observarSessao(async (s) => {
@@ -602,7 +604,12 @@
     paraEncerrar.push(ouvirPerdidos(s.uid, (l) => { perdidos = l; desenhar(); }, aviso));
 
     const g = ler(localStorage, 'tinpety_local');
-    if (g && typeof g.latitude === 'number' && typeof g.longitude === 'number' && g.rotulo) { definirLocal(g, g); return; }
+    if (g && typeof g.latitude === 'number' && typeof g.longitude === 'number' && g.rotulo) {
+      definirLocal(g, g);
+      if (mudarLocal) escolherLocal();
+      return;
+    }
+    if (mudarLocal) { escolherLocal(); return; }
     let liberado = false;
     try { liberado = (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'; } catch { /* navegador sem suporte */ }
     if (!liberado) escolherLocal();

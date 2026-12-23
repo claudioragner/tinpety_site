@@ -353,7 +353,7 @@
   import {
     observarSessao, ouvirPet, buscarFotosPet, buscarAnimal, buscarPerdido, buscarPetsPorIds,
     buscarFilhosDe, buscarIrmaos, aplicarRecorte, toast, MSG,
-  } from '/conta/conta.js?v=5';
+  } from '/conta/conta.js?v=6';
 
   const petId = new URLSearchParams(location.search).get('id') || '';
   const $ = (id) => document.getElementById(id);
@@ -444,10 +444,17 @@
     document.querySelectorAll('.nav-links [data-visitante]').forEach((li) => { li.hidden = dono; });
   }
   $('menu-foto').addEventListener('click', () => emBreve('Nova Foto'));
-  $('menu-editar').addEventListener('click', () => emBreve('Editar Informações'));
+  $('menu-editar').addEventListener('click', () => { location.href = `/perfil/pet/editar/?id=${encodeURIComponent(petId)}`; });
   $('menu-arvore').addEventListener('click', () => abrirAba('arvore'));
   $('menu-transferir').addEventListener('click', () => emBreve('Transferir Animal'));
   $('menu-excluir').addEventListener('click', () => emBreve('Excluir Animal'));
+
+  // Aviso deixado pela página de edição ao salvar
+  try {
+    const aviso = JSON.parse(sessionStorage.getItem('tinpety_aviso'));
+    sessionStorage.removeItem('tinpety_aviso');
+    if (aviso) toast(aviso.texto, aviso.tipo);
+  } catch { /* sem aviso */ }
 
   // ── Abas ──────────────────────────────────────────────────────────────
   const ABAS = { fotos: montarFotos, info: montarInfo, arvore: montarArvore };

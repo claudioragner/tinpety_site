@@ -13,7 +13,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField,
-  collection, query, where, getDocs, writeBatch, onSnapshot, documentId, connectFirestoreEmulator,
+  collection, query, where, getDocs, writeBatch, onSnapshot, documentId, limit, connectFirestoreEmulator,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
 
@@ -550,6 +550,148 @@ export function buscarIrmaos(paiId, maeId, excluir) {
   if (paiId) consultas.push(query(collection(db, 'pets'), where('paiId', '==', paiId)));
   if (maeId) consultas.push(query(collection(db, 'pets'), where('maeId', '==', maeId)));
   return consultas.length ? juntarConsultas(consultas, excluir) : Promise.resolve([]);
+}
+
+// ─── Edição do pet (EditarInfoActivity) ──────────────────────────────────
+/** "dd/MM/yyyy" (formato gravado pelo app) → Date, ou null se vazia/inválida. */
+export function lerData(t) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(t || '').trim());
+  if (!m) return null;
+  const d = new Date(+m[3], +m[2] - 1, +m[1]);
+  return d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? d : null;
+}
+
+/**
+ * Normaliza o identificador: minúsculas, sem acento, só a-z 0-9 _ e ponto, até
+ * 30 caracteres. `final` também tira o ponto do fim, o que atrapalharia a digitação.
+ */
+export function formatarIdentificador(texto, final = false) {
+  const s = normalizar(texto)
+    .replace(/[^a-z0-9_.]/g, '').replace(/^\.+/, '')
+    .replace(/\.{2,}/g, '.').replace(/_{2,}/g, '_').replace(/\._/g, '_').replace(/_\./g, '_')
+    .slice(0, 30);
+  return final ? s.replace(/\.+$/, '') : s;
+}
+
+export async function identificadorEmUso(identificador, petId) {
+  const snaps = await getDocs(query(collection(db, 'pets'), where('identificador', '==', identificador)));
+  return snaps.docs.some((s) => s.id !== petId);
+}
+
+const SEXOS = { pai: ['macho', 'm', 'masculino'], mae: ['femea', 'f', 'feminino'] };
+/**
+ * Pets que podem ser pai ou mãe (`tipo`: 'pai' | 'mae'), pelo começo do
+ * identificador: mesmo sexo do papel, mesma espécie e mais velhos que o filho.
+ */
+export async function buscarCandidatos(tipo, texto, pet, nascimento) {
+  const q = formatarIdentificador(texto);
+  if (q.length < 2) return [];
+  // O filtro é feito aqui para não exigir índice composto no Firestore (como no app)
+  const snaps = await getDocs(query(collection(db, 'pets'),
+    where('identificador', '>=', q), where('identificador', '<=', q + '\uf8ff'), limit(30)));
+  const especie = normalizar(pet.nomeCientifico);
+  const lista = snaps.docs.map(petDe).filter((c) => {
+    if (c.id === pet.id || !SEXOS[tipo].includes(normalizar(c.sexoPet))) return false;
+    const nasc = lerData(c.dataNascimento);
+    if (nascimento && nasc && nasc >= nascimento) return false;
+    return !especie || normalizar(c.nomeCientifico) === especie;
+  }).slice(0, 10);
+  const donos = [...new Set(lista.map((c) => c.userId).filter(Boolean))];
+  if (donos.length) {
+    try {
+      const us = await getDocs(query(collection(db, 'usuarios'), where(documentId(), 'in', donos)));
+      const nomes = new Map(us.docs.map((u) => [u.id, u.get('nome') || '']));
+      for (const c of lista) c.tutor = nomes.get(c.userId) || '';
+    } catch (e) { console.warn('Sem os nomes dos tutores', e); }
+  }
+  return lista;
+}
+
+/** Por que `cand` não pode ser pai/mãe de `pet` (texto), ou null se puder. */
+export async function impedimentoFiliacao(cand, pet) {
+  const nome = pet.nome || 'este pet';
+  const meus = [pet.paiId, pet.maeId].filter(Boolean);
+  if ([cand.paiId, cand.maeId].includes(pet.id)) return `@${cand.identificador} já é filho(a) de ${nome} e não pode ser seu pai/mãe.`;
+  if ([cand.paiId, cand.maeId].some((id) => id && meus.includes(id))) return `@${cand.identificador} é irmão(ã) de ${nome} e não pode ser seu pai/mãe.`;
+  const vistos = new Set([pet.id]);
+  let nivel = [pet.id];
+  while (nivel.length) {
+    const novos = (await buscarFilhosDe(nivel)).filter((p) => !vistos.has(p.id));
+    if (novos.some((p) => p.id === cand.id)) return `@${cand.identificador} é descendente de ${nome} e não pode ser seu pai/mãe.`;
+    novos.forEach((p) => vistos.add(p.id));
+    nivel = novos.map((p) => p.id);
+  }
+  return null;
+}
+
+/** Confere se o pet nasceu depois dos pais e antes dos filhos. Texto do erro ou null. */
+export async function conflitoDeIdade(pet, nascimento, idsPais) {
+  const nomeDe = (p) => p.nome || '@' + p.identificador;
+  const [pais, filhos] = await Promise.all([buscarPetsPorIds([...new Set(idsPais.filter(Boolean))]), buscarFilhosDe([pet.id])]);
+  const maisVelho = pais.filter((p) => { const d = lerData(p.dataNascimento); return d && d >= nascimento; });
+  if (maisVelho.length) return `${pet.nome || 'O pet'} não pode ser mais velho(a) que ${maisVelho.map(nomeDe).join(', ')}. Verifique a data de nascimento.`;
+  const maisNovo = filhos.filter((p) => { const d = lerData(p.dataNascimento); return d && nascimento >= d; });
+  if (maisNovo.length) return `${pet.nome || 'O pet'} não pode ser mais novo(a) que seu(s) filho(s): ${maisNovo.map(nomeDe).join(', ')}. Verifique a data de nascimento.`;
+  return null;
+}
+
+/** Pedidos de filiação deste pet que ainda aguardam resposta do outro tutor. */
+export async function buscarPedidosFiliacao(petId) {
+  const snaps = await getDocs(query(collection(db, 'solicitacoesPaiMae'), where('petFilhoId', '==', petId)));
+  return snaps.docs.map((s) => s.data()).filter((d) => d.status === 'pendente' && d.acao !== 'desvincular');
+}
+
+const camposRecorte = (r, x, y, t) => (r ? { [x]: r.x, [y]: r.y, [t]: r.tamanho } : {});
+
+/**
+ * Grava de uma vez os campos alterados do pet e o alerta de animal perdido.
+ * `mudancas`: campo → valor; texto vazio ou null apaga o campo, como no app.
+ * `perdido`: undefined (não mexe), { acao: 'remover' }, { acao: 'encerrar' },
+ * { acao: 'atualizar', local, telefoneContato } ou { acao: 'criar', ...,
+ * latitude, longitude }.
+ */
+export async function salvarPet(pet, mudancas, perdido) {
+  const dados = { atualizadoEm: serverTimestamp() };
+  for (const [k, v] of Object.entries(mudancas)) dados[k] = v === '' || v === null ? deleteField() : v;
+  const lote = writeBatch(db);
+  lote.update(doc(db, 'pets', pet.id), dados);
+  const ref = doc(db, 'animaisPerdidos', pet.id);
+  if (perdido) {
+    const { acao, ...resto } = perdido;
+    if (acao === 'remover') lote.delete(ref);
+    if (acao === 'encerrar') lote.update(ref, { animalPerdido: false });
+    if (acao === 'atualizar') lote.update(ref, resto);
+    if (acao === 'criar') {
+      lote.set(ref, {
+        petId: pet.id, userId: pet.userId, nomePet: pet.nome, imageUrl: pet.imageUrl || null,
+        ...camposRecorte(pet.recorte, 'cropX', 'cropY', 'cropSize'),
+        ...resto, animalPerdido: true, dataPerda: serverTimestamp(), criadoEm: serverTimestamp(),
+      });
+    }
+  }
+  await lote.commit();
+}
+
+/** Pede ao tutor de `parente` para registrá-lo como pai ou mãe de `pet`, e o avisa. */
+export async function pedirFiliacao(pet, parente, tipo) {
+  const pendentes = await buscarPedidosFiliacao(pet.id);
+  if (pendentes.some((d) => d.petParenteId === parente.id && d.tipoParente === tipo)) return;
+  const ref = doc(collection(db, 'solicitacoesPaiMae'));
+  await setDoc(ref, {
+    solicitacaoId: ref.id,
+    petFilhoId: pet.id, petFilhoNome: pet.nome, petFilhoImageUrl: pet.imageUrl || '', petFilhoUserId: pet.userId,
+    ...camposRecorte(pet.recorte, 'petFilhoCropX', 'petFilhoCropY', 'petFilhoCropSize'),
+    petParenteId: parente.id, petParenteNome: parente.nome, petParenteImageUrl: parente.imageUrl || '', petParenteUserId: parente.userId || '',
+    ...camposRecorte(parente.recorte, 'petParenteCropX', 'petParenteCropY', 'petParenteCropSize'),
+    tipoParente: tipo, status: 'pendente', acao: 'vincular', criadoEm: serverTimestamp(),
+  });
+  if (!parente.userId) return;
+  // O pedido já vale sem o aviso, então uma falha aqui não desfaz nada
+  await setDoc(doc(collection(db, 'notificacoes')), {
+    userId: parente.userId, type: 'vinculo', title: 'Nova solicitação de parentesco',
+    message: `${pet.nome || 'um pet'} quer registrar ${parente.nome || 'seu pet'} como ${tipo === 'pai' ? 'pai' : 'mãe'}.`,
+    timestamp: serverTimestamp(), read: false, sent: false,
+  }).catch((e) => console.warn('Falha ao avisar o tutor', e));
 }
 
 // ─── Login com e-mail e senha ────────────────────────────────────────────

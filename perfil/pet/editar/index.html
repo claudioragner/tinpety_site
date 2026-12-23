@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Editar informações — Tinpety</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/png" href="/favicon.png?v=2"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #5c26ff;
+    --brand-dark: #4316d6;
+    --brand-light: #f1ecff;
+    --ink: #1a1a2e;
+    --text: #424254;
+    --muted: #8a8a9a;
+    --line: #ececf2;
+    --erro: #d32f2f;
+    --sucesso: #2e7d32;
+  }
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    color: #212121;
+    background: #ffffff;
+  }
+  header a, footer a { color: inherit; text-decoration: none; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cabeçalho e menu (igual à home) */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+  }
+  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+  .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
+  .nav-links .nav-cta {
+    background: var(--brand); color: #fff;
+    padding: 9px 18px; border-radius: 999px;
+  }
+  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
+  /* Menu do usuário conectado, com as opções e os ícones do app */
+  .nav-links button {
+    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
+    background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink);
+  }
+  .nav-links button:hover { color: var(--brand); }
+  .nav-links button svg { width: 17px; height: 17px; flex: none; }
+  .nav-links li[hidden] { display: none; }
+  .nav-links { gap: 20px; }
+  #menu-toggle { display: none; }
+  .menu-btn { display: none; cursor: pointer; padding: 8px; }
+  .menu-btn span {
+    display: block; width: 22px; height: 2px; margin: 5px 0;
+    background: var(--ink); border-radius: 2px;
+  }
+
+  /* Edição do pet (espelha a EditarInfoActivity do app) */
+  main.editar { max-width: 720px; margin: 0 auto; padding: 28px 20px 56px; min-height: calc(100vh - 69px); }
+  [hidden] { display: none !important; }
+  .cabecalho { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .cabecalho h1 { font-size: 22px; color: var(--ink); overflow-wrap: anywhere; }
+  .cabecalho p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .foto-quadrada {
+    position: relative; overflow: hidden; flex: none;
+    border-radius: 16px; background: var(--brand-light); color: var(--brand);
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+  }
+  .foto-quadrada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .foto-quadrada img.recortada { inset: auto; max-width: none; object-fit: fill; }
+  .falecido img { filter: grayscale(1); }
+  .cabecalho .foto-quadrada { width: 72px; height: 72px; font-size: 28px; }
+  #tudo { border: 0; min-width: 0; }
+  .secao { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 6px; margin-bottom: 14px; scroll-margin-top: 84px; }
+  .secao h2 { font-size: 17px; color: var(--ink); margin-bottom: 14px; }
+  .campo { margin-bottom: 14px; min-width: 0; }
+  .campo label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
+  .campo-input { position: relative; }
+  .campo input, .campo select {
+    width: 100%; height: 48px; padding: 0 14px;
+    border: 1.5px solid #d6d6e0; border-radius: 12px;
+    font: inherit; font-size: 16px; color: var(--ink); background: #fff;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .campo input[type="date"] { -webkit-appearance: none; appearance: none; }
+  .campo input:focus, .campo select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(92, 38, 255, 0.15); }
+  .campo input:disabled { background: #f7f7fa; color: var(--text); }
+  .campo.com-erro input { border-color: var(--erro); }
+  .campo-ajuda { font-size: 12px; line-height: 1.5; color: #6b6b7b; margin-top: 5px; }
+  .campo-erro { font-size: 12px; line-height: 1.5; color: var(--erro); margin-top: 5px; }
+  .campo-erro:empty { display: none; }
+  .campo-input:has(.sufixo) input { padding-right: 46px; }
+  .sufixo { position: absolute; right: 14px; top: 15px; font-size: 14px; color: #6b6b7b; pointer-events: none; }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .telefone { display: grid; grid-template-columns: 128px 1fr; gap: 12px; }
+  #aviso-local { margin: 0 0 14px; }
+  .escolha { border: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 14px; font-size: 15px; color: var(--ink); }
+  .escolha legend { float: left; margin-right: 4px; }
+  .escolha label { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; }
+  .escolha input { width: 20px; height: 20px; accent-color: var(--brand); }
+  .sugestoes {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5;
+    list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(26, 26, 46, .16); max-height: 280px; overflow-y: auto; padding: 6px;
+  }
+  .sugestoes li { padding: 10px 12px; border-radius: 8px; font-size: 15px; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+  .sugestoes li small { display: block; font-size: 13px; color: #6b6b7b; margin-top: 2px; }
+  .sugestoes li[aria-selected="true"], .sugestoes li[role="option"]:hover { background: var(--brand-light); }
+  .sugestoes li.nada { cursor: default; color: #6b6b7b; font-size: 14px; }
+  .acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px;
+    border: 0; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .btn-primario { background: var(--brand); color: #fff; }
+  .btn-primario:hover { background: var(--brand-dark); }
+  .btn-texto { background: none; color: var(--brand); }
+  .btn-texto:hover { background: var(--brand-light); }
+  form.salvando .btn { opacity: .6; pointer-events: none; }
+  .carregando-aba { text-align: center; padding: 60px 0; }
+  .carregando-aba::after {
+    content: ""; display: inline-block; width: 28px; height: 28px;
+    border: 3px solid var(--brand-light); border-top-color: var(--brand); border-radius: 50%;
+    animation: girar .8s linear infinite;
+  }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .aviso-pagina { text-align: center; padding: 64px 16px; color: var(--text); font-size: 15px; }
+  .aviso-pagina a { color: var(--brand); font-weight: 500; }
+
+  /* Aviso rápido (equivalente ao toast do app) */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 100;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
+    color: #fff; font-size: 14px; line-height: 1.4; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity .2s, transform .2s;
+  }
+  .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+  .toast-erro { background: var(--erro); }
+  .toast-sucesso { background: var(--sucesso); }
+  .toast-info { background: var(--ink); }
+
+  /* Rodapé (igual à home) */
+  footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
+  .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+  .footer-grid ul { list-style: none; }
+  .footer-grid li { margin-bottom: 8px; }
+  .footer-grid a:hover { color: var(--brand); }
+  .copyright {
+    border-top: 1px solid var(--line); padding-top: 20px;
+    font-size: 12px; color: var(--muted); text-align: center;
+  }
+
+  /* Celular */
+  @media (max-width: 860px) {
+    .menu-btn { display: block; }
+    .nav-links {
+      display: none; position: absolute; top: 68px; left: 0; right: 0;
+      flex-direction: column; align-items: stretch; gap: 0;
+      background: #ffffff; border-bottom: 1px solid var(--line);
+      padding: 8px 20px 16px;
+    }
+    .nav-links li a { display: block; padding: 12px 0; }
+    .nav-links button { width: 100%; padding: 12px 0; }
+    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
+    #menu-toggle:checked ~ .nav-links { display: flex; }
+  }
+  @media (max-width: 860px) {
+    .footer-grid { grid-template-columns: 1fr; text-align: center; }
+  }
+  @media (max-width: 520px) {
+    main.editar { padding: 18px 12px 40px; }
+    .secao { padding: 16px 14px 4px; }
+    .acoes { flex-direction: column-reverse; }
+    .acoes .btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="container nav">
+    <a class="nav-logo" href="/perfil/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <input type="checkbox" id="menu-toggle"/>
+    <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+    <ul class="nav-links">
+      <li><a href="/perfil/">Meus pets</a></li>
+      <li><a href="/perfil/" id="nav-pet">Perfil do pet</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="editar">
+  <div id="carregando" class="carregando-aba" role="status" aria-label="Carregando"></div>
+  <p id="aviso" class="aviso-pagina" hidden><span id="aviso-texto"></span> <a href="/perfil/">Voltar para Meus pets</a></p>
+
+  <form id="formulario" novalidate hidden>
+    <div class="cabecalho">
+      <div class="foto-quadrada" id="pet-foto" aria-hidden="true"></div>
+      <div>
+        <h1 id="titulo"></h1>
+        <p>Preencha as informações do seu pet</p>
+      </div>
+    </div>
+    <fieldset id="tudo">
+      <section class="secao">
+        <h2>Informações Básicas</h2>
+        <div class="campo">
+          <label for="identificador">Identificador</label>
+          <div class="campo-input"><input id="identificador" aria-describedby="identificador-ajuda identificador-erro" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60"/></div>
+          <p class="campo-ajuda" id="identificador-ajuda">Outros usuários irão te procurar com esse campo</p>
+          <p class="campo-erro" id="identificador-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="dataNascimento">Data de Nascimento</label>
+          <div class="campo-input"><input id="dataNascimento" aria-describedby="dataNascimento-erro" type="date" min="1900-01-01"/></div>
+          <p class="campo-erro" id="dataNascimento-erro" aria-live="polite"></p>
+        </div>
+        <div class="dupla">
+        <div class="campo">
+          <label for="peso">Peso</label>
+          <div class="campo-input"><input id="peso" aria-describedby="peso-erro" type="text" inputmode="decimal" maxlength="10" autocomplete="off"/><span class="sufixo" aria-hidden="true">kg</span></div>
+          <p class="campo-erro" id="peso-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="altura">Altura</label>
+          <div class="campo-input"><input id="altura" aria-describedby="altura-erro" type="text" inputmode="decimal" maxlength="10" autocomplete="off"/><span class="sufixo" aria-hidden="true">cm</span></div>
+          <p class="campo-erro" id="altura-erro" aria-live="polite"></p>
+        </div>
+        </div>
+        <div class="campo">
+          <label for="cor">Cor Predominante</label>
+          <div class="campo-input"><input id="cor" aria-describedby="cor-erro" type="text" maxlength="300"/></div>
+          <p class="campo-erro" id="cor-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="cidade">Cidade de nascimento</label>
+          <div class="campo-input"><input id="cidade" aria-describedby="cidade-erro" type="text" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cidade-lista"/></div>
+          <p class="campo-erro" id="cidade-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="cidadeMoradia">Cidade de moradia</label>
+          <div class="campo-input"><input id="cidadeMoradia" aria-describedby="cidadeMoradia-erro" type="text" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cidadeMoradia-lista"/></div>
+          <p class="campo-erro" id="cidadeMoradia-erro" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="secao">
+        <h2>Filiação</h2>
+        <div class="campo">
+          <label for="pai">Pai</label>
+          <div class="campo-input"><input id="pai" aria-describedby="pai-ajuda pai-erro" type="text" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pai-lista"/></div>
+          <p class="campo-ajuda" id="pai-ajuda">Digite o Identificador (@) do animal</p>
+          <p class="campo-erro" id="pai-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="mae">Mãe</label>
+          <div class="campo-input"><input id="mae" aria-describedby="mae-ajuda mae-erro" type="text" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mae-lista"/></div>
+          <p class="campo-ajuda" id="mae-ajuda">Digite o Identificador (@) do animal</p>
+          <p class="campo-erro" id="mae-erro" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="secao">
+        <h2>Informações de Saúde</h2>
+        <div class="campo">
+          <label for="temperamento">Temperamento</label>
+          <div class="campo-input"><input id="temperamento" aria-describedby="temperamento-erro" type="text" maxlength="300"/></div>
+          <p class="campo-erro" id="temperamento-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="alergia">Alergias (se houver)</label>
+          <div class="campo-input"><input id="alergia" aria-describedby="alergia-ajuda alergia-erro" type="text" maxlength="300"/></div>
+          <p class="campo-ajuda" id="alergia-ajuda">Ex: pólen, frango, etc.</p>
+          <p class="campo-erro" id="alergia-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="doenca">Doenças (se houver)</label>
+          <div class="campo-input"><input id="doenca" aria-describedby="doenca-erro" type="text" maxlength="300"/></div>
+          <p class="campo-erro" id="doenca-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="vacina">Vacinas Aplicadas</label>
+          <div class="campo-input"><input id="vacina" aria-describedby="vacina-ajuda vacina-erro" type="text" maxlength="300"/></div>
+          <p class="campo-ajuda" id="vacina-ajuda">Ex: V10, Raiva, etc.</p>
+          <p class="campo-erro" id="vacina-erro" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="secao">
+        <h2>Status de Adoção</h2>
+        <fieldset class="escolha">
+          <legend>Disponível para adoção?</legend>
+          <label><input type="radio" name="adocao" value="sim"/> Sim</label>
+          <label><input type="radio" name="adocao" value="nao" checked/> Não</label>
+        </fieldset>
+        <div id="bloco-motivo" hidden>
+        <div class="campo">
+          <label for="motivoAdocao">Motivo para Adoção</label>
+          <div class="campo-input"><input id="motivoAdocao" aria-describedby="motivoAdocao-erro" type="text" maxlength="300"/></div>
+          <p class="campo-erro" id="motivoAdocao-erro" aria-live="polite"></p>
+        </div>
+        </div>
+      </section>
+      <section class="secao">
+        <h2>Falecimento</h2>
+        <div class="campo">
+          <label for="dataFalecimento">Data de Falecimento</label>
+          <div class="campo-input"><input id="dataFalecimento" aria-describedby="dataFalecimento-ajuda dataFalecimento-erro" type="date" min="1900-01-01"/></div>
+          <p class="campo-ajuda" id="dataFalecimento-ajuda">Preencha apenas se o pet faleceu. Para desfazer, apague a data.</p>
+          <p class="campo-erro" id="dataFalecimento-erro" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="secao" id="perdido">
+        <h2>Animal Perdido</h2>
+        <fieldset class="escolha">
+          <legend>Este animal está perdido?</legend>
+          <label><input type="radio" name="perdido" value="sim"/> Sim</label>
+          <label><input type="radio" name="perdido" value="nao" checked/> Não</label>
+        </fieldset>
+        <div id="bloco-perdido" hidden>
+        <div class="campo">
+          <label for="local">Provável local de perda</label>
+          <div class="campo-input"><input id="local" aria-describedby="local-ajuda local-erro" type="text" maxlength="300"/></div>
+          <p class="campo-ajuda" id="local-ajuda">Descreva um ponto de referência</p>
+          <p class="campo-erro" id="local-erro" aria-live="polite"></p>
+        </div>
+        <div class="telefone">
+        <div class="campo">
+          <label for="ddi">País</label>
+          <div class="campo-input"><select id="ddi" aria-describedby="ddi-erro"></select></div>
+          <p class="campo-erro" id="ddi-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="telefone">Telefone de Contato</label>
+          <div class="campo-input"><input id="telefone" aria-describedby="telefone-ajuda telefone-erro" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20"/></div>
+          <p class="campo-ajuda" id="telefone-ajuda">Será compartilhado para outros usuários</p>
+          <p class="campo-erro" id="telefone-erro" aria-live="polite"></p>
+        </div>
+        </div>
+        <p class="campo-ajuda" id="aviso-local">Ao salvar, o navegador vai pedir a sua localização, para o alerta aparecer às pessoas próximas. Se preferir não informar, usamos a localização cadastrada do pet.</p>
+        </div>
+      </section>
+      <div class="acoes">
+        <a class="btn btn-texto" id="cancelar" href="/perfil/">Cancelar</a>
+        <button type="submit" class="btn btn-primario" id="salvar">Salvar Dados</button>
+      </div>
+    </fieldset>
+  </form>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <img src="/logotipo.svg" alt="Tinpety"/>
+        <p>A rede social do seu pet.</p>
+      </div>
+      <div>
+        <h4>Documentos</h4>
+        <ul>
+          <li><a href="/privacidade/">Política de Privacidade e Termos de Uso</a></li>
+          <li><a href="/seguranca-infantil/">Padrões de Segurança Infantil</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contato</h4>
+        <ul>
+          <li><a href="mailto:suporte@tinpety.com">suporte@tinpety.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
+  </div>
+</footer>
+
+<script type="module">
+  import {
+    observarSessao, buscarPetsPorIds, buscarPerdido, buscarPedidosFiliacao, buscarCandidatos, impedimentoFiliacao,
+    conflitoDeIdade, identificadorEmUso, formatarIdentificador, lerData, salvarPet, pedirFiliacao,
+    aplicarRecorte, normalizar, erroCampo, limparErroAoDigitar, toast, MSG,
+  } from '/conta/conta.js?v=6';
+
+  const $ = (id) => document.getElementById(id);
+  const petId = new URLSearchParams(location.search).get('id') || '';
+  const form = $('formulario');
+  const linkPet = `/perfil/pet/?id=${encodeURIComponent(petId)}`;
+  let pet = null;
+  let perdidoAtual = null;      // registro ativo em animaisPerdidos, se houver
+  let inicial = null;           // valores do formulário ao abrir
+  let salvando = false;
+  const parentes = { pai: null, mae: null };   // escolhidos agora na lista
+
+  // ── Conversões ────────────────────────────────────────────────────────
+  const dois = (n) => String(n).padStart(2, '0');
+  const paraCampoData = (t) => { const d = lerData(t); return d ? `${String(d.getFullYear()).padStart(4, '0')}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}` : ''; };
+  const paraDataApp = (v) => (v ? v.split('-').reverse().join('/') : '');
+  const texto = (v) => (v === undefined || v === null ? '' : String(v));
+  const marcado = (nome) => form.elements[nome].value === 'sim';
+  const marcar = (nome, sim) => { form.elements[nome].value = sim ? 'sim' : 'nao'; };
+
+  // ── Telefone (DDI + máscara) ──────────────────────────────────────────
+  const PAISES = [['🇧🇷', '55'], ['🇵🇹', '351'], ['🇺🇸', '1'], ['🇦🇷', '54'], ['🇺🇾', '598'], ['🇵🇾', '595'], ['🇨🇱', '56'], ['🇪🇸', '34'],
+    ['🇫🇷', '33'], ['🇬🇧', '44'], ['🇩🇪', '49'], ['🇮🇹', '39'], ['🇲🇽', '52'], ['🇯🇵', '81'], ['🇦🇴', '244'], ['🇲🇿', '258']];
+  $('ddi').append(...PAISES.map(([b, d]) => new Option(`${b} +${d}`, d)));
+  const digitos = (t) => texto(t).replace(/\D/g, '');
+  function mascaraBR(d) {
+    d = d.slice(0, 11);
+    if (d.length < 3) return d ? `(${d}` : '';
+    const resto = d.slice(2);
+    return resto.length <= 4 ? `(${d.slice(0, 2)}) ${resto}` : `(${d.slice(0, 2)}) ${resto.slice(0, -4)}-${resto.slice(-4)}`;
+  }
+  function aplicarMascara() {
+    const el = $('telefone');
+    const noFim = el.selectionStart === el.value.length;
+    const d = digitos(el.value);
+    const novo = $('ddi').value === '55' ? mascaraBR(d) : d.slice(0, 15);
+    // Apagando "-", ")" ou espaço, a máscara não deve recolocar o cursor no fim
+    const antes = digitos(el.value.slice(0, el.selectionStart)).length;
+    if (novo === el.value) return;
+    el.value = novo;
+    if (!noFim && document.activeElement === el) {
+      let pos = 0, n = 0;
+      while (pos < novo.length && n < antes) if (/\d/.test(novo[pos++])) n++;
+      el.setSelectionRange(pos, pos);
+    }
+  }
+  $('telefone').addEventListener('input', aplicarMascara);
+  $('ddi').addEventListener('change', aplicarMascara);
+  function preencherTelefone(completo) {
+    const d = digitos(completo);
+    const ddi = PAISES.map((p) => p[1]).filter((c) => d.startsWith(c)).sort((a, b) => b.length - a.length)[0];
+    $('ddi').value = ddi || '55';
+    $('telefone').value = ddi ? d.slice(ddi.length) : d;
+    aplicarMascara();
+  }
+
+  // ── Campo com sugestões ───────────────────────────────────────────────
+  /** `buscar(texto)` devolve [{ rotulo, detalhe, valor }]; `escolher(item)` preenche o campo. */
+  function comSugestoes(input, { minimo, espera, buscar, escolher, semResultado }) {
+    const ul = document.createElement('ul');
+    ul.className = 'sugestoes'; ul.id = `${input.id}-lista`; ul.hidden = true;
+    ul.setAttribute('role', 'listbox');
+    ul.setAttribute('aria-label', 'Sugestões');
+    input.after(ul);
+    let itens = [], ativo = -1, pedido = 0, timer = 0;
+    const fechar = () => { pedido++; clearTimeout(timer); ul.hidden = true; ativo = -1; itens = []; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+    const pegar = (i) => { const it = itens[i]; fechar(); if (it) escolher(it); };
+    const destacar = (i) => {
+      ativo = i;
+      [...ul.children].forEach((li, k) => { li.setAttribute('aria-selected', String(k === i)); if (k === i) li.scrollIntoView({ block: 'nearest' }); });
+      input.setAttribute('aria-activedescendant', `${ul.id}-${i}`);
+    };
+    async function atualizar() {
+      const meu = ++pedido;
+      let achados;
+      try { achados = await buscar(input.value.trim()); } catch (e) { console.error(e); if (meu === pedido) { fechar(); toast(MSG.erroRede); } return; }
+      if (meu !== pedido || document.activeElement !== input) return;
+      itens = achados; ativo = -1;
+      if (!itens.length && !semResultado) { fechar(); return; }
+      ul.replaceChildren(...itens.map((it, i) => {
+        const li = document.createElement('li');
+        li.id = `${ul.id}-${i}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+        li.textContent = it.rotulo;
+        if (it.detalhe) { const s = document.createElement('small'); s.textContent = it.detalhe; li.append(s); }
+        li.addEventListener('click', () => pegar(i));
+        return li;
+      }));
+      if (!itens.length) { const li = document.createElement('li'); li.className = 'nada'; li.textContent = semResultado; ul.append(li); }
+      ul.hidden = false; input.setAttribute('aria-expanded', 'true');
+    }
+    ul.addEventListener('pointerdown', (e) => e.preventDefault());   // não tira o foco do campo
+    ul.addEventListener('mousedown', (e) => e.preventDefault());
+    input.addEventListener('input', () => {
+      fechar();
+      if (input.value.trim().length >= minimo) timer = setTimeout(atualizar, espera);
+    });
+    input.addEventListener('blur', fechar);
+    input.addEventListener('keydown', (e) => {
+      if (ul.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); fechar(); }
+      if (!itens.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); destacar((ativo + 1) % itens.length); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); destacar((ativo <= 0 ? itens.length : ativo) - 1); }
+      if (e.key === 'Enter' && ativo >= 0) { e.preventDefault(); pegar(ativo); }
+    });
+  }
+
+  // Cidades: municípios do IBGE no formato gravado pelo app; texto livre também vale
+  let cidades = null;
+  async function carregarCidades() {
+    if (cidades) return cidades;
+    const r = await fetch('/conta/cidades.json');
+    if (!r.ok) throw new Error(`cidades: HTTP ${r.status}`);
+    cidades = Object.entries(await r.json()).flatMap(([uf, nomes]) => nomes.map((n) => ({ rotulo: `${n}, ${uf}, Brasil`, chave: normalizar(n), uf: uf.toLowerCase() })));
+    return cidades;
+  }
+  async function buscarCidades(t) {
+    const [nome, uf = ''] = normalizar(t).split(',').map((x) => x.trim());
+    let todas;
+    try { todas = await carregarCidades(); } catch (e) { console.warn('Sem sugestões de cidades', e); return []; }
+    const serve = todas.filter((c) => c.chave.includes(nome) && c.uf.startsWith(uf.slice(0, 2)));
+    const ordem = (c) => (c.chave === nome ? 0 : c.chave.startsWith(nome) ? 1 : 2);
+    return serve.sort((a, b) => ordem(a) - ordem(b) || a.rotulo.localeCompare(b.rotulo, 'pt-BR')).slice(0, 8);
+  }
+  for (const id of ['cidade', 'cidadeMoradia']) {
+    comSugestoes($(id), { minimo: 3, espera: 150, buscar: buscarCidades, escolher: (it) => { $(id).value = it.rotulo; } });
+  }
+
+  // Pai e mãe: só vale um animal escolhido na lista
+  for (const tipo of ['pai', 'mae']) {
+    const input = $(tipo);
+    input.addEventListener('input', () => { parentes[tipo] = null; });
+    comSugestoes(input, {
+      minimo: 2, espera: 400, semResultado: `${tipo === 'pai' ? 'Nenhum macho' : 'Nenhuma fêmea'} da mesma espécie, com idade para isso, usa esse identificador.`,
+      buscar: async (t) => (await buscarCandidatos(tipo, t, pet, dataDe('dataNascimento'))).map((c) => ({
+        rotulo: `@${c.identificador}`, detalhe: [c.nome, c.tutor && `Tutor: ${c.tutor}`].filter(Boolean).join(' • '), valor: c,
+      })),
+      escolher: async ({ valor }) => {
+        input.value = `@${valor.identificador}`;
+        input.disabled = true;
+        try {
+          const motivo = await impedimentoFiliacao(valor, pet);
+          if (motivo) { input.value = ''; erroCampo(input, motivo); } else { parentes[tipo] = valor; erroCampo(input, null); }
+        } catch (e) {
+          console.error(e); input.value = ''; toast(MSG.erroRede);
+        }
+        input.disabled = false;
+      },
+    });
+  }
+
+  // ── Preenchimento ─────────────────────────────────────────────────────
+  const dataDe = (id) => lerData(paraDataApp($(id).value));
+  const TEXTOS = ['peso', 'altura', 'cor', 'cidade', 'cidadeMoradia', 'temperamento', 'alergia', 'doenca', 'vacina', 'motivoAdocao'];
+  function lerFormulario() {
+    const v = { identificador: formatarIdentificador($('identificador').value, true), dataNascimento: paraDataApp($('dataNascimento').value), dataFalecimento: paraDataApp($('dataFalecimento').value) };
+    for (const id of TEXTOS) v[id] = $(id).value.trim();
+    v.adocaoPet = marcado('adocao');
+    if (!v.adocaoPet) v.motivoAdocao = '';
+    v.perdido = marcado('perdido');
+    v.local = v.perdido ? $('local').value.trim() : '';
+    v.telefoneContato = v.perdido && digitos($('telefone').value) ? $('ddi').value + digitos($('telefone').value) : '';
+    return v;
+  }
+  const mudou = () => {
+    const agora = lerFormulario();
+    return Object.keys(agora).some((k) => agora[k] !== inicial[k]) || ['pai', 'mae'].some((t) => !$(t).dataset.fixo && $(t).value.trim());
+  };
+  function mostrarBlocos() {
+    $('bloco-motivo').hidden = !marcado('adocao');
+    $('bloco-perdido').hidden = !marcado('perdido');
+    $('aviso-local').hidden = Boolean(perdidoAtual);
+  }
+  form.addEventListener('change', mostrarBlocos);
+
+  function preencher(pais, pedidos) {
+    document.title = `Editar ${pet.nome || 'pet'} — Tinpety`;
+    $('titulo').textContent = `Editar Dados de ${pet.nome || 'seu pet'}`;
+    const caixa = $('pet-foto');
+    caixa.classList.toggle('falecido', pet.falecido);
+    caixa.textContent = (pet.nome || '?').trim().charAt(0).toUpperCase();
+    if (pet.imageUrl) {
+      const img = document.createElement('img');
+      img.alt = ''; img.referrerPolicy = 'no-referrer'; img.draggable = false; img.src = pet.imageUrl;
+      img.addEventListener('error', () => img.remove(), { once: true });
+      aplicarRecorte(img, pet.recorte);
+      caixa.append(img);
+    }
+    const hoje = new Date();
+    for (const id of ['dataNascimento', 'dataFalecimento']) {
+      $(id).max = `${hoje.getFullYear()}-${dois(hoje.getMonth() + 1)}-${dois(hoje.getDate())}`;
+      $(id).value = paraCampoData(pet[id]);
+    }
+    $('identificador').value = texto(pet.identificador);
+    for (const id of TEXTOS) $(id).value = texto(pet[id]);
+    marcar('adocao', pet.adocaoPet === true || normalizar(texto(pet.adocaoPet)) === 'sim');
+    marcar('perdido', Boolean(perdidoAtual));
+    $('local').value = texto(perdidoAtual?.local);
+    preencherTelefone(perdidoAtual?.telefoneContato);
+    for (const [tipo, id] of [['pai', pet.paiId], ['mae', pet.maeId]]) {
+      const p = id && pais.find((x) => x.id === id);
+      const pedido = pedidos.find((d) => d.tipoParente === tipo);
+      if (p) {
+        // Vínculo já aceito: só o tutor do pai ou da mãe pode desfazer
+        $(tipo).value = p.identificador ? `@${p.identificador}` : p.nome;
+        $(tipo).disabled = true; $(tipo).dataset.fixo = '1';
+        $(`${tipo}-ajuda`).textContent = tipo === 'pai' ? 'Somente o pai pode excluir o filho' : 'Somente a mãe pode excluir o filho';
+      } else if (pedido) {
+        $(`${tipo}-ajuda`).textContent = `Pedido enviado ao tutor de ${pedido.petParenteNome || 'outro pet'}, aguardando resposta.`;
+      }
+    }
+    mostrarBlocos();
+    inicial = lerFormulario();
+    $('carregando').hidden = true; form.hidden = false;
+    if (location.hash === '#perdido') $('perdido').scrollIntoView();
+  }
+
+  // ── Validação e gravação ──────────────────────────────────────────────
+  $('identificador').addEventListener('input', (e) => {
+    if (e.isComposing) return;
+    const el = e.target, novo = formatarIdentificador(el.value);
+    if (novo === el.value) return;
+    const pos = formatarIdentificador(el.value.slice(0, el.selectionStart)).length;
+    el.value = novo; el.setSelectionRange(pos, pos);
+  });
+  for (const id of ['peso', 'altura']) $(id).addEventListener('input', (e) => {
+    const limpo = e.target.value.replace(/[^\d.,]/g, '');
+    if (limpo !== e.target.value) e.target.value = limpo;
+  });
+  const ERRAVEIS = ['identificador', 'dataNascimento', 'dataFalecimento', 'peso', 'altura', 'pai', 'mae', 'telefone'];
+  limparErroAoDigitar(...ERRAVEIS.map($));
+
+  class ErroDeCampo extends Error { constructor(id, msg) { super(msg); this.campo = id; } }
+
+  async function validar(v, muda) {
+    for (const id of ['dataNascimento', 'dataFalecimento']) {
+      if ($(id).validity.badInput || $(id).validity.rangeUnderflow) throw new ErroDeCampo(id, 'Data inválida. Confira dia, mês e ano.');
+    }
+    for (const id of ['peso', 'altura']) {
+      if (muda.has(id) && v[id] && !/^\d+([.,]\d+)?$/.test(v[id])) throw new ErroDeCampo(id, 'Digite só o número. Ex: 12,5');
+    }
+    const agora = new Date(), nasc = lerData(v.dataNascimento), falec = lerData(v.dataFalecimento);
+    if (nasc && nasc > agora) throw new ErroDeCampo('dataNascimento', 'A data de nascimento não pode ser no futuro.');
+    if (falec && falec > agora) throw new ErroDeCampo('dataFalecimento', 'A data de falecimento não pode ser no futuro.');
+    if (nasc && falec && falec < nasc) throw new ErroDeCampo('dataFalecimento', 'A data de falecimento não pode ser anterior à data de nascimento.');
+    for (const t of ['pai', 'mae']) {
+      if (!$(t).dataset.fixo && $(t).value.trim() && !parentes[t]) throw new ErroDeCampo(t, 'Escolha um animal da lista de sugestões ou deixe em branco.');
+    }
+    const idPai = parentes.pai?.id || pet.paiId, idMae = parentes.mae?.id || pet.maeId;
+    if (idPai && idPai === idMae) throw new ErroDeCampo(parentes.mae ? 'mae' : 'pai', 'O pai e a mãe não podem ser o mesmo animal.');
+    if (v.perdido && !falec && digitos($('telefone').value).length < 8) throw new ErroDeCampo('telefone', 'Informe um telefone válido.');
+    if (muda.has('identificador') && v.identificador && await identificadorEmUso(v.identificador, pet.id)) throw new ErroDeCampo('identificador', `@${v.identificador} já está em uso`);
+    if (nasc && (muda.has('dataNascimento') || parentes.pai || parentes.mae)) {
+      const conflito = await conflitoDeIdade(pet, nasc, [idPai, idMae]);
+      if (conflito) throw new ErroDeCampo('dataNascimento', conflito);
+    }
+  }
+
+  /** Localização do aparelho; sem permissão ou sem resposta, a do pet (como no app). */
+  function localizacao() {
+    const doPet = { latitude: Number(pet.latitude) || 0, longitude: Number(pet.longitude) || 0 };
+    if (!navigator.geolocation) return Promise.resolve(doPet);
+    return new Promise((ok) => {
+      const limite = setTimeout(() => ok(doPet), 20000);   // aviso do navegador ignorado
+      const fim = (r) => { clearTimeout(limite); ok(r); };
+      navigator.geolocation.getCurrentPosition((p) => fim({ latitude: p.coords.latitude, longitude: p.coords.longitude }), () => fim(doPet), { timeout: 10000, maximumAge: 600000 });
+    });
+  }
+
+  async function alertaPerdido(v, muda) {
+    if (v.dataFalecimento) return perdidoAtual ? { acao: 'encerrar' } : undefined;
+    if (!v.perdido) return perdidoAtual ? { acao: 'remover' } : undefined;
+    const dados = { local: v.local, telefoneContato: v.telefoneContato };
+    if (perdidoAtual) return muda.has('local') || muda.has('telefoneContato') ? { acao: 'atualizar', ...dados } : undefined;
+    return { acao: 'criar', ...dados, ...await localizacao() };
+  }
+
+  function ocupar(sim) {
+    salvando = sim;
+    $('tudo').disabled = sim;
+    form.classList.toggle('salvando', sim);
+    $('salvar').textContent = sim ? 'Salvando…' : 'Salvar Dados';
+  }
+  function voltar(aviso) {
+    if (aviso) try { sessionStorage.setItem('tinpety_aviso', JSON.stringify(aviso)); } catch { /* sem aviso */ }
+    inicial = null;   // não perguntar ao sair
+    location.replace(`${linkPet}#info`);
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (salvando || ['pai', 'mae'].some((t) => $(t).disabled && !$(t).dataset.fixo)) return;
+    ERRAVEIS.forEach((id) => erroCampo($(id), null));
+    if (!navigator.onLine) { toast(MSG.erroRede); return; }
+    const v = lerFormulario();
+    const muda = new Set(Object.keys(v).filter((k) => v[k] !== inicial[k]));
+    ocupar(true);
+    try {
+      await validar(v, muda);
+      const mudancas = {};
+      for (const k of ['identificador', 'dataNascimento', 'dataFalecimento', ...TEXTOS]) if (muda.has(k)) mudancas[k] = v[k];
+      for (const k of ['peso', 'altura']) if (mudancas[k]) mudancas[k] = mudancas[k].replace(',', '.');
+      // Pet falecido sai das combinações e listagens; sem a data, volta a ficar ativo
+      if (muda.has('dataFalecimento')) mudancas.ativo = !v.dataFalecimento;
+      if (muda.has('adocaoPet') || typeof pet.adocaoPet === 'string') mudancas.adocaoPet = v.adocaoPet;
+      const perdido = await alertaPerdido(v, muda);
+      const pedidos = ['pai', 'mae'].filter((t) => parentes[t]);
+      if (Object.keys(mudancas).length || perdido) await salvarPet(pet, mudancas, perdido);
+      const envios = await Promise.allSettled(pedidos.map((t) => pedirFiliacao(pet, parentes[t], t)));
+      envios.filter((r) => r.status === 'rejected').forEach((r) => console.error('Falha no pedido de filiação', r.reason));
+      if (envios.some((r) => r.status === 'rejected')) voltar({ texto: 'Dados salvos, mas o pedido de filiação não foi enviado. Tente de novo.', tipo: 'erro' });
+      else voltar({ texto: pedidos.length ? 'Dados atualizados! O pedido de filiação foi enviado ao outro tutor.' : 'Dados atualizados com sucesso!', tipo: 'sucesso' });
+    } catch (err) {
+      ocupar(false);
+      if (err instanceof ErroDeCampo) { erroCampo($(err.campo), err.message); $(err.campo).focus(); return; }
+      console.error('Erro ao salvar o pet', err);
+      toast(err.code === 'permission-denied' ? 'Você não tem mais permissão para editar este pet.' : 'Não foi possível salvar. Verifique sua conexão e tente novamente.');
+    }
+  });
+  addEventListener('beforeunload', (e) => { if (inicial && mudou()) e.preventDefault(); });
+
+  // ── Abertura ──────────────────────────────────────────────────────────
+  function avisar(t) { $('aviso-texto').textContent = t; $('aviso').hidden = false; $('carregando').hidden = true; form.hidden = true; }
+  $('cancelar').href = `${linkPet}#info`; $('nav-pet').href = linkPet;
+  let aberto = false;
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(petId)) avisar('Não encontramos este pet.');
+  else observarSessao(async (sessao) => {
+    if (!sessao) {
+      inicial = null;
+      location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname + location.search + location.hash));
+      return;
+    }
+    if (aberto) return;
+    aberto = true;
+    try {
+      [pet] = await buscarPetsPorIds([petId]);
+      if (!pet) { avisar('Não encontramos este pet. Ele pode ter sido removido.'); return; }
+      if (pet.userId !== sessao.uid) { avisar('Só o tutor pode editar as informações deste pet.'); return; }
+      const [perdido, pais, pedidos] = await Promise.all([buscarPerdido(petId), buscarPetsPorIds([...new Set([pet.paiId, pet.maeId].filter(Boolean))]), buscarPedidosFiliacao(petId)]);
+      perdidoAtual = perdido;
+      preencher(pais, pedidos);
+    } catch (e) { console.error(e); avisar('Não foi possível carregar os dados. Verifique sua conexão e recarregue a página.'); }
+  });
+</script>
+
+</body>
+</html>

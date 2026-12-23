@@ -365,6 +365,15 @@
       toast(err.message);
     }
   });
+  // Cancelar volta para a página de onde a pessoa veio (o botão existe em várias);
+  // sem página anterior do site, segue o link para Meus pets
+  $('cancelar').addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || history.length < 2 || !document.referrer) return;
+    const origem = new URL(document.referrer);
+    if (origem.origin !== location.origin || /^\/(entrar|cadastro|perfil\/novo)\//.test(origem.pathname)) return;
+    e.preventDefault(); history.back();
+  });
+
   addEventListener('beforeunload', (e) => {
     if (!concluido && (salvando || foto || $('nome').value.trim() || $('especie').value.trim())) e.preventDefault();
   });

@@ -76,9 +76,9 @@
   .linha > span { flex: 1; min-width: 0; font-size: 15px; }
   .linha small { display: block; font-size: 13px; line-height: 1.45; color: #6b6b7b; margin-top: 2px; overflow-wrap: anywhere; }
   .linha > .seta { width: 16px; height: 16px; color: var(--muted); }
-  a.linha, button.linha { cursor: pointer; }
+  a.linha[href], button.linha { cursor: pointer; }
   .linha.perigo, .linha.perigo > svg { color: var(--erro); }
-  @media (hover: hover) { a.linha:hover, button.linha:hover { background: #faf8ff; } }
+  @media (hover: hover) { a.linha[href]:hover, button.linha:hover { background: #faf8ff; } }
   .linha:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
 
   .campo { margin-bottom: 14px; }
@@ -179,7 +179,7 @@
 
   /* Rodapé (igual à home) */
   footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
-  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+  .footer-grid { display: grid; grid-template-columns: 3fr 1fr; gap: 32px; margin-bottom: 32px; }
   .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
   .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
   .footer-grid ul { list-style: none; }
@@ -255,6 +255,14 @@
       <h2 id="g-ajuda">Ajuda</h2>
       <div class="linhas">
         <button type="button" class="linha" id="abrir-suporte"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m20,0L4,0C1.794,0 0,1.794 0,4v12c0,2.206 1.794,4 4,4h2.923l3.749,3.156c0.382,0.34 0.861,0.509 1.337,0.508 0.468,0 0.931,-0.162 1.292,-0.484l3.847,-3.18h2.853c2.206,0 4,-1.794 4,-4L24.001,4c0,-2.206 -1.794,-4 -4,-4ZM22,16c0,1.103 -0.897,2 -2,2h-3.212c-0.232,0 -0.458,0.081 -0.637,0.229l-4.171,3.415 -4.048,-3.409c-0.181,-0.152 -0.409,-0.235 -0.645,-0.235h-3.288c-1.103,0 -2,-0.897 -2,-2L1.999,4c0,-1.103 0.897,-2 2,-2h16c1.103,0 2,0.897 2,2v12ZM13.5,16.5c0,0.828 -0.672,1.5 -1.5,1.5s-1.5,-0.672 -1.5,-1.5 0.672,-1.5 1.5,-1.5 1.5,0.672 1.5,1.5ZM15.864,6.951c0.49,1.898 -0.429,3.867 -2.186,4.68 -0.239,0.111 -0.679,0.64 -0.679,1.169v0.2c0,0.553 -0.447,1 -1,1s-1,-0.447 -1,-1v-0.2c0,-1.384 0.947,-2.57 1.838,-2.983 0.732,-0.339 1.385,-1.224 1.091,-2.365 -0.17,-0.656 -0.724,-1.21 -1.379,-1.379 -0.643,-0.169 -1.271,-0.043 -1.772,0.345 -0.494,0.383 -0.777,0.96 -0.777,1.583 0,0.553 -0.447,1 -1,1s-1,-0.447 -1,-1c0,-1.247 0.565,-2.4 1.553,-3.164 0.986,-0.766 2.262,-1.022 3.497,-0.7 1.358,0.35 2.464,1.455 2.814,2.815Z"/></svg><span>Suporte<small>Selecione o assunto e descreva sua mensagem</small></span></button>
+      </div>
+    </section>
+    <section class="grupo" aria-labelledby="g-sobre">
+      <h2 id="g-sobre">Sobre</h2>
+      <div class="linhas">
+        <a class="linha" id="baixar-app" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Baixar Aplicativo<small id="baixar-loja">Google Play, para celulares Android</small></span></a>
+        <a class="linha" href="/privacidade/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m17,14a1,1 0,0 1,-1 1h-8a1,1 0,0 1,0 -2h8a1,1 0,0 1,1 1zM13,17h-5a1,1 0,0 0,0 2h5a1,1 0,0 0,0 -2zM22,10.485v8.515a5.006,5.006 0,0 1,-5 5h-10a5.006,5.006 0,0 1,-5 -5v-14a5.006,5.006 0,0 1,5 -5h4.515a6.958,6.958 0,0 1,4.95 2.05l3.484,3.486a6.951,6.951 0,0 1,2.051 4.949zM15.051,3.464a5.01,5.01 0,0 0,-1.051 -0.78v4.316a1,1 0,0 0,1 1h4.316a4.983,4.983 0,0 0,-0.781 -1.05zM20,10.485c0,-0.165 -0.032,-0.323 -0.047,-0.485h-4.953a3,3 0,0 1,-3 -3v-4.953c-0.162,-0.015 -0.321,-0.047 -0.485,-0.047h-4.515a3,3 0,0 0,-3 3v14a3,3 0,0 0,3 3h10a3,3 0,0 0,3 -3z"/></svg><span>Política de Privacidade e Termos de Uso</span></a>
+        <a class="linha" href="/seguranca-infantil/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5.2 3.4 9.3 8 11 4.6-1.7 8-5.8 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>Padrões de Segurança Infantil</span></a>
       </div>
     </section>
     <div class="linhas">
@@ -364,13 +372,6 @@
       <div>
         <img src="/logotipo.svg" alt="Tinpety"/>
         <p>A rede social do seu pet.</p>
-      </div>
-      <div>
-        <h4>Documentos</h4>
-        <ul>
-          <li><a href="/privacidade/">Política de Privacidade e Termos de Uso</a></li>
-          <li><a href="/seguranca-infantil/">Padrões de Segurança Infantil</a></li>
-        </ul>
       </div>
       <div>
         <h4>Contato</h4>
@@ -633,6 +634,19 @@
       li.append(info, b);
       return li;
     }));
+
+  // ── Baixar o app: a loja do sistema de quem está vendo ───────────────
+  // Quando houver versão para iPhone, basta pôr aqui o endereço da App Store.
+  const APP_STORE = '';
+  // O iPad se apresenta como Mac, mas tem tela de toque
+  const apple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (apple && APP_STORE) {
+    $('baixar-app').href = APP_STORE;
+    $('baixar-loja').textContent = 'App Store';
+  } else if (apple) {
+    $('baixar-app').removeAttribute('href');
+    $('baixar-loja').textContent = 'Ainda não disponível para iPhone e iPad';
+  } else if (/android/i.test(navigator.userAgent)) $('baixar-loja').textContent = 'Google Play';
 
   // ── Início ───────────────────────────────────────────────────────────
   function mostrarLocal() {

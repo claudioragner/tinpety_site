@@ -24,7 +24,7 @@
     color: #212121;
     background: #ffffff;
   }
-  header a, footer a { color: inherit; text-decoration: none; }
+  header a { color: inherit; text-decoration: none; }
   .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 
   /* Cabeçalho e menu (igual à home) */
@@ -147,19 +147,6 @@
   .toast-sucesso { background: var(--sucesso); }
   .toast-info { background: var(--ink); }
 
-  /* Rodapé (igual à home) */
-  footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
-  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
-  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
-  .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
-  .footer-grid ul { list-style: none; }
-  .footer-grid li { margin-bottom: 8px; }
-  .footer-grid a:hover { color: var(--brand); }
-  .copyright {
-    border-top: 1px solid var(--line); padding-top: 20px;
-    font-size: 12px; color: var(--muted); text-align: center;
-  }
-
   /* Celular */
   @media (max-width: 860px) {
     .menu-btn { display: block; }
@@ -175,7 +162,6 @@
     #menu-toggle:checked ~ .nav-links { display: flex; }
   }
   @media (max-width: 860px) {
-    .footer-grid { grid-template-columns: 1fr; text-align: center; }
   }
   @media (max-width: 520px) {
     main.editar { padding: 18px 12px 40px; }
@@ -354,31 +340,6 @@
     </fieldset>
   </form>
 </main>
-
-<footer>
-  <div class="container">
-    <div class="footer-grid">
-      <div>
-        <img src="/logotipo.svg" alt="Tinpety"/>
-        <p>A rede social do seu pet.</p>
-      </div>
-      <div>
-        <h4>Documentos</h4>
-        <ul>
-          <li><a href="/privacidade/">Política de Privacidade e Termos de Uso</a></li>
-          <li><a href="/seguranca-infantil/">Padrões de Segurança Infantil</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Contato</h4>
-        <ul>
-          <li><a href="mailto:suporte@tinpety.com">suporte@tinpety.com</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
-  </div>
-</footer>
 
 <script type="module">
   import {

@@ -236,7 +236,7 @@
 
 <header>
   <nav class="container nav">
-    <a class="nav-logo" href="/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <a class="nav-logo" href="/perfil/"><img src="/logotipo.svg" alt="Tinpety"/></a>
     <input type="checkbox" id="menu-toggle"/>
     <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
     <ul class="nav-links">
@@ -353,7 +353,7 @@
   import {
     observarSessao, ouvirPet, buscarFotosPet, buscarAnimal, buscarPerdido, buscarPetsPorIds,
     buscarFilhosDe, buscarIrmaos, aplicarRecorte, toast, MSG,
-  } from '/conta/conta.js?v=3';
+  } from '/conta/conta.js?v=4';
 
   const petId = new URLSearchParams(location.search).get('id') || '';
   const $ = (id) => document.getElementById(id);

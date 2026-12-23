@@ -158,6 +158,20 @@
     </ul>
   </nav>
 </header>
+<script>
+  // Quem está conectado vai para o próprio perfil ao clicar no logotipo
+  // (anotação feita por conta/conta.js; o perfil confere a sessão de verdade)
+  (function () {
+    function ajustarLogo() {
+      var conectado = false;
+      try { conectado = localStorage.getItem('tinpety_conectado') === '1'; } catch (e) { /* bloqueado */ }
+      document.querySelector('.nav-logo').setAttribute('href', conectado ? '/perfil/' : '/');
+    }
+    ajustarLogo();
+    window.addEventListener('pageshow', ajustarLogo);
+    window.addEventListener('storage', ajustarLogo);
+  })();
+</script>
 
 <main class="doc">
 

@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tinpet — Tinpety</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/png" href="/favicon.png?v=2"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #5c26ff;
+    --brand-dark: #4316d6;
+    --brand-light: #f1ecff;
+    --ink: #1a1a2e;
+    --text: #424254;
+    --muted: #8a8a9a;
+    --line: #ececf2;
+    --erro: #d32f2f;
+    --sucesso: #2e7d32;
+  }
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    color: #212121;
+    background: #ffffff;
+  }
+  header a { color: inherit; text-decoration: none; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cabeçalho e menu (igual à home) */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+  }
+  .nav-logo img { height: 34px; width: auto; display: block; }
+  /* Filtro no topo, como na barra do app: preenchido quando a busca está restrita */
+  .btn-filtro {
+    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; margin-right: -12px;
+    background: none; border: 0; border-radius: 999px; cursor: pointer; color: var(--brand); font: inherit; font-size: 14px; font-weight: 500;
+  }
+  .btn-filtro svg { width: 20px; height: 20px; }
+  .btn-filtro .cheio, .btn-filtro.ativo .vazado { display: none; }
+  .btn-filtro.ativo .cheio { display: block; }
+
+
+  /* Tinpet (espelha o TinpetFragment do app) */
+  main { padding: 12px 20px 0; min-height: calc(100vh - 126px); overflow-x: hidden; overflow-x: clip; }
+  h1, .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .local { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 6px; margin-bottom: 20px; font-size: 14px; color: var(--text); text-align: center; }
+  .local button { background: none; border: 0; padding: 8px 6px; cursor: pointer; font: inherit; font-weight: 600; color: var(--brand); text-decoration: underline; }
+
+  .local { margin-bottom: 4px; }
+  .palco { display: flex; flex-direction: column; max-width: 460px; height: calc(100vh - 186px); height: calc(100dvh - 186px); min-height: 380px; margin: 0 auto; }
+  .pilha { position: relative; flex: 1; min-height: 0; }
+  .cartao { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; background: var(--brand-light); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 72px; font-weight: 700; text-decoration: none; touch-action: pan-y; cursor: grab; z-index: 2; }
+  .cartao, .cartao img, .meu .foto { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
+  .cartao.tras { z-index: 1; transform: scale(.94); pointer-events: none; }
+  .cartao.solto { transition: transform .3s ease-out; }
+  .cartao.solto .tinta { transition: opacity .3s; }
+  .cartao img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .cartao .tinta { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+  .cartao .nome { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 6px 12px; border-radius: 8px; background: var(--brand); color: #fff; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .rodape { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+  .meu { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--brand); text-decoration: none; }
+  .meu strong { min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .foto { position: relative; overflow: hidden; flex: none; width: 72px; height: 72px; border-radius: 8px; background: var(--brand-light); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; }
+  .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .foto img.recortada { inset: auto; max-width: none; object-fit: fill; }
+  .acao { flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; color: #fff; cursor: pointer; }
+  .acao svg { width: 40%; height: 40%; }
+  #passar { width: 48px; height: 48px; background: #e91e63; }
+  #curtir { width: 60px; height: 60px; background: #4caf50; }
+  .palco.carregando .pilha, .palco.carregando .rodape .foto {
+    border-radius: 12px; background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
+    background-size: 200% 100%; animation: brilho 1.2s infinite linear;
+  }
+  .palco.carregando .acao { visibility: hidden; }
+  @keyframes brilho { to { background-position: -200% 0; } }
+  .par { display: flex; justify-content: center; gap: 12px; margin: 8px 0 4px; }
+  .par .foto { width: 96px; height: 96px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 24px; border: 1px solid var(--brand); border-radius: 999px; cursor: pointer; background: var(--brand); color: #fff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; }
+  .btn.claro { background: #fff; color: var(--brand); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .painel { text-align: center; max-width: 420px; margin: 0 auto; padding: 24px 0; color: var(--text); }
+  .painel > img { width: 160px; height: 160px; margin-bottom: 16px; }
+  .painel p { font-size: 15px; line-height: 1.6; margin-bottom: 20px; }
+  .painel .botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .painel .ou { margin: 16px 0; font-size: 14px; color: #6b6b7b; }
+  .painel .nota { margin: 16px 0 0; font-size: 13px; color: #6b6b7b; }
+  .painel .btn-largo { width: 100%; }
+  .campo { position: relative; text-align: left; }
+  .campo > label, .rotulo { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .campo input, .campo select { width: 100%; height: 48px; padding: 0 14px; border: 1px solid #d5d5e0; border-radius: 12px; background: #fff; font: inherit; font-size: 16px; color: var(--ink); }
+  .campo input:focus, .campo select:focus { outline: 2px solid var(--brand); outline-offset: -1px; border-color: transparent; }
+  .sugestoes {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5;
+    list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(26, 26, 46, .16); max-height: 280px; overflow-y: auto; padding: 6px;
+  }
+  .sugestoes li { padding: 10px 12px; border-radius: 8px; font-size: 15px; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+  .sugestoes li small { display: block; font-size: 13px; color: #6b6b7b; margin-top: 2px; }
+  .sugestoes li[aria-selected="true"], .sugestoes li[role="option"]:hover { background: var(--brand-light); }
+  .sugestoes li.nada { cursor: default; color: #6b6b7b; font-size: 14px; }
+
+  /* Filtrar Animais (PetFilterDialogFragment) */
+  dialog { margin: auto; border: 0; border-radius: 20px; padding: 24px; width: 420px; max-width: calc(100vw - 24px); }
+  dialog::backdrop { background: rgba(26, 26, 46, 0.6); }
+  .topo-filtro { display: flex; align-items: center; justify-content: space-between; margin: -8px -10px 12px 0; }
+  .topo-filtro h2 { margin: 0; font-size: 18px; color: var(--ink); }
+  .topo-filtro button { font-size: 26px; line-height: 1; }
+  .bloco { border: 0; margin-bottom: 20px; min-width: 0; }
+  .sexos { display: flex; gap: 8px; }
+  .sexos label { flex: 1; cursor: pointer; }
+  .sexos input { position: absolute; opacity: 0; }
+  .sexos span { display: flex; align-items: center; justify-content: center; height: 44px; border: 1px solid #d5d5e0; border-radius: 12px; font-size: 15px; color: var(--ink); }
+  .sexos input:checked + span { border-color: var(--brand); background: var(--brand-light); color: var(--brand); font-weight: 600; }
+  .sexos input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .linha-distancia { display: flex; justify-content: space-between; }
+  .linha-distancia output { font-size: 14px; font-weight: 600; color: var(--brand); }
+  input[type="range"] { width: 100%; height: 32px; accent-color: var(--brand); cursor: pointer; }
+  .extremos { display: flex; justify-content: space-between; font-size: 12px; color: #6b6b7b; }
+  .botoes-filtro { display: flex; gap: 10px; }
+  .botoes-filtro .btn { flex: 1; }
+
+
+  .btn-primario { background: var(--brand); color: #fff; }
+  .btn-texto { background: none; border-color: transparent; color: var(--brand); }
+  .dlg {
+    margin: auto; border: 0; border-radius: 20px; padding: 24px;
+    width: min(400px, calc(100vw - 32px));
+    box-shadow: 0 20px 60px rgba(26, 26, 46, 0.25);
+    color: var(--ink);
+  }
+  .dlg::backdrop { background: rgba(26, 26, 46, 0.45); }
+  .dlg h2 { font-size: 18px; margin-bottom: 10px; }
+  .dlg p { font-size: 14px; color: var(--text); line-height: 1.55; margin-bottom: 10px; word-break: break-word; }
+  .dlg-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .dlg-botoes .btn { height: 42px; font-size: 14px; }
+
+
+  .btn-filtro:focus-visible, .icone:focus-visible, .btn:focus-visible, .local button:focus-visible, .cartao:focus-visible, .meu:focus-visible, .acao:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  @media (hover: hover) {
+    .btn-filtro:hover, .icone:hover, .btn.claro:hover, .btn-texto:hover { background: var(--brand-light); }
+    .btn:not(.claro):not(.btn-texto):not(:disabled):hover { background: var(--brand-dark); }
+    .acao:hover { filter: brightness(.93); }
+  }
+  @media (prefers-reduced-motion: reduce) { .cartao.solto, .cartao.solto .tinta { transition-duration: .01s; } }
+  [hidden] { display: none !important; }
+
+  /* Barra inferior (bottom_nav_menu do app): só ícones, o da aba atual maior e preenchido */
+  .barra {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; height: 57px;
+    background: #ffffff; border-top: 1px solid var(--line);
+  }
+  .barra ul { display: flex; max-width: 560px; height: 100%; margin: 0 auto; list-style: none; }
+  .barra li { flex: 1; }
+  .barra a, .barra button {
+    display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
+    background: none; border: 0; cursor: pointer; color: var(--brand);
+  }
+  @media (hover: hover) { .barra a:hover, .barra button:hover { background: var(--brand-light); } }
+  .barra a:focus-visible, .barra button:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
+  .barra svg { width: 20px; height: 20px; }
+  .barra [aria-current="page"] svg { width: 24px; height: 24px; }
+  body { padding-bottom: 57px; }
+
+
+  /* Aviso rápido (equivalente ao Snackbar) */
+  .toast {
+    position: fixed; left: 50%; bottom: 73px; z-index: 100;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
+    color: #fff; font-size: 14px; line-height: 1.4; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity .2s, transform .2s;
+  }
+  .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+  .toast-erro { background: var(--erro); }
+  .toast-sucesso { background: var(--sucesso); }
+  .toast-info { background: var(--ink); }
+
+
+
+  /* Celular */
+  @media (max-width: 640px) {
+    main { padding: 4px 10px 0; }
+    .palco { height: calc(100vh - 174px); height: calc(100dvh - 174px); }
+    .btn-filtro span { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a class="nav-logo" href="/perfil/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <button type="button" class="btn-filtro" id="btn-filtro" aria-label="Filtro" hidden><svg class="vazado" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1zM11,19.5 L13,21v-7a1,1 0,0 1,0.253 -0.664l7.268,-8.177a1.9,1.9 0,0 0,-1.421 -3.159h-14.2a1.9,1.9 0,0 0,-1.421 3.158l7.269,8.178a1,1 0,0 1,0.252 0.664z"/></svg><svg class="cheio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1z"/></svg><span>Filtro</span></button>
+  </div>
+</header>
+
+<main>
+  <h1>Tinpet</h1>
+
+  <p class="local" id="local" hidden><span id="local-texto"></span><button type="button" id="local-mudar">Mudar local</button></p>
+
+  <section class="painel" id="escolher-local" hidden>
+    <img src="/tinpet/pinguim.png" alt=""/>
+    <p id="motivo-local">A localização é necessária para mostrar pets próximos de você e começar a combinar. Use a sua ou escolha uma cidade.</p>
+    <button type="button" class="btn btn-largo" id="usar-gps">Usar minha localização</button>
+    <p class="ou">ou</p>
+    <div class="campo">
+      <label for="cidade">Cidade</label>
+      <input type="text" id="cidade" placeholder="Digite e escolha na lista" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cidade-lista"/>
+    </div>
+    <p class="nota">Sua localização é usada só neste aparelho para calcular a distância.</p>
+    <button type="button" class="btn claro" id="local-cancelar" hidden>Cancelar</button>
+  </section>
+
+  <section class="palco carregando" id="palco" aria-label="Pets para combinar" aria-busy="true" hidden>
+    <div class="pilha" id="pilha"></div>
+    <div class="rodape">
+      <a class="meu" id="meu"><div class="foto"></div></a>
+      <button type="button" class="acao" id="passar" aria-label="Passar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.121,12 L18,8.117A1.5,1.5 0,0 0,15.883 6L12,9.879 8.11,5.988A1.5,1.5 0,1 0,5.988 8.11L9.879,12 6,15.882A1.5,1.5 0,1 0,8.118 18L12,14.121 15.878,18A1.5,1.5 0,0 0,18 15.878Z"/></svg></button>
+      <button type="button" class="acao" id="curtir" aria-label="Curtir"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5,0.917a6.4,6.4 0,0 0,-5.5 3.3A6.4,6.4 0,0 0,6.5 0.917,6.8 6.8,0 0,0 0,7.967c0,6.775 10.956,14.6 11.422,14.932l0.578,0.409 0.578,-0.409C13.044,22.569 24,14.742 24,7.967A6.8,6.8 0,0 0,17.5 0.917Z"/></svg></button>
+    </div>
+  </section>
+  <p class="oculto" id="anuncio" role="status"></p>
+
+  <section class="painel" id="vazio" role="status" hidden>
+    <img src="/tinpet/pinguim.png" alt=""/>
+    <p id="vazio-texto"></p>
+    <div class="botoes">
+      <button type="button" class="btn claro" id="vazio-filtro">Mudar filtros</button>
+      <button type="button" class="btn" id="tentar"></button>
+      <a class="btn" id="vazio-link"></a>
+    </div>
+  </section>
+</main>
+
+<dialog id="filtros" aria-labelledby="filtros-titulo">
+  <form method="dialog" id="form-filtros">
+    <div class="topo-filtro">
+      <h2 id="filtros-titulo">Filtrar Animais</h2>
+      <button type="button" class="icone" id="filtros-fechar" aria-label="Fechar">×</button>
+    </div>
+    <fieldset class="bloco">
+      <legend class="rotulo">Sexo</legend>
+      <div class="sexos">
+        <label><input type="radio" name="sexo" value="macho"/><span>Macho</span></label>
+        <label><input type="radio" name="sexo" value="femea"/><span>Fêmea</span></label>
+        <label><input type="radio" name="sexo" value="todos"/><span>Todos</span></label>
+      </div>
+    </fieldset>
+    <div class="bloco campo" id="bloco-raca">
+      <label for="raca">Raça</label>
+      <select id="raca"></select>
+    </div>
+    <div class="bloco">
+      <div class="linha-distancia"><label class="rotulo" for="distancia">Distância</label><output id="distancia-valor" for="distancia"></output></div>
+      <input type="range" id="distancia" min="1" max="100" step="1"/>
+      <div class="extremos" aria-hidden="true"><span>1 km</span><span>Sem limite</span></div>
+    </div>
+    <div class="botoes-filtro">
+      <button type="button" class="btn claro" id="filtros-limpar">Limpar</button>
+      <button type="submit" class="btn">Aplicar</button>
+    </div>
+  </form>
+</dialog>
+
+<nav class="barra" aria-label="Seções">
+  <ul>
+    <li><a href="/tinpet/" aria-current="page" aria-label="Tinpet" title="Tinpet"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m23.8,8.156 l-3.413,10.4a4.945,4.945 0,0 1,-2.952 3.2,6.969 6.969,0 0,0 0.565,-2.756v-10a7.008,7.008 0,0 0,-7 -7h-1.665a5.016,5.016 0,0 1,5.445 -1.779l5.686,1.746a5.021,5.021 0,0 1,3.334 6.189zM16,9v10a5.006,5.006 0,0 1,-5 5h-6a5.006,5.006 0,0 1,-5 -5v-10a5.006,5.006 0,0 1,5 -5h6a5.006,5.006 0,0 1,5 5zM12,13a2,2 0,0 0,-4 0,2 2,0 0,0 -4,0c0,1.45 1.544,3.391 2.714,4.378a1.991,1.991 0,0 0,2.572 0c1.17,-0.987 2.714,-2.928 2.714,-4.378z"/></svg></a></li>
+    <li><a href="/adocao/" aria-label="Adoção" title="Adoção"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5,24c-2,0 -3.74,-1.33 -4.31,-3.19 -1.86,-0.57 -3.19,-2.31 -3.19,-4.31 0,-2.48 2.02,-4.5 4.5,-4.5 0.89,0 1.76,0.27 2.5,0.76l5.76,-5.76c-0.49,-0.73 -0.76,-1.61 -0.76,-2.5 0,-2.48 2.02,-4.5 4.5,-4.5 2,0 3.74,1.33 4.31,3.19 1.86,0.57 3.19,2.31 3.19,4.31 0,2.48 -2.02,4.5 -4.5,4.5 -0.89,0 -1.76,-0.27 -2.5,-0.76l-5.76,5.76c0.49,0.73 0.76,1.61 0.76,2.5 0,2.48 -2.02,4.5 -4.5,4.5ZM4.5,14c-1.38,0 -2.5,1.12 -2.5,2.5 0,1.25 0.93,2.31 2.16,2.48l0.76,0.1 0.1,0.76c0.17,1.23 1.23,2.16 2.48,2.16 1.38,0 2.5,-1.12 2.5,-2.5 0,-0.7 -0.28,-1.35 -0.8,-1.83l-0.76,-0.71 8.52,-8.52 0.71,0.76c0.48,0.51 1.13,0.79 1.83,0.79 1.38,0 2.5,-1.12 2.5,-2.5 0,-1.25 -0.93,-2.31 -2.16,-2.48l-0.76,-0.1 -0.1,-0.76c-0.17,-1.23 -1.23,-2.16 -2.48,-2.16 -1.38,0 -2.5,1.12 -2.5,2.5 0,0.7 0.28,1.35 0.8,1.83l0.76,0.71L7.03,15.55l-0.71,-0.76c-0.48,-0.51 -1.13,-0.79 -1.83,-0.79Z"/></svg></a></li>
+    <li><a href="/chat/" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5,7a3.514,3.514 0,0 0,-2.5 0.99A3.567,3.567 0,0 0,6 10.7c0,3.256 4.874,6.736 5.43,7.121a1,1 0,0 0,1.14 0C13.126,17.436 18,13.956 18,10.7A3.608,3.608 0,0 0,14.5 7ZM12,15.762c-1.741,-1.33 -4,-3.56 -4,-5.062 -0.076,-2.006 2.913,-2.4 3,-0.246V11a1,1 0,0 0,2 0v-0.546c0.087,-2.152 3.076,-1.76 3,0.246C16,12.2 13.741,14.432 12,15.762ZM12.836,0.028A12,12 0,0 0,0.03 12.854C0.47,19.208 6.082,24 13.083,24H19a5.006,5.006 0,0 0,5 -5V12.34A12.21,12.21 0,0 0,12.836 0.028ZM22,19a3,3 0,0 1,-3 3H13.083C7.049,22 2.4,18.1 2.025,12.716A10,10 0,0 1,12.7 2.024,10.2 10.2,0 0,1 22,12.34Z"/></svg></a></li>
+    <li><a href="/perfil/" aria-label="Perfil" title="Perfil"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.328,8.426l-3.001,-4.502c-0.432,-0.647 -1.038,-1.151 -1.752,-1.458L13.576,0.324c-1.002,-0.43 -2.151,-0.43 -3.152,0L5.426,2.466c-0.715,0.307 -1.321,0.811 -1.752,1.458L0.672,8.426c-0.439,0.659 -0.672,1.426 -0.672,2.219v8.355c0,2.757 2.243,5 5,5h14c2.757,0 5,-2.243 5,-5L24,10.645c0,-0.792 -0.232,-1.56 -0.672,-2.219ZM13.579,18.091l3.421,-2.799v5.598l-3.421,-2.799ZM15.198,22h-6.397l3.199,-2.617 3.199,2.617ZM11.999,16.799l-3.421,-2.799h6.842l-3.421,2.799ZM6.999,15.292l3.421,2.799 -3.421,2.799v-5.598ZM21.999,19c0,1.654 -1.346,3 -3,3v-7c0,-1.654 -1.346,-3 -3,-3L8,12c-1.654,0 -3,1.346 -3,3v7c-1.654,0 -3,-1.346 -3,-3L2,10.645c0,-0.396 0.116,-0.78 0.336,-1.109l3.001,-4.502c0.216,-0.323 0.519,-0.576 0.876,-0.729l4.999,-2.142c0.25,-0.107 0.519,-0.161 0.787,-0.161s0.537,0.054 0.788,0.161l4.999,2.142c0.357,0.153 0.661,0.406 0.876,0.729l3.001,4.502c0.22,0.33 0.336,0.713 0.336,1.109v8.355ZM12,4c-1.654,0 -3,1.346 -3,3s1.346,3 3,3 3,-1.346 3,-3 -1.346,-3 -3,-3ZM12,8c-0.551,0 -1,-0.449 -1,-1s0.449,-1 1,-1 1,0.449 1,1 -0.449,1 -1,1Z"/></svg></a></li>
+  </ul>
+</nav>
+
+<script>
+  // Dificulta copiar as fotos: bloqueia arrastar e o menu de "salvar imagem"
+  // (botão direito ou toque longo). Não impede capturas de tela.
+  ['dragstart', 'contextmenu'].forEach(function (tipo) {
+    document.addEventListener(tipo, function (e) {
+      if (e.target.closest && e.target.closest('.cartao, .foto, .meu')) e.preventDefault();
+    });
+  });
+</script>
+
+<script type="module">
+  import {
+    observarSessao, prepararTinpet, iniciarBuscaTinpet, buscarPaginaTinpet, registrarInteracao, aguardarMatch,
+    saoCompativeis, sexoDe, chaveTexto, aplicarRecorte, dialogo, toast, MSG,
+  } from '/conta/conta.js?v=13';
+  import { comSugestoes } from '/conta/componentes.js?v=1';
+  import { buscarCidades, pedirPosicao, distanciaKm } from '/conta/locais.js?v=1';
+
+  const $ = (id) => document.getElementById(id);
+  const ler = (area, chave) => { try { return JSON.parse(area.getItem(chave)); } catch { return null; } };
+  const gravar = (area, chave, v) => { try { area.setItem(chave, JSON.stringify(v)); } catch { /* sem espaço ou modo privado */ } };
+  const criar = (tag, classe, texto) => {
+    const el = document.createElement(tag);
+    if (classe) el.className = classe;
+    if (texto) el.textContent = texto;
+    return el;
+  };
+  const linkPet = (id) => `/perfil/pet/?id=${encodeURIComponent(id)}`;
+
+  let sessao = null;
+  let local = null;            // { latitude, longitude, rotulo }
+  let base = null;             // prepararTinpet()
+  let busca = [];              // posições da paginação
+  let candidatos = [];         // pets já buscados, na ordem de exibição
+  let fila = [];               // pares { meu, outro } ainda não respondidos
+  let situacao = 'carregando'; // carregando | pronto | falhou
+  let vez = 0;                 // descarta respostas de buscas antigas
+
+  // ── Filtros (PetFilterDialogFragment), compartilhados com a Adoção menos a raça ──
+  const DISTANCIA_PADRAO = 10;
+  const SEM_LIMITE = 100;
+  const filtros = { sexo: 'todos', distancia: DISTANCIA_PADRAO, raca: '' };
+  {
+    const s = ler(localStorage, 'tinpety_filtros') || {};
+    if (['macho', 'femea'].includes(s.sexo)) filtros.sexo = s.sexo;
+    if (s.distancia >= 1 && s.distancia <= SEM_LIMITE) filtros.distancia = Math.round(s.distancia);
+    if (typeof s.raca === 'string') filtros.raca = s.raca;
+  }
+  const textoDistancia = (km) => (km >= SEM_LIMITE ? 'Sem limite' : `${km} km`);
+  /** Raças dos pets do usuário, sem repetir: só elas podem combinar. */
+  function racasMinhas() {
+    const racas = new Map();
+    for (const p of base?.meus || []) {
+      const r = (p.racaPet || '').trim();
+      if (r && !racas.has(chaveTexto(r))) racas.set(chaveTexto(r), r);
+    }
+    return racas;
+  }
+  function atualizarFiltro() {
+    // Preenchido só quando esconde resultados: aumentar a distância não conta (como no app)
+    const ativo = filtros.sexo !== 'todos' || filtros.distancia < DISTANCIA_PADRAO || filtros.raca !== '';
+    $('btn-filtro').classList.toggle('ativo', ativo);
+    $('btn-filtro').setAttribute('aria-label', ativo ? 'Filtro (ativo)' : 'Filtro');
+  }
+  function abrirFiltros() {
+    const racas = racasMinhas();
+    const opcoes = [...racas.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    $('raca').replaceChildren(new Option('Todas as raças', ''), ...opcoes.map((r) => new Option(r, r)));
+    $('raca').value = racas.get(chaveTexto(filtros.raca)) || '';
+    $('bloco-raca').hidden = !opcoes.length;
+    $('form-filtros').elements.sexo.value = filtros.sexo;
+    $('distancia').value = filtros.distancia;
+    $('distancia-valor').textContent = textoDistancia(filtros.distancia);
+    $('filtros').showModal();
+  }
+  function aplicarFiltros(novos) {
+    Object.assign(filtros, novos);
+    gravar(localStorage, 'tinpety_filtros', { ...ler(localStorage, 'tinpety_filtros'), ...filtros });
+    $('filtros').close();
+    carregar();   // outro conjunto de resultados: recomeça a busca, como no app
+  }
+  $('btn-filtro').addEventListener('click', abrirFiltros);
+  $('vazio-filtro').addEventListener('click', abrirFiltros);
+  $('filtros-fechar').addEventListener('click', () => $('filtros').close());
+  $('distancia').addEventListener('input', () => { $('distancia-valor').textContent = textoDistancia(+$('distancia').value); });
+  $('filtros-limpar').addEventListener('click', () => aplicarFiltros({ sexo: 'todos', distancia: DISTANCIA_PADRAO, raca: '' }));
+  $('form-filtros').addEventListener('submit', (e) => {
+    e.preventDefault();
+    aplicarFiltros({ sexo: $('form-filtros').elements.sexo.value, distancia: +$('distancia').value, raca: $('raca').value });
+  });
+
+  // ── Pares ────────────────────────────────────────────────────────────
+  /** Os pets do usuário que combinam com `outro` e ainda não responderam a ele. */
+  const paresDe = (outro) => base.meus.filter((meu) => saoCompativeis(meu, outro) && !base.feitas.has(`${meu.id}>${outro.id}`))
+    .map((meu) => ({ meu, outro }));
+  const serve = (p) => !base.bloqueados.has(p.userId) && !base.parentes.has(p.id)
+    && (filtros.sexo === 'todos' || sexoDe(p.sexoPet) === filtros.sexo)
+    && (!filtros.raca || chaveTexto(p.racaPet) === chaveTexto(filtros.raca))
+    && (filtros.distancia >= SEM_LIMITE || distanciaKm(local, p) <= filtros.distancia)
+    && paresDe(p).length > 0;
+  const acabou = () => busca.every((g) => g.fim);
+
+  // Guarda a pilha por 5 minutos: abrir um perfil e voltar continua no mesmo pet
+  const VALIDADE = 5 * 60 * 1000;
+  const chaveGuardada = () => JSON.stringify([sessao.uid, local.rotulo, filtros, base.meus.map((p) => [p.id, p.nomeCientifico, p.sexoPet, p.racaPet])]);
+  function guardar() {
+    const ids = new Set(fila.map((x) => x.outro.id));
+    gravar(sessionStorage, 'tinpety_tinpet', { chave: chaveGuardada(), quando: Date.now(), busca, pets: candidatos.filter((p) => ids.has(p.id)) });
+  }
+
+  let buscando = null;
+  /** Busca páginas até achar pares novos ou acabar (no máximo 20 por vez). */
+  function buscarMais() {
+    if (buscando) return buscando;
+    const minha = vez;
+    const posicoes = busca;
+    const promessa = (async () => {
+      for (let i = 0; i < 20 && posicoes.some((g) => !g.fim); i++) {
+        const pagina = await buscarPaginaTinpet(sessao.uid, posicoes, serve);
+        if (minha !== vez) return;
+        const novos = pagina.filter((p) => !candidatos.some((c) => c.id === p.id))
+          .map(({ id, nome, userId, imageUrl, recorte, nomeCientifico, sexoPet, racaPet }) => ({ id, nome, userId, imageUrl, recorte, nomeCientifico, sexoPet, racaPet }));
+        for (let j = novos.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [novos[j], novos[k]] = [novos[k], novos[j]]; }
+        candidatos.push(...novos);
+        fila.push(...novos.flatMap(paresDe));
+        if (novos.length) break;
+      }
+      guardar();
+    })().finally(() => { if (buscando === promessa) buscando = null; });
+    buscando = promessa;
+    return promessa;
+  }
+
+  async function carregar({ usarGuardada = false } = {}) {
+    const minha = ++vez;
+    buscando = null;
+    situacao = 'carregando';
+    candidatos = []; fila = []; busca = [];
+    desenhar();
+    try {
+      const b = await prepararTinpet(sessao.uid);
+      if (minha !== vez) return;
+      base = b;
+      if (filtros.raca && !racasMinhas().has(chaveTexto(filtros.raca))) filtros.raca = '';   // raça de um pet que já não existe
+      const g = usarGuardada && ler(sessionStorage, 'tinpety_tinpet');
+      if (g && g.chave === chaveGuardada() && Date.now() - g.quando < VALIDADE) {
+        busca = g.busca;
+        candidatos = g.pets.filter((p) => !base.bloqueados.has(p.userId) && !base.parentes.has(p.id));
+        fila = candidatos.flatMap(paresDe);
+      } else busca = iniciarBuscaTinpet(base.meus);
+      if (!fila.length) await buscarMais();
+      if (minha !== vez) return;
+      situacao = 'pronto';
+    } catch (e) {
+      if (minha !== vez) return;
+      console.error('Erro ao carregar o Tinpet', e);
+      situacao = 'falhou';
+    }
+    desenhar();
+  }
+  $('tentar').addEventListener('click', async () => {
+    if (situacao === 'falhou' && !fila.length) { carregar(); return; }
+    continuarBusca();
+  });
+  /** A pilha acabou, mas ainda há páginas: mostra o esqueleto e continua. */
+  async function continuarBusca() {
+    const minha = vez;
+    situacao = 'carregando';
+    desenhar();
+    try { await buscarMais(); if (minha === vez) situacao = 'pronto'; }
+    catch (e) { console.error(e); if (minha === vez) situacao = 'falhou'; }
+    if (minha === vez) desenhar();
+  }
+
+  // ── Tela ─────────────────────────────────────────────────────────────
+  function desenhar() {
+    atualizarFiltro();
+    const escolhendo = !$('escolher-local').hidden;
+    $('local').hidden = $('btn-filtro').hidden = escolhendo || !local;
+    if (local) $('local-texto').textContent = `${local.rotulo} · ${filtros.distancia >= SEM_LIMITE ? 'sem limite de distância' : `até ${filtros.distancia} km`}`;
+    const carregando = !local || situacao === 'carregando';
+    const vazio = !escolhendo && !carregando && !fila.length;
+    $('palco').hidden = escolhendo || vazio;
+    $('palco').classList.toggle('carregando', carregando);
+    $('palco').setAttribute('aria-busy', String(carregando));
+    $('vazio').hidden = !vazio;
+    if (carregando) { $('pilha').replaceChildren(); $('meu').replaceChildren(criar('div', 'foto')); $('meu').removeAttribute('href'); }
+    else if (vazio) desenharVazio();
+    else if (!escolhendo) desenharPilha();
+  }
+
+  function desenharVazio() {
+    const falhou = situacao === 'falhou';
+    const semPets = !falhou && !base.meus.length;
+    const temMais = !falhou && !semPets && !acabou();
+    $('vazio-texto').textContent = falhou ? 'Não foi possível carregar os animais. Verifique sua conexão.'
+      : semPets ? (base.temPets ? 'Nenhum dos seus pets pode combinar agora. Pets em adoção, falecidos ou sem espécie e sexo preenchidos não aparecem no Tinpet.' : 'Você não possui pets cadastrados. Cadastre um pet para poder fazer combinações.')
+        : temMais ? 'Ainda não encontramos um par na sua região.'
+          : 'Nenhum animal disponível na sua região. Adicione pets no seu perfil para ter mais chances de combinações.';
+    $('tentar').hidden = !falhou && !temMais;
+    $('tentar').textContent = falhou ? 'Tentar de novo' : 'Continuar procurando';
+    $('vazio-filtro').hidden = falhou || semPets;
+    $('vazio-link').hidden = falhou || temMais;
+    const paraPerfil = semPets && base.temPets;
+    $('vazio-link').href = paraPerfil ? '/perfil/' : '/perfil/novo/';
+    $('vazio-link').textContent = paraPerfil ? 'Ver meus pets' : 'Cadastrar pet';
+  }
+
+  /** Preenche o cartão mantendo o foco da foto escolhido no app ao centro (FocusFillTransformation). */
+  function enquadrar(img, recorte) {
+    const { naturalWidth: w, naturalHeight: h } = img;
+    const { offsetWidth: W, offsetHeight: H } = img;
+    if (!recorte || !w || !h || !W || !H) return;
+    const lado = Math.min(w, h) * recorte.tamanho;
+    const escala = Math.max(W / w, H / h);
+    const posicao = (inicio, foto, caixa) => {
+      const sobra = foto * escala - caixa;
+      return sobra < 1 ? 50 : Math.min(1, Math.max(0, ((inicio * foto + lado / 2) * escala - caixa / 2) / sobra)) * 100;
+    };
+    img.style.objectPosition = `${posicao(recorte.x, w, W)}% ${posicao(recorte.y, h, H)}%`;
+  }
+  function imagem(caixa, pet, aoCarregar) {
+    const inicial = () => { caixa.prepend((pet.nome || '?').trim().charAt(0).toUpperCase()); };
+    if (!/^https?:\/\//.test(pet.imageUrl || '')) { inicial(); return; }
+    const img = criar('img');
+    img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer'; img.draggable = false; img.src = pet.imageUrl;
+    img.addEventListener('error', () => { img.remove(); inicial(); }, { once: true });
+    aoCarregar(img);
+    caixa.prepend(img);
+  }
+  function foto(pet) {
+    const caixa = criar('div', 'foto');
+    imagem(caixa, pet, (img) => aplicarRecorte(img, pet.recorte));
+    return caixa;
+  }
+  function cartao(par) {
+    const a = criar('a', 'cartao');
+    a.par = par;
+    a.href = linkPet(par.outro.id);
+    a.draggable = false;
+    a.setAttribute('aria-label', `Ver ${par.outro.nome}`);
+    a.append(criar('div', 'tinta'), criar('strong', 'nome', par.outro.nome));
+    imagem(a, par.outro, (img) => {
+      img.addEventListener('load', () => enquadrar(img, par.outro.recorte), { once: true });
+      a.enquadrar = () => enquadrar(img, par.outro.recorte);
+    });
+    return a;
+  }
+  window.addEventListener('resize', () => document.querySelectorAll('.cartao').forEach((c) => c.enquadrar?.()));
+
+  let frente = null;
+  function desenharPilha() {
+    const [atual, proximo] = fila;
+    const prontos = [...$('pilha').children];
+    // O cartão de trás já está com a foto carregada: só passa para a frente
+    frente = prontos.find((c) => c.par === atual) || cartao(atual);
+    const tras = proximo && (prontos.find((c) => c.par === proximo) || cartao(proximo));
+    frente.className = 'cartao';
+    frente.style.transform = '';
+    frente.removeAttribute('tabindex'); frente.removeAttribute('aria-hidden');
+    if (tras) { tras.className = 'cartao tras'; tras.tabIndex = -1; tras.setAttribute('aria-hidden', 'true'); }
+    for (const c of prontos) if (c !== frente && c !== tras) c.remove();
+    for (const c of [tras, frente]) if (c && !c.isConnected) $('pilha').append(c);
+    const { meu, outro } = atual;
+    if ($('meu').dataset.id !== meu.id || !$('meu').querySelector('strong')) {
+      $('meu').dataset.id = meu.id;
+      $('meu').href = linkPet(meu.id);
+      $('meu').replaceChildren(foto(meu), criar('strong', '', meu.nome));
+    }
+    $('passar').setAttribute('aria-label', `Passar ${outro.nome}`);
+    $('curtir').setAttribute('aria-label', `Curtir ${outro.nome}`);
+    $('anuncio').textContent = `${outro.nome}, para combinar com ${meu.nome}`;
+  }
+
+  // ── Curtir e passar ──────────────────────────────────────────────────
+  let ocupado = false;
+  const semAnimacao = matchMedia('(prefers-reduced-motion: reduce)');
+  function mover(x) {
+    const p = Math.max(-1, Math.min(1, x / (innerWidth / 2)));
+    frente.style.transform = `translateX(${x}px) rotate(${p * 18}deg)`;
+    const tinta = frente.querySelector('.tinta');
+    tinta.style.background = x >= 0 ? '#4caf50' : '#e91e63';
+    tinta.style.opacity = 0.55 * Math.abs(p);
+    const tras = $('pilha').querySelector('.tras');
+    if (tras) tras.style.transform = `scale(${0.94 + 0.06 * Math.abs(p)})`;
+  }
+  function soltar() {
+    $('pilha').querySelectorAll('.cartao').forEach((c) => c.classList.add('solto'));
+  }
+  function voltarAoCentro() { soltar(); mover(0); }
+
+  async function responder(curtiu) {
+    if (ocupado || situacao !== 'pronto' || !fila.length || $('palco').hidden) return;
+    if (navigator.onLine === false) { voltarAoCentro(); toast(MSG.erroRede); return; }
+    ocupado = true;
+    const minha = vez;
+    const par = fila.shift();
+    base.feitas.add(`${par.meu.id}>${par.outro.id}`);
+    guardar();
+    gravarResposta(par, curtiu);
+    soltar();
+    mover((curtiu ? 1 : -1) * innerWidth * 1.2);
+    await new Promise((r) => setTimeout(r, semAnimacao.matches ? 20 : 300));
+    ocupado = false;
+    if (minha !== vez) return;   // mudou o filtro ou o local no meio da animação
+    if (!fila.length && !acabou()) { continuarBusca(); return; }
+    desenhar();
+    if (fila.length < 4 && !acabou()) buscarMais().then(() => { if (minha === vez && !ocupado && !arraste) desenhar(); }, (e) => console.warn('Próxima página', e));
+  }
+  async function gravarResposta(par, curtiu) {
+    try {
+      const id = await registrarInteracao(sessao.uid, par.meu, par.outro, curtiu ? 'like' : 'dislike');
+      if (curtiu) aguardarMatch(id, (matchId) => { avisos = avisos.then(() => avisarMatch(par, matchId)); });
+    } catch (e) {
+      console.error('Erro ao salvar a interação', e);
+      base.feitas.delete(`${par.meu.id}>${par.outro.id}`);
+      toast(`Não foi possível salvar sua resposta sobre ${par.outro.nome}.`);
+    }
+  }
+  let avisos = Promise.resolve();   // um diálogo de cada vez
+  async function avisarMatch(par, matchId) {
+    const fotos = criar('div', 'par');
+    fotos.append(foto(par.meu), foto(par.outro));
+    const r = await dialogo({
+      titulo: 'Combinou', mensagem: `${par.meu.nome} e ${par.outro.nome} se curtiram!!!`, conteudo: fotos,
+      botoes: [{ id: 'depois', texto: 'Continuar' }, { id: 'chat', texto: 'Conversar', principal: true }],
+    });
+    if (r === 'chat') location.href = `/chat/?match=${encodeURIComponent(matchId)}`;
+  }
+  $('curtir').addEventListener('click', () => responder(true));
+  $('passar').addEventListener('click', () => responder(false));
+  document.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    if (document.querySelector('dialog[open]') || e.target.closest('input, select, textarea')) return;
+    responder(e.key === 'ArrowRight');
+  });
+
+  // Arraste do cartão: além do limite confirma, antes dele volta ao centro
+  let arraste = null;
+  let arrastou = false;
+  $('pilha').addEventListener('pointerdown', (e) => {
+    arrastou = false;
+    if (ocupado || !e.isPrimary || e.button || !frente || !frente.contains(e.target)) return;
+    arraste = { id: e.pointerId, x: e.clientX, y: e.clientY, ativo: false };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!arraste || e.pointerId !== arraste.id) return;
+    if (!arraste.ativo) {
+      if (Math.hypot(e.clientX - arraste.x, e.clientY - arraste.y) <= 8) return;
+      arraste.ativo = arrastou = true;
+      arraste.x = e.clientX;   // sem o salto do tamanho da tolerância
+      $('pilha').querySelectorAll('.cartao').forEach((c) => c.classList.remove('solto'));
+      try { frente.setPointerCapture(e.pointerId); } catch { /* ponteiro já solto */ }
+    }
+    mover(e.clientX - arraste.x);
+  });
+  const fimDoArraste = (e) => {
+    if (!arraste || e.pointerId !== arraste.id) return;
+    const { ativo, x } = arraste;
+    arraste = null;
+    if (!ativo) return;
+    const d = e.clientX - x;
+    const largura = Math.min(innerWidth, $('pilha').offsetWidth);
+    if (e.type === 'pointerup' && Math.abs(d) > largura * 0.28) responder(d > 0);
+    else voltarAoCentro();
+  };
+  window.addEventListener('pointerup', fimDoArraste);
+  window.addEventListener('pointercancel', fimDoArraste);
+  $('pilha').addEventListener('click', (e) => { if (arrastou || ocupado) { e.preventDefault(); arrastou = false; } });
+
+  // ── Local: GPS ou cidade ─────────────────────────────────────────────
+  function definirLocal(novo, guardar) {
+    local = novo;
+    gravar(localStorage, 'tinpety_local', guardar);
+    $('escolher-local').hidden = true;
+    carregar({ usarGuardada: !recarregou });
+  }
+  function escolherLocal(motivo) {
+    $('motivo-local').textContent = motivo || 'A localização é necessária para mostrar pets próximos de você e começar a combinar. Use a sua ou escolha uma cidade.';
+    $('cidade').value = '';
+    $('local-cancelar').hidden = !local;
+    $('escolher-local').hidden = false;
+    desenhar();
+  }
+  let pedidoLocal = 0;
+  async function usarGps() {
+    const meu = ++pedidoLocal;
+    const b = $('usar-gps');
+    b.disabled = true; b.textContent = 'Buscando sua localização…';
+    try {
+      const p = await pedirPosicao();
+      // Só guarda que a pessoa prefere o GPS, nunca as coordenadas
+      if (meu === pedidoLocal) definirLocal({ ...p, rotulo: 'Perto de você' }, { gps: true });
+    } catch (e) {
+      console.warn('Sem localização', e);
+      if (meu === pedidoLocal) {
+        escolherLocal(e.code === 1
+          ? 'O navegador não tem permissão para usar sua localização. Libere nas configurações do navegador ou escolha uma cidade.'
+          : 'Não foi possível obter sua localização. Tente de novo ou escolha uma cidade.');
+      }
+    }
+    b.disabled = false; b.textContent = 'Usar minha localização';
+  }
+  $('usar-gps').addEventListener('click', usarGps);
+  $('local-mudar').addEventListener('click', () => { escolherLocal(); scrollTo(0, 0); });
+  $('local-cancelar').addEventListener('click', () => { pedidoLocal++; $('escolher-local').hidden = true; desenhar(); });
+  comSugestoes($('cidade'), {
+    minimo: 2, espera: 150, semResultado: 'Nenhuma cidade com esse nome.', aoFalhar: () => toast(MSG.erroRede),
+    buscar: buscarCidades,
+    escolher: ({ latitude, longitude, rotulo }) => {
+      pedidoLocal++;
+      const c = { latitude, longitude, rotulo };
+      definirLocal(c, c);
+    },
+  });
+
+  // ── Início ───────────────────────────────────────────────────────────
+  const recarregou = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  $('palco').hidden = false;
+  observarSessao(async (s) => {
+    if (!s) {
+      location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname));
+      return;
+    }
+    sessao = s;
+    const g = ler(localStorage, 'tinpety_local');
+    if (g && typeof g.latitude === 'number' && typeof g.longitude === 'number' && g.rotulo) { definirLocal(g, g); return; }
+    let liberado = false;
+    try { liberado = (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'; } catch { /* navegador sem suporte */ }
+    if (!liberado) escolherLocal();
+    if (liberado || (g && g.gps)) usarGps();
+  });
+</script>
+
+</body>
+</html>

@@ -46,6 +46,14 @@
     padding: 9px 18px; border-radius: 999px;
   }
   .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
+  /* Menu do usuário conectado, com as opções e os ícones do app */
+  .nav-links button {
+    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
+    background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink);
+  }
+  .nav-links button:hover { color: var(--brand); }
+  .nav-links button svg { width: 17px; height: 17px; flex: none; }
+  .nav-links li[hidden] { display: none; }
   #menu-toggle { display: none; }
   .menu-btn { display: none; cursor: pointer; padding: 8px; }
   .menu-btn span {
@@ -66,11 +74,6 @@
   .tutor-info { flex: 1; min-width: 0; }
   .tutor-info h1 { font-size: 24px; color: var(--ink); overflow-wrap: anywhere; }
   .tutor-info p { font-size: 15px; color: var(--text); margin-top: 2px; }
-  .btn-sair {
-    flex: none; background: none; border: 1.5px solid var(--line); border-radius: 999px;
-    padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer;
-  }
-  .btn-sair:hover { border-color: var(--brand); color: var(--brand); }
 
   .ferramentas { display: flex; gap: 10px; margin-bottom: 20px; }
   .busca { position: relative; flex: 1; }
@@ -138,6 +141,7 @@
   .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
   .toast-erro { background: var(--erro); }
   .toast-sucesso { background: var(--sucesso); }
+  .toast-info { background: var(--ink); }
 
   /* Rodapé (igual à home) */
   footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
@@ -162,6 +166,7 @@
       padding: 8px 20px 16px;
     }
     .nav-links li a { display: block; padding: 12px 0; }
+    .nav-links button { width: 100%; padding: 12px 0; }
     .nav-links .nav-cta { text-align: center; margin-top: 8px; }
     #menu-toggle:checked ~ .nav-links { display: flex; }
     .footer-grid { grid-template-columns: 1fr; text-align: center; }
@@ -175,7 +180,6 @@
     .tutor { gap: 14px; margin-bottom: 20px; }
     .tutor-foto { width: 72px; height: 72px; font-size: 28px; border-radius: 12px; }
     .tutor-info h1 { font-size: 20px; }
-    .btn-sair { padding: 7px 12px; font-size: 13px; }
     .ordenar span { display: none; }
     .grade { grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .pet-foto { border-radius: 12px; }
@@ -191,11 +195,9 @@
     <input type="checkbox" id="menu-toggle"/>
     <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
     <ul class="nav-links">
-      <li><a href="/#recursos">Recursos</a></li>
-      <li><a href="/privacidade/">Privacidade e Termos</a></li>
-      <li><a href="/seguranca-infantil/">Segurança Infantil</a></li>
-      <li><a href="/perfil/" aria-current="page">Meus pets</a></li>
-      <li><a class="nav-cta" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Baixar app</a></li>
+      <li><button type="button" id="menu-novo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</button></li>
+      <li><button type="button" id="menu-config"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12,8a4,4 0,1 0,4 4A4,4 0,0 0,12 8ZM12,14a2,2 0,1 1,2 -2A2,2 0,0 1,12 14Z"/><path d="M21.294,13.9l-0.444,-0.256a9.1,9.1 0,0 0,0 -3.29l0.444,-0.256a3,3 0,1 0,-3 -5.2l-0.445,0.257A8.977,8.977 0,0 0,15 3.513L15,3A3,3 0,0 0,9 3v0.513A8.977,8.977 0,0 0,6.152 5.159L5.705,4.9a3,3 0,0 0,-3 5.2l0.444,0.256a9.1,9.1 0,0 0,0 3.29l-0.444,0.256a3,3 0,1 0,3 5.2l0.445,-0.257A8.977,8.977 0,0 0,9 20.487L9,21a3,3 0,0 0,6 0v-0.513a8.977,8.977 0,0 0,2.848 -1.646l0.447,0.258a3,3 0,0 0,3 -5.2ZM18.746,10.124a7.048,7.048 0,0 1,0 3.75,1 1,0 0,0 0.464,1.133l1.084,0.626a1,1 0,0 1,-1 1.733l-1.086,-0.628a1,1 0,0 0,-1.215 0.165,6.984 6.984,0 0,1 -3.243,1.875 1,1 0,0 0,-0.751 0.969L12.999,21a1,1 0,0 1,-2 0L10.999,19.748a1,1 0,0 0,-0.751 -0.969A6.984,6.984 0,0 1,7.006 16.9a1,1 0,0 0,-1.215 -0.165l-1.084,0.627a1,1 0,1 1,-1 -1.732l1.084,-0.626a1,1 0,0 0,0.464 -1.133,7.048 7.048,0 0,1 0,-3.75A1,1 0,0 0,4.79 8.992L3.706,8.366a1,1 0,0 1,1 -1.733l1.086,0.628A1,1 0,0 0,7.006 7.1a6.984,6.984 0,0 1,3.243 -1.875A1,1 0,0 0,11 4.252L11,3a1,1 0,0 1,2 0L13,4.252a1,1 0,0 0,0.751 0.969A6.984,6.984 0,0 1,16.994 7.1a1,1 0,0 0,1.215 0.165l1.084,-0.627a1,1 0,1 1,1 1.732l-1.084,0.626A1,1 0,0 0,18.746 10.125Z"/></svg>Configurações</button></li>
+      <li><button type="button" id="btn-sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h4M16 17l5-5-5-5M21 12H9"/></svg>Sair</button></li>
     </ul>
   </nav>
 </header>
@@ -207,7 +209,6 @@
       <h1 id="tutor-nome">&nbsp;</h1>
       <p id="quantidade">&nbsp;</p>
     </div>
-    <button type="button" class="btn-sair" id="btn-sair">Sair</button>
   </section>
 
   <div class="ferramentas" id="ferramentas" hidden>
@@ -407,6 +408,16 @@
     }, erro));
   });
 
+  /** Opções do menu que ainda serão feitas no site. */
+  function emBreve(nome) {
+    toast(`“${nome}” ainda não está disponível no site. Por enquanto, use o app Tinpety.`, 'info');
+  }
+  // No celular, escolher uma opção fecha o menu
+  document.querySelector('.nav-links').addEventListener('click', (e) => {
+    if (e.target.closest('button')) document.getElementById('menu-toggle').checked = false;
+  });
+  document.getElementById('menu-novo').addEventListener('click', () => emBreve('Novo Animal'));
+  document.getElementById('menu-config').addEventListener('click', () => emBreve('Configurações'));
   document.getElementById('btn-sair').addEventListener('click', async () => {
     paraEncerrar.splice(0).forEach((f) => f());
     await sair();

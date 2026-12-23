@@ -43,7 +43,7 @@
   .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
   .nav-links .nav-cta {
     background: var(--brand); color: #fff;
-    padding: 9px 18px; border-radius: 999px;
+    padding: 9px 18px; border-radius: 10px;
   }
   .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
   /* Menu do usuário conectado, com as opções e os ícones do app */
@@ -79,7 +79,7 @@
   .cabecalho-info .arroba { font-size: 15px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
   .btn-compartilhar {
     flex: none; display: flex; align-items: center; gap: 8px;
-    background: none; border: 1.5px solid var(--line); border-radius: 999px;
+    background: none; border: 1.5px solid var(--line); border-radius: 10px;
     padding: 9px 16px; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer;
   }
   .btn-compartilhar:hover { border-color: var(--brand); color: var(--brand); }
@@ -92,7 +92,7 @@
   .tarja-perdido strong { display: block; font-size: 15px; }
   .tarja-perdido a {
     background: #1faa59; color: #fff; text-decoration: none; font-weight: 600;
-    padding: 9px 16px; border-radius: 999px; font-size: 14px; white-space: nowrap;
+    padding: 9px 16px; border-radius: 10px; font-size: 14px; white-space: nowrap;
   }
   .tarja-perdido a:hover { background: #178a47; }
 
@@ -171,7 +171,7 @@
   .excluir .erro-excluir { background: #fdecea; color: #b71c1c; border-radius: 10px; padding: 10px 14px; margin-top: 14px; font-size: 14px; }
   .excluir-botoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
   .excluir-botoes button {
-    height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; background: none; color: var(--brand);
+    height: 44px; padding: 0 18px; border: 0; border-radius: 10px; cursor: pointer; background: none; color: var(--brand);
     font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;
   }
   .excluir-botoes button:hover { background: var(--brand-light); }
@@ -201,7 +201,7 @@
   .campo-erro:empty { display: none; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-    height: 48px; padding: 0 20px; border-radius: 999px; border: 0;
+    height: 48px; padding: 0 20px; border-radius: 12px; border: 0;
     font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
     transition: background .15s, border-color .15s;
   }
@@ -432,7 +432,7 @@
     buscarFilhosDe, buscarIrmaos, aplicarRecorte, publicarFoto, excluirPet, toast, MSG,
     dialogo, erroCampo, limparErroAoDigitar, emailValido, temTransferenciaPendente, buscarUsuarioPorEmail, pedirTransferencia,
   } from '/conta/conta.js?v=15';
-  import { criarEnquadrador } from '/conta/componentes.js?v=1';
+  import { criarEnquadrador } from '/conta/componentes.js?v=2';
 
   const petId = new URLSearchParams(location.search).get('id') || '';
   const $ = (id) => document.getElementById(id);

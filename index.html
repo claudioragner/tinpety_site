@@ -176,23 +176,30 @@
       <li><a href="#recursos">Recursos</a></li>
       <li><a href="/privacidade/">Privacidade e Termos</a></li>
       <li><a href="/seguranca-infantil/">Segurança Infantil</a></li>
-      <li><a href="/entrar/">Entrar</a></li>
+      <li><a id="nav-conta" href="/entrar/">Entrar</a></li>
       <li><a class="nav-cta" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Baixar app</a></li>
     </ul>
   </nav>
 </header>
 <script>
-  // Quem está conectado vai para o próprio perfil ao clicar no logotipo
-  // (anotação feita por conta/conta.js; o perfil confere a sessão de verdade)
+  // Quem está conectado vê "Meus pets" no lugar de "Entrar", e o logotipo leva
+  // ao perfil (anotação feita por conta/conta.js; o perfil confere a sessão)
   (function () {
-    function ajustarLogo() {
+    var logo = document.querySelector('.nav-logo'), conta = document.getElementById('nav-conta');
+    var atual = conta.getAttribute('aria-current');
+    function ajustarMenu() {
       var conectado = false;
       try { conectado = localStorage.getItem('tinpety_conectado') === '1'; } catch (e) { /* bloqueado */ }
-      document.querySelector('.nav-logo').setAttribute('href', conectado ? '/perfil/' : '/');
+      logo.setAttribute('href', conectado ? '/perfil/' : '/');
+      conta.setAttribute('href', conectado ? '/perfil/' : '/entrar/');
+      conta.textContent = conectado ? 'Meus pets' : 'Entrar';
+      if (atual && !conectado) conta.setAttribute('aria-current', atual);
+      else conta.removeAttribute('aria-current');
     }
-    ajustarLogo();
-    window.addEventListener('pageshow', ajustarLogo);
-    window.addEventListener('storage', ajustarLogo);
+    ajustarMenu();
+    window.addEventListener('pageshow', ajustarMenu);
+    window.addEventListener('storage', ajustarMenu);
+    window.addEventListener('tinpety-sessao', ajustarMenu);
   })();
 </script>
 

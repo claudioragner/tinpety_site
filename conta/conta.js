@@ -322,8 +322,8 @@ const credencialInvalida = (e) => ['auth/invalid-credential', 'auth/invalid-logi
 let fluxoEmAndamento = false;
 
 /**
- * Anota no navegador se há alguém conectado, para o logotipo levar ao perfil
- * também nas páginas que não carregam o Firebase. É só uma dica de navegação:
+ * Anota no navegador se há alguém conectado, para o menu mostrar "Meus pets"
+ * e o logotipo levar ao perfil também nas páginas que não carregam o Firebase. É só uma dica de navegação:
  * quem confere a sessão de verdade é a página do perfil.
  */
 function marcarConectado(sim) {
@@ -331,7 +331,7 @@ function marcarConectado(sim) {
     if (sim) localStorage.setItem('tinpety_conectado', '1');
     else localStorage.removeItem('tinpety_conectado');
   } catch { /* armazenamento bloqueado */ }
-  document.querySelector('.nav-logo')?.setAttribute('href', sim ? '/perfil/' : '/');
+  window.dispatchEvent(new Event('tinpety-sessao'));   // o menu da página se ajusta
 }
 
 /**

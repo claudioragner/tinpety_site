@@ -238,7 +238,7 @@
     function ajustarMenu() {
       var conectado = false;
       try { conectado = localStorage.getItem('tinpety_conectado') === '1'; } catch (e) { /* bloqueado */ }
-      logo.setAttribute('href', conectado ? '/perfil/' : '/');
+      logo.setAttribute('href', conectado ? '/tinpet/' : '/');
       conta.setAttribute('href', conectado ? '/perfil/' : '/entrar/');
       conta.textContent = conectado ? 'Meus pets' : 'Entrar';
       if (atual && !conectado) conta.setAttribute('aria-current', atual);

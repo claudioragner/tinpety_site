@@ -238,7 +238,7 @@
     function ajustarMenu() {
       var conectado = false;
       try { conectado = localStorage.getItem('tinpety_conectado') === '1'; } catch (e) { /* bloqueado */ }
-      logo.setAttribute('href', conectado ? '/perfil/' : '/');
+      logo.setAttribute('href', conectado ? '/tinpet/' : '/');
       conta.setAttribute('href', conectado ? '/perfil/' : '/entrar/');
       conta.textContent = conectado ? 'Meus pets' : 'Entrar';
       if (atual && !conectado) conta.setAttribute('aria-current', atual);
@@ -371,7 +371,7 @@
   // Para onde ir depois do login: o endereço pedido em ?voltar= (só páginas
   // deste site) ou, por padrão, a página Meus pets.
   const voltar = new URLSearchParams(location.search).get('voltar');
-  const destino = voltar && /^\/(?![\/\\])/.test(voltar) ? voltar : '/perfil/';
+  const destino = voltar && /^\/(?![\/\\])/.test(voltar) ? voltar : '/tinpet/';
 
   observarSessao((perfil) => {
     if (perfil && voltar) { location.replace(destino); return; }

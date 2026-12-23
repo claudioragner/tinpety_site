@@ -38,35 +38,6 @@
     height: 68px;
   }
   .nav-logo img { height: 34px; width: auto; display: block; }
-  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
-  .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
-  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
-  .nav-links .nav-cta {
-    background: var(--brand); color: #fff;
-    padding: 9px 18px; border-radius: 10px;
-  }
-  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
-  /* Menu do usuário conectado, com as opções e os ícones do app */
-  .nav-links button {
-    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
-    background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink);
-  }
-  .nav-links button:hover { color: var(--brand); }
-  .nav-links button svg { width: 17px; height: 17px; flex: none; }
-  .nav-links .com-icone {
-    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
-    background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink);
-  }
-  .nav-links .com-icone:hover, .nav-links .com-icone[aria-current="page"] { color: var(--brand); }
-  .nav-links .com-icone svg { width: 17px; height: 17px; flex: none; }
-  .nav-links li[hidden] { display: none; }
-  .nav-links { gap: 20px; }
-  #menu-toggle { display: none; }
-  .menu-btn { display: none; cursor: pointer; padding: 8px; }
-  .menu-btn span {
-    display: block; width: 22px; height: 2px; margin: 5px 0;
-    background: var(--ink); border-radius: 2px;
-  }
 
   /* Cadastro de pet (espelha o AddPetFragment do app) */
   main.editar { max-width: 720px; margin: 0 auto; padding: 28px 20px 56px; min-height: calc(100vh - 69px); }
@@ -160,23 +131,6 @@
   .toast-sucesso { background: var(--sucesso); }
   .toast-info { background: var(--ink); }
 
-  /* Celular */
-  @media (max-width: 860px) {
-    .menu-btn { display: block; }
-    .nav-links {
-      display: none; position: absolute; top: 68px; left: 0; right: 0;
-      flex-direction: column; align-items: stretch; gap: 0;
-      background: #ffffff; border-bottom: 1px solid var(--line);
-      padding: 8px 20px 16px;
-    }
-    .nav-links li a { display: block; padding: 12px 0; }
-    .nav-links li .com-icone { display: flex; }
-    .nav-links button { width: 100%; padding: 12px 0; }
-    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
-    #menu-toggle:checked ~ .nav-links { display: flex; }
-  }
-  @media (max-width: 860px) {
-  }
   @media (max-width: 520px) {
     main.editar { padding: 18px 12px 40px; }
     .secao { padding: 16px 14px 4px; }
@@ -190,11 +144,6 @@
 <header>
   <nav class="container nav">
     <a class="nav-logo" href="/tinpet/"><img src="/logotipo.svg" alt="Tinpety"/></a>
-    <input type="checkbox" id="menu-toggle"/>
-    <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
-    <ul class="nav-links">
-      <li><a class="com-icone" href="/perfil/novo/" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</a></li>
-    </ul>
   </nav>
 </header>
 

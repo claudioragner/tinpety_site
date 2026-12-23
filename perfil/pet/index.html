@@ -64,8 +64,6 @@
 
   /* Página do pet (espelha a PerfilPetActivity do app) */
   main.pet-pagina { max-width: 1080px; margin: 0 auto; padding: 24px 20px 56px; min-height: calc(100vh - 69px); }
-  .voltar { display: inline-block; font-size: 14px; color: var(--brand); text-decoration: none; margin-bottom: 18px; }
-  .voltar:hover { text-decoration: underline; }
   .cabecalho { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
   .foto-quadrada {
     position: relative; overflow: hidden; flex: none;
@@ -254,8 +252,6 @@
 </header>
 
 <main class="pet-pagina">
-  <a class="voltar" href="/perfil/" id="voltar">&larr; Meus pets</a>
-
   <div id="carregando" class="carregando-aba"></div>
   <p id="nao-encontrado" class="aviso-pagina" hidden>Não encontramos este pet. Ele pode ter sido removido. <a href="/perfil/">Voltar para Meus pets</a></p>
 
@@ -365,15 +361,6 @@
   let sessao = null;
   let pet = null;
   const carregado = {};   // abas já montadas para o pet atual
-
-  // Voltar: se veio de outra página do site, volta para ela
-  try {
-    const ref = document.referrer ? new URL(document.referrer) : null;
-    if (ref && ref.origin === location.origin && !/^\/(entrar|cadastro)\//.test(ref.pathname)) {
-      $('voltar').addEventListener('click', (e) => { e.preventDefault(); history.back(); });
-      if (!ref.pathname.startsWith('/perfil/')) $('voltar').innerHTML = '&larr; Voltar';
-    }
-  } catch { /* referrer inválido */ }
 
   // ── Utilidades (PetUtils / InfoPetFragment) ──────────────────────────
   function lerData(t) {

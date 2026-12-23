@@ -87,7 +87,7 @@
   /* Botão Google Play */
   .play-btn {
     display: inline-flex; align-items: center; gap: 12px;
-    background: #000000; color: #ffffff;
+    background: #000000; color: #ffffff; text-align: left;
     padding: 10px 22px 10px 16px; border-radius: 12px;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
@@ -95,6 +95,28 @@
   .play-btn svg { width: 30px; height: 30px; flex-shrink: 0; }
   .play-btn small { display: block; font-size: 11px; letter-spacing: 0.5px; line-height: 1.2; }
   .play-btn strong { display: block; font-size: 20px; font-weight: 500; line-height: 1.2; }
+
+  .lojas { display: flex; flex-wrap: wrap; gap: 14px; }
+  .cta-box .lojas { justify-content: center; }
+  /* iPhone: a versão ainda não existe, então o botão só avisa */
+  .ios-btn { border: 0; background: #3a3a4a; font: inherit; line-height: 1.6; cursor: pointer; }
+  .play-btn:focus-visible { outline: 3px solid #b9a3ff; outline-offset: 2px; }
+  .aviso-ios {
+    margin: auto; border: 0; border-radius: 20px; padding: 28px 24px 24px; text-align: center;
+    width: min(400px, calc(100vw - 32px)); color: var(--text);
+    box-shadow: 0 20px 60px rgba(26, 26, 46, 0.25);
+  }
+  .aviso-ios::backdrop { background: rgba(26, 26, 46, 0.45); }
+  .aviso-ios h2 { font-size: 20px; color: var(--ink); margin-bottom: 10px; }
+  .aviso-ios p { font-size: 15px; margin-bottom: 22px; }
+  .aviso-ios form { display: flex; flex-wrap: wrap; gap: 8px; }
+  .aviso-ios form > * {
+    flex: 1; white-space: nowrap; border: 0; border-radius: 999px; padding: 11px 18px; cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; background: none; color: var(--brand);
+  }
+  .aviso-ios button:hover { background: var(--brand-soft); }
+  .aviso-ios form a { background: var(--brand); color: #fff; }
+  .aviso-ios form a:hover { background: var(--brand-dark); }
 
   /* Recursos */
   section.features { padding: 80px 0; }
@@ -154,12 +176,14 @@
     .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 40px; }
     .hero h1 { font-size: 34px; }
     .hero p.lead { margin-left: auto; margin-right: auto; }
+    .lojas { justify-content: center; }
     .app-icon { width: 200px; height: 200px; }
     .cards { grid-template-columns: 1fr 1fr; }
     .footer-grid { grid-template-columns: 1fr; text-align: center; }
   }
   @media (max-width: 520px) {
     .cards { grid-template-columns: 1fr; }
+    .lojas .play-btn { width: 222px; }
     .section-title h2, .cta-box h2 { font-size: 26px; }
     .cta-box { padding: 40px 20px; }
   }
@@ -183,7 +207,7 @@
 </header>
 <script>
   // Quem está conectado vê "Meus pets" no lugar de "Entrar", e o logotipo leva
-  // ao perfil (anotação feita por conta/conta.js; o perfil confere a sessão)
+  // ao Tinpet (anotação feita por conta/conta.js; as páginas conferem a sessão)
   (function () {
     var logo = document.querySelector('.nav-logo'), conta = document.getElementById('nav-conta');
     var atual = conta.getAttribute('aria-current');
@@ -210,15 +234,21 @@
         <span class="eyebrow">Disponível para Android</span>
         <h1>A rede social do <span>seu pet</span></h1>
         <p class="lead">Cadastre seus animais, encontre pets compatíveis, apoie a adoção responsável e conecte-se com outros donos e tutores.</p>
-        <a class="play-btn" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#00d7fe" d="M3.6 1.8c-.3.3-.4.8-.4 1.4v17.6c0 .6.1 1.1.4 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z"/>
-            <path fill="#ffce00" d="M16.9 15.7l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1z"/>
-            <path fill="#ff3a44" d="M17 15.6L13.6 12.3 3.6 22.2c.4.4 1 .4 1.7.1L17 15.6"/>
-            <path fill="#00f076" d="M17 9L5.3 2.3c-.7-.4-1.3-.3-1.7.1l10 9.9L17 9z"/>
-          </svg>
-          <span><small>DISPONÍVEL NO</small><strong>Google Play</strong></span>
-        </a>
+        <div class="lojas">
+          <a class="play-btn" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#00d7fe" d="M3.6 1.8c-.3.3-.4.8-.4 1.4v17.6c0 .6.1 1.1.4 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z"/>
+              <path fill="#ffce00" d="M16.9 15.7l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1z"/>
+              <path fill="#ff3a44" d="M17 15.6L13.6 12.3 3.6 22.2c.4.4 1 .4 1.7.1L17 15.6"/>
+              <path fill="#00f076" d="M17 9L5.3 2.3c-.7-.4-1.3-.3-1.7.1l10 9.9L17 9z"/>
+            </svg>
+            <span><small>DISPONÍVEL NO</small><strong>Google Play</strong></span>
+          </a>
+          <button type="button" class="play-btn ios-btn">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+            <span><small>EM DESENVOLVIMENTO</small><strong>App Store</strong></span>
+          </button>
+        </div>
       </div>
       <div class="hero-visual">
         <img class="app-icon" src="/app-icon.png" alt="Ícone do app Tinpety"/>
@@ -270,15 +300,21 @@
       <div class="cta-box">
         <h2>Baixe o Tinpety agora</h2>
         <p>Disponível na Google Play. Crie o perfil do seu pet em poucos minutos.</p>
-        <a class="play-btn" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#00d7fe" d="M3.6 1.8c-.3.3-.4.8-.4 1.4v17.6c0 .6.1 1.1.4 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z"/>
-            <path fill="#ffce00" d="M16.9 15.7l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1z"/>
-            <path fill="#ff3a44" d="M17 15.6L13.6 12.3 3.6 22.2c.4.4 1 .4 1.7.1L17 15.6"/>
-            <path fill="#00f076" d="M17 9L5.3 2.3c-.7-.4-1.3-.3-1.7.1l10 9.9L17 9z"/>
-          </svg>
-          <span><small>DISPONÍVEL NO</small><strong>Google Play</strong></span>
-        </a>
+        <div class="lojas">
+          <a class="play-btn" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#00d7fe" d="M3.6 1.8c-.3.3-.4.8-.4 1.4v17.6c0 .6.1 1.1.4 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z"/>
+              <path fill="#ffce00" d="M16.9 15.7l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1z"/>
+              <path fill="#ff3a44" d="M17 15.6L13.6 12.3 3.6 22.2c.4.4 1 .4 1.7.1L17 15.6"/>
+              <path fill="#00f076" d="M17 9L5.3 2.3c-.7-.4-1.3-.3-1.7.1l10 9.9L17 9z"/>
+            </svg>
+            <span><small>DISPONÍVEL NO</small><strong>Google Play</strong></span>
+          </a>
+          <button type="button" class="play-btn ios-btn">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+            <span><small>EM DESENVOLVIMENTO</small><strong>App Store</strong></span>
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -308,6 +344,21 @@
     <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
   </div>
 </footer>
+
+<dialog class="aviso-ios" id="aviso-ios" aria-labelledby="aviso-ios-titulo">
+  <h2 id="aviso-ios-titulo">Em desenvolvimento</h2>
+  <p>O app do Tinpety para iPhone ainda está sendo feito. Enquanto isso, você pode usar o Tinpety pelo navegador.</p>
+  <form method="dialog">
+    <button>Fechar</button>
+    <a href="/tinpet/">Usar no navegador</a>
+  </form>
+</dialog>
+<script>
+  // Quando a versão para iPhone existir, troque os botões .ios-btn por links da App Store
+  document.querySelectorAll('.ios-btn').forEach(function (b) {
+    b.addEventListener('click', function () { document.getElementById('aviso-ios').showModal(); });
+  });
+</script>
 
 </body>
 </html>

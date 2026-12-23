@@ -15,7 +15,7 @@ const CSS = `
 .corte-quadro { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 4000px rgba(10, 10, 20, .55); cursor: move; }
 .corte-quadro:focus-visible { outline: 3px solid var(--brand); }
 .corte-quadro i { position: absolute; width: 36px; height: 36px; }
-.corte-quadro i::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--brand); border: 2px solid #fff; inset: 9px; }
+.corte-quadro i::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 4px; background: var(--brand); border: 2px solid #fff; inset: 9px; }
 .corte-quadro [data-canto="no"] { left: -18px; top: -18px; cursor: nwse-resize; }
 .corte-quadro [data-canto="ne"] { right: -18px; top: -18px; cursor: nesw-resize; }
 .corte-quadro [data-canto="so"] { left: -18px; bottom: -18px; cursor: nesw-resize; }

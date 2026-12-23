@@ -38,6 +38,16 @@
     height: 68px;
   }
   .nav-logo img { height: 34px; width: auto; display: block; }
+  /* "Novo Animal", como no menu de Meus pets; sempre à vista, inclusive no celular */
+  .nav-novo {
+    display: flex; align-items: center; gap: 7px; height: 44px; margin-left: auto; white-space: nowrap;
+    font-size: 14px; font-weight: 500;
+  }
+  header .nav-novo { color: var(--ink); }
+  header .nav-novo:hover { color: var(--brand); }
+  .nav-novo svg { width: 17px; height: 17px; flex: none; }
+  .nav-novo:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 10px; }
+  .nav-novo + .btn-filtro { margin-left: 8px; }
   /* Filtro no topo, como na barra do app: preenchido quando a busca está restrita */
   .btn-filtro {
     display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; margin-right: -12px;
@@ -200,6 +210,7 @@
 <header>
   <div class="container nav">
     <a class="nav-logo" href="/tinpet/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <a class="nav-novo" href="/perfil/novo/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</a>
     <button type="button" class="btn-filtro" id="btn-filtro" aria-label="Filtro" hidden><svg class="vazado" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1zM11,19.5 L13,21v-7a1,1 0,0 1,0.253 -0.664l7.268,-8.177a1.9,1.9 0,0 0,-1.421 -3.159h-14.2a1.9,1.9 0,0 0,-1.421 3.158l7.269,8.178a1,1 0,0 1,0.252 0.664z"/></svg><svg class="cheio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1z"/></svg><span>Filtro</span></button>
   </div>
 </header>

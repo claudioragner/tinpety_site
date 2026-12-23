@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Novo Animal — Tinpety</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/png" href="/favicon.png?v=2"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #5c26ff;
+    --brand-dark: #4316d6;
+    --brand-light: #f1ecff;
+    --ink: #1a1a2e;
+    --text: #424254;
+    --muted: #8a8a9a;
+    --line: #ececf2;
+    --erro: #d32f2f;
+    --sucesso: #2e7d32;
+  }
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    color: #212121;
+    background: #ffffff;
+  }
+  header a, footer a { color: inherit; text-decoration: none; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cabeçalho e menu (igual à home) */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+  }
+  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+  .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
+  .nav-links .nav-cta {
+    background: var(--brand); color: #fff;
+    padding: 9px 18px; border-radius: 999px;
+  }
+  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
+  /* Menu do usuário conectado, com as opções e os ícones do app */
+  .nav-links button {
+    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
+    background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink);
+  }
+  .nav-links button:hover { color: var(--brand); }
+  .nav-links button svg { width: 17px; height: 17px; flex: none; }
+  .nav-links li[hidden] { display: none; }
+  .nav-links { gap: 20px; }
+  #menu-toggle { display: none; }
+  .menu-btn { display: none; cursor: pointer; padding: 8px; }
+  .menu-btn span {
+    display: block; width: 22px; height: 2px; margin: 5px 0;
+    background: var(--ink); border-radius: 2px;
+  }
+
+  /* Cadastro de pet (espelha o AddPetFragment do app) */
+  main.editar { max-width: 720px; margin: 0 auto; padding: 28px 20px 56px; min-height: calc(100vh - 69px); }
+  [hidden] { display: none !important; }
+  h1 { font-size: 24px; color: var(--ink); }
+  .subtitulo { font-size: 14px; color: #6b6b7b; margin: 4px 0 20px; }
+  .foto-quadrada {
+    position: relative; overflow: hidden; flex: none;
+    border-radius: 16px; background: var(--brand-light); color: var(--brand);
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+  }
+  .foto-quadrada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .foto-quadrada img.recortada { inset: auto; max-width: none; object-fit: fill; }
+  #tudo { border: 0; min-width: 0; }
+  .secao { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 6px; margin-bottom: 14px; scroll-margin-top: 84px; }
+  .secao h2 { font-size: 17px; color: var(--ink); margin-bottom: 14px; }
+  .campo { margin-bottom: 14px; min-width: 0; }
+  .campo label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
+  .campo-input { position: relative; }
+  .campo input, .campo select {
+    width: 100%; height: 48px; padding: 0 14px;
+    border: 1.5px solid #d6d6e0; border-radius: 12px;
+    font: inherit; font-size: 16px; color: var(--ink); background: #fff;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .campo input[type="date"] { -webkit-appearance: none; appearance: none; }
+  .campo input:focus, .campo select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(92, 38, 255, 0.15); }
+  .campo input:disabled { background: #f7f7fa; color: var(--text); }
+  .campo.com-erro input { border-color: var(--erro); }
+  .campo-ajuda { font-size: 12px; line-height: 1.5; color: #6b6b7b; margin-top: 5px; }
+  .campo-erro { font-size: 12px; line-height: 1.5; color: var(--erro); margin-top: 5px; }
+  .campo-erro:empty { display: none; }
+  .campo-input:has(.sufixo) input { padding-right: 46px; }
+  .sufixo { position: absolute; right: 14px; top: 15px; font-size: 14px; color: #6b6b7b; pointer-events: none; }
+  .escolher-foto { display: flex; flex-direction: column; align-items: center; margin-bottom: 14px; }
+  #btn-foto { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; border-radius: 20px; }
+  #btn-foto:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+  #btn-foto .foto-quadrada { width: 160px; height: 160px; border-radius: 20px; }
+  #btn-foto .foto-quadrada:not(.com-foto) { border: 2px dashed #b9a6ff; }
+  #btn-foto .foto-quadrada svg { width: 44px; height: 44px; }
+  #btn-foto > span { display: block; font-size: 14px; font-weight: 600; color: var(--brand); padding: 10px; }
+  .escolher-foto .campo-erro { text-align: center; margin: 0; }
+  .btn.btn-local { height: 44px; padding: 0 18px; border: 1.5px solid var(--brand); background: #fff; color: var(--brand); font-size: 14px; margin-top: 10px; }
+  .btn.btn-local:hover { background: var(--brand-light); }
+  .btn.btn-local:disabled { opacity: .6; cursor: default; }
+  .escolha { border: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 14px; font-size: 15px; color: var(--ink); }
+  .escolha legend { float: left; margin-right: 4px; }
+  .escolha label { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; }
+  .campo .escolha { margin-bottom: 0; }
+  .campo .escolha label { font-size: 15px; font-weight: 400; margin-bottom: 0; }
+  .escolha input { width: 20px; height: 20px; accent-color: var(--brand); }
+  .sugestoes {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5;
+    list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(26, 26, 46, .16); max-height: 280px; overflow-y: auto; padding: 6px;
+  }
+  .sugestoes li { padding: 10px 12px; border-radius: 8px; font-size: 15px; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+  .sugestoes li small { display: block; font-size: 13px; color: #6b6b7b; margin-top: 2px; }
+  .sugestoes li[aria-selected="true"], .sugestoes li[role="option"]:hover { background: var(--brand-light); }
+  .sugestoes li.nada { cursor: default; color: #6b6b7b; font-size: 14px; }
+  .acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px;
+    border: 0; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .btn-primario { background: var(--brand); color: #fff; }
+  .btn-primario:hover { background: var(--brand-dark); }
+  .btn-texto { background: none; color: var(--brand); }
+  .btn-texto:hover { background: var(--brand-light); }
+  form.salvando .btn { opacity: .6; pointer-events: none; }
+  .carregando-aba { text-align: center; padding: 60px 0; }
+  .carregando-aba::after {
+    content: ""; display: inline-block; width: 28px; height: 28px;
+    border: 3px solid var(--brand-light); border-top-color: var(--brand); border-radius: 50%;
+    animation: girar .8s linear infinite;
+  }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .aviso-pagina { text-align: center; padding: 64px 16px; color: var(--text); font-size: 15px; }
+  .aviso-pagina a { color: var(--brand); font-weight: 500; }
+
+  /* Aviso rápido (equivalente ao toast do app) */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 100;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
+    color: #fff; font-size: 14px; line-height: 1.4; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity .2s, transform .2s;
+  }
+  .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+  .toast-erro { background: var(--erro); }
+  .toast-sucesso { background: var(--sucesso); }
+  .toast-info { background: var(--ink); }
+
+  /* Rodapé (igual à home) */
+  footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
+  .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+  .footer-grid ul { list-style: none; }
+  .footer-grid li { margin-bottom: 8px; }
+  .footer-grid a:hover { color: var(--brand); }
+  .copyright {
+    border-top: 1px solid var(--line); padding-top: 20px;
+    font-size: 12px; color: var(--muted); text-align: center;
+  }
+
+  /* Celular */
+  @media (max-width: 860px) {
+    .menu-btn { display: block; }
+    .nav-links {
+      display: none; position: absolute; top: 68px; left: 0; right: 0;
+      flex-direction: column; align-items: stretch; gap: 0;
+      background: #ffffff; border-bottom: 1px solid var(--line);
+      padding: 8px 20px 16px;
+    }
+    .nav-links li a { display: block; padding: 12px 0; }
+    .nav-links button { width: 100%; padding: 12px 0; }
+    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
+    #menu-toggle:checked ~ .nav-links { display: flex; }
+  }
+  @media (max-width: 860px) {
+    .footer-grid { grid-template-columns: 1fr; text-align: center; }
+  }
+  @media (max-width: 520px) {
+    main.editar { padding: 18px 12px 40px; }
+    .secao { padding: 16px 14px 4px; }
+    .acoes { flex-direction: column-reverse; }
+    .acoes .btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="container nav">
+    <a class="nav-logo" href="/perfil/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <input type="checkbox" id="menu-toggle"/>
+    <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+    <ul class="nav-links">
+      <li><a href="/perfil/">Meus pets</a></li>
+      <li><a href="/perfil/novo/" aria-current="page">Novo Animal</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="editar">
+  <div id="carregando" class="carregando-aba" role="status" aria-label="Carregando"></div>
+  <p id="aviso" class="aviso-pagina" hidden>Não foi possível carregar a lista de espécies. Verifique sua conexão e recarregue a página. <a href="/perfil/">Voltar para Meus pets</a></p>
+
+  <form id="formulario" novalidate hidden>
+    <h1>Novo Animal</h1>
+    <p class="subtitulo">Preencha os dados do pet. O restante você completa depois, em Editar Informações.</p>
+    <fieldset id="tudo">
+      <div class="escolher-foto campo">
+        <button type="button" id="btn-foto" aria-describedby="btn-foto-erro">
+          <div class="foto-quadrada" id="previa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg></div>
+          <span id="texto-foto">Escolher foto</span>
+        </button>
+        <p class="campo-erro" id="btn-foto-erro" role="alert"></p>
+      </div>
+      <section class="secao">
+        <h2>Sobre o pet</h2>
+        <div class="campo">
+          <label for="nome">Nome do Animal</label>
+          <div class="campo-input"><input id="nome" aria-describedby="nome-erro" type="text" maxlength="60" autocomplete="off"/></div>
+          <p class="campo-erro" id="nome-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="especie">Espécie ou Raça</label>
+          <div class="campo-input"><input id="especie" aria-describedby="especie-ajuda especie-erro" type="text" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="especie-lista"/></div>
+          <p class="campo-ajuda" id="especie-ajuda">Digite e escolha na lista. Não dá para mudar depois.</p>
+          <p class="campo-erro" id="especie-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <fieldset class="escolha" id="sexo" aria-describedby="sexo-erro" tabindex="-1">
+            <legend>Sexo:</legend>
+            <label><input type="radio" name="sexo" value="Macho"/> Macho</label>
+            <label><input type="radio" name="sexo" value="Femea"/> Fêmea</label>
+          </fieldset>
+          <p class="campo-erro" id="sexo-erro" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <fieldset class="escolha" id="adocao" aria-describedby="adocao-erro" tabindex="-1">
+            <legend>Disponível para adoção?</legend>
+            <label><input type="radio" name="adocao" value="sim"/> Sim</label>
+            <label><input type="radio" name="adocao" value="nao"/> Não</label>
+          </fieldset>
+          <p class="campo-erro" id="adocao-erro" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="secao">
+        <h2>Localização</h2>
+        <div class="campo">
+          <label for="cidade">Cidade onde o pet mora</label>
+          <div class="campo-input"><input id="cidade" aria-describedby="cidade-ajuda cidade-erro" type="text" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cidade-lista"/></div>
+          <p class="campo-ajuda" id="cidade-ajuda">Usada para mostrar seu pet a pessoas próximas. Escolha a cidade na lista ou use a localização do aparelho.</p>
+          <p class="campo-erro" id="cidade-erro" aria-live="polite"></p>
+          <button type="button" class="btn btn-local" id="btn-local">Usar minha localização</button>
+          <p class="campo-ajuda" id="local-estado" role="status"></p>
+        </div>
+      </section>
+      <div class="acoes">
+        <a class="btn btn-texto" id="cancelar" href="/perfil/">Cancelar</a>
+        <button type="submit" class="btn btn-primario" id="salvar">Cadastrar pet</button>
+      </div>
+    </fieldset>
+  </form>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <img src="/logotipo.svg" alt="Tinpety"/>
+        <p>A rede social do seu pet.</p>
+      </div>
+      <div>
+        <h4>Documentos</h4>
+        <ul>
+          <li><a href="/privacidade/">Política de Privacidade e Termos de Uso</a></li>
+          <li><a href="/seguranca-infantil/">Padrões de Segurança Infantil</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contato</h4>
+        <ul>
+          <li><a href="mailto:suporte@tinpety.com">suporte@tinpety.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
+  </div>
+</footer>
+
+<script type="module">
+  import { observarSessao, buscarEspecies, criarPet, novoPetId, aplicarRecorte, normalizar, erroCampo, toast, NOME_MIN, MSG } from '/conta/conta.js?v=8';
+  import { criarEnquadrador, comSugestoes } from '/conta/componentes.js?v=1';
+
+  const $ = (id) => document.getElementById(id);
+  const form = $('formulario');
+  const petId = novoPetId();   // o mesmo em novas tentativas, para não duplicar o pet
+  let especies = [];
+  let foto = null;             // { jpeg, recorte, url }
+  let posicao = null;          // localização do aparelho: { latitude, longitude }
+  let salvando = false;
+  let concluido = false;
+
+  // ── Foto ──────────────────────────────────────────────────────────────
+  $('btn-foto').addEventListener('click', criarEnquadrador({
+    titulo: 'Foto do pet', textoBotao: 'Usar esta foto', textoOcupado: 'Preparando…', aoErro: toast,
+    aoConfirmar: async (jpeg, recorte) => {
+      if (foto) URL.revokeObjectURL(foto.url);
+      foto = { jpeg, recorte, url: URL.createObjectURL(jpeg) };
+      const img = document.createElement('img');
+      img.alt = 'Foto escolhida'; img.draggable = false; img.src = foto.url;
+      aplicarRecorte(img, recorte);
+      $('previa').replaceChildren(img);
+      $('previa').classList.add('com-foto');
+      $('texto-foto').textContent = 'Trocar foto';
+      erroCampo($('btn-foto'), null);
+    },
+  }));
+
+  // ── Espécie ───────────────────────────────────────────────────────────
+  const especieDe = (t) => { const k = normalizar(t); return especies.find((e) => e.nome === t.trim()) || especies.find((e) => e.chave === k); };
+  /** Primeiro as iguais, depois as que começam com o texto, depois as que o contêm. */
+  function filtrar(lista, nome) {
+    const ordem = (c) => (c.chave === nome ? 0 : c.chave.startsWith(nome) ? 1 : 2);
+    return lista.filter((c) => c.chave.includes(nome)).sort((a, b) => ordem(a) - ordem(b) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
+  comSugestoes($('especie'), {
+    minimo: 1, espera: 80, semResultado: 'Nenhuma espécie ou raça com esse nome.',
+    buscar: async (t) => filtrar(especies, normalizar(t)).slice(0, 30).map((e) => ({ rotulo: e.nome, detalhe: e.nomeCientifico })),
+    escolher: (it) => { $('especie').value = it.rotulo; erroCampo($('especie'), null); },
+  });
+
+  // ── Localização ───────────────────────────────────────────────────────
+  let cidades = null;
+  async function carregarCidades() {
+    if (cidades) return cidades;
+    const r = await fetch('/conta/municipios.json');
+    if (!r.ok) throw new Error(`municipios: HTTP ${r.status}`);
+    cidades = Object.entries(await r.json()).flatMap(([uf, { estado, cidades: nomes }]) => Object.entries(nomes).map(([nome, [latitude, longitude]]) => (
+      { nome, uf, estado, latitude, longitude, chave: normalizar(nome), rotulo: `${nome}, ${uf}, Brasil` })));
+    return cidades;
+  }
+  /** Distância aproximada em km (basta para achar a cidade mais próxima). */
+  function distancia(a, b) {
+    const rad = Math.PI / 180;
+    const x = (b.longitude - a.longitude) * rad * Math.cos(((a.latitude + b.latitude) / 2) * rad);
+    return 6371 * Math.hypot(x, (b.latitude - a.latitude) * rad);
+  }
+  const LONGE_KM = 100;
+  const cidadeEscolhida = () => (cidades || []).find((c) => normalizar(c.rotulo) === normalizar($('cidade').value));
+  comSugestoes($('cidade'), {
+    minimo: 2, espera: 150, semResultado: 'Nenhuma cidade com esse nome.', aoFalhar: () => toast(MSG.erroRede),
+    buscar: async (t) => {
+      const [nome, uf = ''] = normalizar(t).split(',').map((x) => x.trim());
+      return filtrar(await carregarCidades(), nome).filter((c) => c.uf.toLowerCase().startsWith(uf.slice(0, 2))).slice(0, 8).map((c) => ({ rotulo: c.rotulo }));
+    },
+    escolher: (it) => { $('cidade').value = it.rotulo; erroCampo($('cidade'), null); },
+  });
+  $('btn-local').addEventListener('click', () => {
+    const estado = (t) => { $('local-estado').textContent = t; };
+    const falhou = () => { $('btn-local').disabled = false; estado('Não foi possível obter sua localização. Escolha a cidade na lista.'); };
+    if (!navigator.geolocation) { falhou(); return; }
+    $('btn-local').disabled = true;
+    estado('Buscando sua localização…');
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      $('btn-local').disabled = false;
+      posicao = { latitude: coords.latitude, longitude: coords.longitude };
+      erroCampo($('cidade'), null);
+      estado('Localização registrada.');
+      try {
+        const perto = (await carregarCidades()).map((c) => ({ c, km: distancia(posicao, c) })).reduce((a, b) => (b.km < a.km ? b : a));
+        if (perto.km > LONGE_KM) return;   // fora do Brasil
+        $('cidade').value = perto.c.rotulo;
+        estado('Localização registrada. Confira se a cidade está certa; se não, corrija acima.');
+      } catch (e) { console.warn('Sem a cidade da localização', e); }
+    }, falhou, { timeout: 15000, maximumAge: 600000 });
+  });
+
+  // ── Validação e envio ─────────────────────────────────────────────────
+  $('nome').addEventListener('input', () => erroCampo($('nome'), null));
+  $('especie').addEventListener('input', () => erroCampo($('especie'), null));
+  $('cidade').addEventListener('input', () => erroCampo($('cidade'), null));
+  for (const id of ['sexo', 'adocao']) $(id).addEventListener('change', () => erroCampo($(id), null));
+
+  /** Dados prontos para enviar, ou null depois de marcar os campos com erro. */
+  function validar() {
+    const nome = $('nome').value.trim();
+    const especie = especieDe($('especie').value);
+    const sexo = form.elements.sexo.value, adocao = form.elements.adocao.value;
+    const cidade = cidadeEscolhida();
+    const semCidade = !$('cidade').value.trim();
+    const erros = [
+      ['btn-foto', !foto && 'Selecione uma foto para o pet'],
+      ['nome', !nome ? 'Digite o nome do pet' : nome.length < NOME_MIN && 'Nome deve ter pelo menos 2 caracteres'],
+      ['especie', !$('especie').value.trim() ? 'Selecione uma espécie' : !especie && 'Espécie inválida. Selecione da lista.'],
+      ['sexo', !sexo && 'Selecione o sexo do pet'],
+      ['adocao', !adocao && 'Informe se o pet está para adoção'],
+      ['cidade', semCidade ? !posicao && 'Escolha a cidade ou use sua localização' : !cidade && 'Escolha a cidade na lista de sugestões.'],
+    ];
+    for (const [id, erro] of erros) erroCampo($(id), erro || null);
+    const primeiro = erros.find(([, erro]) => erro);
+    if (primeiro) {
+      const el = $(primeiro[0]);
+      el.focus({ preventScroll: true });
+      el.closest('.campo').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return null;
+    }
+    // A posição do aparelho vale se combinar com a cidade; senão, o centro da cidade
+    const usarPosicao = posicao && (!cidade || distancia(posicao, cidade) <= LONGE_KM);
+    const { latitude, longitude } = usarPosicao ? posicao : cidade;
+    return {
+      petId, nome, animalId: especie.animalId, nomeComum: especie.nome, sexo, adocao: adocao === 'sim', latitude, longitude, recorte: foto.recorte,
+      ...(cidade ? { cidadeMoradia: cidade.rotulo, estado: cidade.estado, pais: 'Brasil' } : {}),
+    };
+  }
+  function ocupar(sim) {
+    salvando = sim;
+    $('tudo').disabled = sim;
+    form.classList.toggle('salvando', sim);
+    $('salvar').textContent = sim ? 'Verificando a foto e salvando…' : 'Cadastrar pet';
+  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (salvando) return;
+    const dados = validar();
+    if (!dados) return;
+    ocupar(true);
+    try {
+      const r = await criarPet(dados, foto.jpeg);
+      if (!r.criado) {
+        ocupar(false);
+        erroCampo($('btn-foto'), `${r.motivo} Escolha outra foto.`);
+        $('btn-foto').focus({ preventScroll: true });
+        $('btn-foto').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
+      concluido = true;
+      try { sessionStorage.setItem('tinpety_aviso', JSON.stringify({ texto: 'Pet cadastrado com sucesso!', tipo: 'sucesso' })); } catch { /* sem aviso */ }
+      location.replace(`/perfil/pet/?id=${encodeURIComponent(r.petId)}`);
+    } catch (err) {
+      ocupar(false);
+      toast(err.message);
+    }
+  });
+  addEventListener('beforeunload', (e) => {
+    if (!concluido && (salvando || foto || $('nome').value.trim() || $('especie').value.trim())) e.preventDefault();
+  });
+
+  // ── Abertura ──────────────────────────────────────────────────────────
+  let aberto = false;
+  observarSessao(async (sessao) => {
+    if (!sessao) { concluido = true; location.replace('/entrar/?voltar=/perfil/novo/'); return; }
+    if (aberto) return;
+    aberto = true;
+    try {
+      especies = (await buscarEspecies()).map((e) => ({ ...e, chave: normalizar(e.nome) }));
+      if (!especies.length) throw new Error('Catálogo de espécies vazio');
+      form.hidden = false;
+    } catch (e) { console.error(e); $('aviso').hidden = false; }
+    $('carregando').hidden = true;
+  });
+</script>
+
+</body>
+</html>

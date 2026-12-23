@@ -227,8 +227,8 @@
 
   <div class="vazio" id="vazio" hidden>
     <img src="/app-icon.png" alt=""/>
-    <p>Você ainda não cadastrou nenhum animal. Adicione seu primeiro pet pelo app Tinpety!</p>
-    <a href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Abrir o app na Google Play</a>
+    <p>Você ainda não cadastrou nenhum animal. Adicione seu primeiro pet!</p>
+    <a href="/perfil/novo/">Novo Animal</a>
   </div>
   <div class="vazio" id="sem-resultado" hidden>
     <p>Nenhum pet encontrado com esse nome.</p>
@@ -276,7 +276,7 @@
 </script>
 
 <script type="module">
-  import { observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, sair, toast, MSG } from '/conta/conta.js?v=7';
+  import { observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, sair, toast, MSG } from '/conta/conta.js?v=8';
 
   const grade = document.getElementById('grade');
   const busca = document.getElementById('busca');
@@ -417,7 +417,7 @@
   document.querySelector('.nav-links').addEventListener('click', (e) => {
     if (e.target.closest('button')) document.getElementById('menu-toggle').checked = false;
   });
-  document.getElementById('menu-novo').addEventListener('click', () => emBreve('Novo Animal'));
+  document.getElementById('menu-novo').addEventListener('click', () => { location.href = '/perfil/novo/'; });
   document.getElementById('menu-config').addEventListener('click', () => emBreve('Configurações'));
   document.getElementById('btn-sair').addEventListener('click', async () => {
     paraEncerrar.splice(0).forEach((f) => f());

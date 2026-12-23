@@ -513,15 +513,10 @@ export async function buscarFotosPet(petId) {
 }
 
 /**
- * Publica uma foto no álbum do pet pela Cloud Function publicarFotoSite
- * (functions/fotosSite.js no repositório do app), que confere o dono, verifica
- * a imagem com a Gemini e só então grava. O site nunca grava em `fotos`
- * diretamente. `jpeg`: Blob; `recorte`: { x, y, tamanho } em frações.
- * Devolve { publicada: true, fotoId } ou { publicada: false, motivo }; se
- * falhar, lança um Error com a mensagem pronta para mostrar.
+ * Chama uma função de functions/fotosSite.js (repositório do app) mandando a
+ * foto junto. Se falhar, lança um Error com a mensagem pronta para mostrar.
  */
-export async function publicarFoto(petId, jpeg, recorte) {
-  const falha = 'Não foi possível enviar a foto. Verifique sua conexão e tente novamente.';
+async function enviarFoto(funcao, jpeg, dados, falha) {
   try {
     // O SDK do Functions só é baixado por quem envia fotos
     const { getFunctions, httpsCallable, connectFunctionsEmulator } =
@@ -534,7 +529,7 @@ export async function publicarFoto(petId, jpeg, recorte) {
       leitor.onerror = () => erro(leitor.error);
       leitor.readAsDataURL(jpeg);
     });
-    return (await httpsCallable(funcoes, 'publicarFotoSite', { timeout: 125000 })({ petId, imagem, recorte })).data;
+    return (await httpsCallable(funcoes, funcao, { timeout: 125000 })({ ...dados, imagem })).data;
   } catch (e) {
     console.error(e);
     // Nestes códigos a mensagem é a da própria função, em português
@@ -542,6 +537,41 @@ export async function publicarFoto(petId, jpeg, recorte) {
     throw new Error(daFuncao.includes(String(e.code).replace('functions/', '')) ? e.message : falha);
   }
 }
+
+/**
+ * Publica uma foto no álbum do pet pela Cloud Function publicarFotoSite, que
+ * confere o dono, verifica a imagem com a Gemini e só então grava. O site nunca
+ * grava em `fotos` diretamente. `jpeg`: Blob; `recorte`: { x, y, tamanho } em
+ * frações. Devolve { publicada: true, fotoId } ou { publicada: false, motivo }.
+ */
+export const publicarFoto = (petId, jpeg, recorte) => enviarFoto('publicarFotoSite', jpeg, { petId, recorte },
+  'Não foi possível enviar a foto. Verifique sua conexão e tente novamente.');
+
+// ─── Cadastro de pet (AddPetFragment / AddPetViewModel) ──────────────────
+/** Id para um pet novo; o mesmo id em um reenvio não duplica o cadastro. */
+export const novoPetId = () => doc(collection(db, 'pets')).id;
+
+/** Espécies e raças do catálogo `animais`: [{ nome, animalId, nomeCientifico }], em ordem. */
+export async function buscarEspecies() {
+  const porNome = new Map();
+  for (const s of (await getDocs(collection(db, 'animais'))).docs) {
+    const nomes = s.get('nomeComum');
+    if (!Array.isArray(nomes)) continue;
+    for (const n of nomes) {
+      if (typeof n === 'string' && n.trim()) porNome.set(n.trim(), { nome: n.trim(), animalId: s.id, nomeCientifico: s.get('nomeCientifico') || '' });
+    }
+  }
+  return [...porNome.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+/**
+ * Cadastra um pet pela Cloud Function criarPetSite, que verifica a foto antes
+ * de gravar. `dados`: { petId, nome, animalId, nomeComum, sexo, adocao,
+ * latitude, longitude, cidadeMoradia, estado, pais, recorte }. Devolve
+ * { criado: true, petId } ou { criado: false, motivo }.
+ */
+export const criarPet = (dados, jpeg) => enviarFoto('criarPetSite', jpeg, dados,
+  'Não foi possível cadastrar o pet. Verifique sua conexão e tente novamente.');
 
 /** Ficha da espécie/raça no catálogo `animais` (InfoPetFragment.carregarDadosAnimais). */
 export async function buscarAnimal(nomeCientifico, raca) {

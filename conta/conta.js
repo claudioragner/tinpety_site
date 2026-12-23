@@ -13,7 +13,8 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField,
-  collection, query, where, getDocs, writeBatch, onSnapshot, documentId, limit, connectFirestoreEmulator,
+  collection, query, where, getDocs, writeBatch, onSnapshot, documentId, limit, limitToLast, orderBy,
+  arrayUnion, arrayRemove, connectFirestoreEmulator,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
 
@@ -929,6 +930,208 @@ export const enviarSuporte = (sessao, tipo, descricao) => comPrazo(() => setDoc(
   userId: sessao.uid, nomeUsuario: sessao.nome || 'Usuário', emailUsuario: sessao.email || '',
   tipo, descricao, status: 'pendente', plataforma: PLATAFORMA, versaoApp: VERSAO_SITE, criadoEm: serverTimestamp(),
 }));
+
+// ─── Chat (ChatViewModel, ChatAdocaoActivity e ChatCombinacaoActivity) ───
+const instante = (t) => (t && typeof t.toDate === 'function' ? t.toDate() : null);
+const COLECAO_CHAT = {
+  adocao: ['adocaoConversas', 'adocaoMensagens'],
+  match: ['combinacaoConversas', 'combinacaoMensagens'],
+};
+const colecaoMensagens = (tipo, id) => collection(db, COLECAO_CHAT[tipo][0], id, COLECAO_CHAT[tipo][1]);
+
+/**
+ * Escuta as conversas de adoção e as combinações do usuário. `cb(lista)`, da
+ * mais recente para a mais antiga: { tipo: 'adocao' | 'match', id, outroId,
+ * outroNome, pet, meuPet, ultima, quando, iniciada, oculta }. `pet` é o animal
+ * em adoção ou o do outro tutor; `meuPet` só existe em 'match'; `oculta` é a
+ * que o usuário excluiu. Encerradas e inativas ficam de fora.
+ */
+export function ouvirConversas(uid, cb, aoErro) {
+  const dados = { interessado: null, tutor: null, match1: null, match2: null };
+  const ultimas = new Map();   // match → { parar, valor }; undefined enquanto carrega
+  const pets = new Map();
+  const nomes = new Map();
+  let vez = 0;
+  let fim = false;
+
+  const completar = async (mapa, colecao, ids) => {
+    const faltam = [...new Set(ids)].filter((id) => id && !mapa.has(id));
+    const partes = await Promise.all(pedacos(faltam).map((c) => getDocs(query(collection(db, colecao), where(documentId(), 'in', c)))));
+    if (partes.some((r) => r.empty && r.metadata.fromCache)) throw new Error('sem conexão');
+    for (const id of faltam) mapa.set(id, null);
+    for (const r of partes) for (const s of r.docs) mapa.set(s.id, s);
+  };
+
+  async function montar() {
+    if (fim || Object.values(dados).some((l) => !l)) return;
+    const minha = ++vez;
+    const adocoes = new Map([...dados.interessado, ...dados.tutor].map((s) => [s.id, s]));
+    const matches = new Map([...dados.match1, ...dados.match2].map((s) => [s.id, s]));
+    for (const [id, s] of matches) if (s.get('ativo') === false || !s.get('petId1') || !s.get('petId2')) matches.delete(id);
+    for (const [id, s] of adocoes) if (s.get('encerrada') === true || !s.get('petId')) adocoes.delete(id);
+
+    // A última mensagem das combinações fica só na subcoleção
+    for (const [id, u] of ultimas) if (!matches.has(id)) { u.parar(); ultimas.delete(id); }
+    for (const [id, s] of matches) {
+      if (s.get('conversaIniciada') !== true || ultimas.has(id)) continue;
+      const u = { valor: undefined, parar: () => {} };
+      ultimas.set(id, u);
+      u.parar = onSnapshot(query(colecaoMensagens('match', id), orderBy('timestamp', 'desc'), limit(1)), (r) => {
+        const d = r.docs[0]?.data({ serverTimestamps: 'estimate' });
+        u.valor = d ? { texto: d.message || '', quando: instante(d.timestamp) } : null;
+        montar();
+      }, (e) => { console.warn('Sem a última mensagem', e); u.valor = null; montar(); });
+    }
+    if ([...ultimas.values()].some((u) => u.valor === undefined)) return;
+
+    const outroDe = (s) => (s.get('tutorId') === uid ? s.get('interessadoId') : s.get('tutorId'));
+    const outroDoMatch = (s) => (s.get('userId1') === uid ? s.get('userId2') : s.get('userId1'));
+    try {
+      await Promise.all([
+        completar(pets, 'pets', [...[...adocoes.values()].map((s) => s.get('petId')), ...[...matches.values()].flatMap((s) => [s.get('petId1'), s.get('petId2')])]),
+        completar(nomes, 'usuarios', [...[...adocoes.values()].map(outroDe), ...[...matches.values()].map(outroDoMatch)]),
+      ]);
+    } catch (e) { if (minha === vez && !fim) aoErro(e); return; }
+    if (minha !== vez || fim) return;
+
+    const nome = (id) => nomes.get(id)?.get('nome') || '';
+    const petCurto = (s) => { const p = petDe(s); return { id: p.id, nome: p.nome || 'Pet', imageUrl: p.imageUrl || '', recorte: p.recorte }; };
+    const lista = [];
+    for (const [id, s] of adocoes) {
+      const d = s.data({ serverTimestamps: 'estimate' });
+      const p = pets.get(d.petId);
+      const outroId = outroDe(s);
+      lista.push({
+        tipo: 'adocao', id, outroId, outroNome: nome(outroId) || (outroId === d.interessadoId ? d.interessadoNome : '') || '',
+        tutorId: d.tutorId, interessadoId: d.interessadoId, souTutor: d.tutorId === uid, meuPet: null,
+        pet: p ? petCurto(p) : { id: d.petId, nome: d.petNome || 'Pet', imageUrl: d.petImageUrl || '', recorte: null },
+        ultima: d.ultimaMensagem || '', quando: instante(d.ultimaMensagemTime), iniciada: Boolean(d.ultimaMensagem),
+        oculta: Array.isArray(d.deletadaPor) && d.deletadaPor.includes(uid),
+      });
+    }
+    for (const [id, s] of matches) {
+      const d = s.data();
+      const [p1, p2] = [pets.get(d.petId1), pets.get(d.petId2)];
+      if (!p1 || !p2) continue;
+      const [meu, outro] = p1.get('userId') === uid ? [p1, p2] : [p2, p1];
+      if (meu.get('userId') !== uid) continue;   // o pet já não é deste usuário
+      const u = ultimas.get(id)?.valor;
+      const outroId = outroDoMatch(s);
+      lista.push({
+        tipo: 'match', id, outroId, outroNome: nome(outroId), souTutor: false, pet: petCurto(outro), meuPet: petCurto(meu),
+        ultima: u?.texto || '', quando: u?.quando || instante(d.dataMatch), iniciada: d.conversaIniciada === true,
+        oculta: Array.isArray(d.deletadaPor) && d.deletadaPor.includes(uid),
+      });
+    }
+    cb(lista.sort((a, b) => (b.quando || 0) - (a.quando || 0)));
+  }
+
+  const escutar = (chave, colecao, campo) => onSnapshot(
+    query(collection(db, colecao), where(campo, '==', uid)), { includeMetadataChanges: true }, (r) => {
+      // Sem conexão a resposta vem vazia do cache; espera a do servidor
+      if (r.metadata.fromCache && r.empty) { if (!dados[chave]) aoErro(new Error('sem conexão')); return; }
+      if (dados[chave] && !r.docChanges().length) return;
+      dados[chave] = r.docs;
+      montar();
+    }, aoErro);
+  const parar = [
+    escutar('interessado', 'adocaoConversas', 'interessadoId'), escutar('tutor', 'adocaoConversas', 'tutorId'),
+    escutar('match1', 'matches', 'userId1'), escutar('match2', 'matches', 'userId2'),
+  ];
+  return () => { fim = true; parar.forEach((f) => f()); ultimas.forEach((u) => u.parar()); };
+}
+
+/** Escuta as últimas `n` mensagens: `cb([{ id, minha, texto, quando, enviando }], temMais)`. */
+export function ouvirMensagens(uid, conversa, n, cb, aoErro) {
+  return onSnapshot(query(colecaoMensagens(conversa.tipo, conversa.id), orderBy('timestamp'), limitToLast(n)), { includeMetadataChanges: true }, (r) => {
+    if (r.empty && r.metadata.fromCache) return;   // ainda sem a resposta do servidor
+    cb(r.docs.map((s) => {
+      const d = s.data({ serverTimestamps: 'estimate' });
+      return { id: s.id, minha: d.senderId === uid, texto: d.message || '', quando: instante(d.timestamp), enviando: s.metadata.hasPendingWrites };
+    }).filter((m) => m.texto), r.size >= n);
+  }, aoErro);
+}
+
+/** Cria a conversa sobre um pet em adoção (só na primeira mensagem) e devolve o id. */
+export async function criarConversaAdocao(sessao, conversa) {
+  const ref = doc(collection(db, 'adocaoConversas'));
+  await comPrazo(() => setDoc(ref, {
+    conversaId: ref.id, petId: conversa.pet.id, tutorId: conversa.tutorId,
+    interessadoId: sessao.uid, interessadoNome: sessao.nome || '',
+    petNome: conversa.pet.nome, petImageUrl: conversa.pet.imageUrl,
+    criadoEm: serverTimestamp(), ultimaMensagem: '', ultimaMensagemTime: serverTimestamp(),
+  }));
+  return ref.id;
+}
+
+/**
+ * Envia a mensagem, atualiza a conversa e cria a notificação que a função
+ * enviarNotificacaoPush manda ao celular do outro, tudo junto. Quem tinha
+ * excluído a conversa e volta a escrever nela torna a vê-la na lista.
+ */
+export function enviarMensagem(sessao, conversa, texto) {
+  const { tipo, id, pet, meuPet, outroId } = conversa;
+  const lote = writeBatch(db);
+  const ref = doc(colecaoMensagens(tipo, id));
+  const mensagem = { senderId: sessao.uid, receiverId: outroId, message: texto, timestamp: serverTimestamp() };
+  const ultima = { ultimaMensagem: texto, ultimaMensagemTime: serverTimestamp() };
+  const aviso = {
+    userId: outroId, message: texto.length > 80 ? texto.slice(0, 80) + '…' : texto,
+    timestamp: serverTimestamp(), read: false, sent: false,
+  };
+  if (tipo === 'adocao') {
+    lote.set(ref, mensagem);
+    lote.update(doc(db, 'adocaoConversas', id), { ...ultima, ...(conversa.oculta ? { deletadaPor: arrayRemove(sessao.uid) } : {}) });
+    lote.set(doc(collection(db, 'notificacoes')), {
+      ...aviso, type: 'mensagem_adocao', title: `Nova mensagem sobre ${pet.nome || 'um pet'}`,
+      petId: pet.id, tutorId: conversa.tutorId, interessadoId: conversa.interessadoId,
+      petNome: pet.nome, petImageUrl: pet.imageUrl, conversaId: id,
+    });
+  } else {
+    lote.set(ref, { ...mensagem, messageId: ref.id, matchId: id, senderPetId: meuPet.id, receiverPetId: pet.id });
+    lote.set(doc(db, 'combinacaoConversas', id), { matchId: id, ...ultima }, { merge: true });
+    if (!conversa.iniciada || conversa.oculta) {
+      lote.update(doc(db, 'matches', id), { conversaIniciada: true, ...(conversa.oculta ? { deletadaPor: arrayRemove(sessao.uid) } : {}) });
+    }
+    // "my" e "other" do ponto de vista de quem recebe
+    lote.set(doc(collection(db, 'notificacoes')), {
+      ...aviso, type: 'mensagem', title: `${meuPet.nome || 'Alguém'} te enviou uma mensagem`, matchId: id,
+      myPetId: pet.id, myPetName: pet.nome, myPetImageUrl: pet.imageUrl,
+      otherPetId: meuPet.id, otherPetName: meuPet.nome, otherPetImageUrl: meuPet.imageUrl,
+    });
+  }
+  return lote.commit();
+}
+
+/** Tira a conversa da lista de quem excluiu; o outro continua a vê-la. */
+export const excluirConversa = (uid, conversa) => comPrazo(() => updateDoc(
+  doc(db, conversa.tipo === 'adocao' ? 'adocaoConversas' : 'matches', conversa.id), { deletadaPor: arrayUnion(uid) }));
+
+/** Denuncia e bloqueia nas duas pontas (DenunciaBottomSheet / BloqueioHelper.bloquear). */
+export function denunciarEBloquear(uid, conversa, motivo, descricao) {
+  const outro = conversa.outroId;
+  const lote = writeBatch(db);
+  lote.set(doc(collection(db, 'denuncias')), {
+    denuncianteId: uid, denunciadoId: outro, conversaId: conversa.id || '', tipo: conversa.tipo === 'adocao' ? 'adocao' : 'combinacao',
+    motivo, descricao, status: 'pendente', criadoEm: serverTimestamp(),
+  });
+  lote.set(doc(db, 'usuarios', uid, 'bloqueios', outro), { bloqueadoId: outro, bloqueadoEm: serverTimestamp() });
+  lote.set(doc(db, 'usuarios', outro, 'bloqueadoPor', uid), { bloqueadorId: uid, bloqueadoEm: serverTimestamp() });
+  return comPrazo(() => lote.commit());
+}
+
+/** Dados para começar a conversa sobre um pet em adoção, ou null se não for possível. */
+export async function prepararConversaAdocao(sessao, petId) {
+  const [p] = await buscarPetsPorIds([petId]);
+  if (!p || p.adocaoPet !== true || p.ativo === false || p.falecido || !p.userId || p.userId === sessao.uid) return null;
+  const tutor = await getDoc(doc(db, 'usuarios', p.userId));
+  if (!tutor.exists() || tutor.get('ativo') === false) return null;
+  return {
+    tipo: 'adocao', id: null, outroId: p.userId, outroNome: tutor.get('nome') || '', tutorId: p.userId, interessadoId: sessao.uid,
+    souTutor: false, meuPet: null, pet: { id: p.id, nome: p.nome || 'Pet', imageUrl: p.imageUrl || '', recorte: p.recorte },
+    ultima: '', quando: null, iniciada: false, oculta: false,
+  };
+}
 
 // ─── Login com e-mail e senha ────────────────────────────────────────────
 /**

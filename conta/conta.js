@@ -1146,11 +1146,11 @@ export function sexoDe(sexo) {
   const k = chaveTexto(sexo);
   return SEXOS.pai.includes(k) ? 'macho' : SEXOS.mae.includes(k) ? 'femea' : k;
 }
-const podeCombinar = (p) => p.ativo !== false && !p.falecido && p.adocaoPet !== true && Boolean(p.nome.trim() && (p.nomeCientifico || '').trim() && chaveTexto(p.sexoPet));
+const podeCombinar = (p) => p.ativo !== false && !p.falecido && p.adocaoPet !== true && chaveTexto(String(p.adocaoPet)) !== 'sim' && Boolean(p.nome.trim() && (p.nomeCientifico || '').trim() && chaveTexto(p.sexoPet));
 
 /** Espécie igual, sexo diferente e, quando as duas estão preenchidas, a mesma raça. */
 export function saoCompativeis(a, b) {
-  const [racaA, racaB] = [chaveTexto(a.racaPet), chaveTexto(b.racaPet)];
+  const [racaA, racaB] = [chaveTexto(a.raca), chaveTexto(b.raca)];
   return chaveTexto(a.nomeCientifico) === chaveTexto(b.nomeCientifico) && sexoDe(a.sexoPet) !== sexoDe(b.sexoPet) && (!racaA || !racaB || racaA === racaB);
 }
 

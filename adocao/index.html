@@ -285,7 +285,7 @@
   import {
     observarSessao, buscarAdocao, buscarBloqueados, ouvirConversasAdocao, ouvirPerdidos,
     aplicarRecorte, lerData, normalizar, toast, MSG,
-  } from '/conta/conta.js?v=13';
+  } from '/conta/conta.js?v=14';
   import { comSugestoes } from '/conta/componentes.js?v=1';
   import { buscarCidades, pedirPosicao, distanciaKm } from '/conta/locais.js?v=1';
 
@@ -332,7 +332,7 @@
   function abrirFiltros() {
     const racas = new Map();
     for (const p of visiveis()) {
-      const r = (p.racaPet || '').trim();
+      const r = (p.raca || '').trim();
       if (r && !racas.has(chave(r))) racas.set(chave(r), r);
     }
     const opcoes = [...racas.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -418,7 +418,7 @@
     a.href = linkPet(p.id);
     const texto = criar('div', 'texto');
     texto.append(criar('strong', '', p.nome));
-    for (const t of [(p.racaPet || '').trim(), idade(p.dataNascimento), rotuloSexo(p.sexoPet)]) if (t) texto.append(criar('span', 'linha', t));
+    for (const t of [(p.raca || '').trim(), idade(p.dataNascimento), rotuloSexo(p.sexoPet)]) if (t) texto.append(criar('span', 'linha', t));
     a.append(foto('div', p.imageUrl, p.recorte, p.nome), texto);
     const chat = botaoIcone('a', 'chat', `Conversar sobre ${p.nome}`);
     chat.href = `/chat/?pet=${encodeURIComponent(p.id)}`;
@@ -489,7 +489,7 @@
     const peso = (p) => distanciaKm(local, p) + p.sorte * 50;
     const lista = todos.filter((p) => perto(p)
         && (filtros.sexo === 'todos' || sexoDe(p.sexoPet) === filtros.sexo)
-        && (!filtros.racaAdocao || chave(p.racaPet) === chave(filtros.racaAdocao)))
+        && (!filtros.racaAdocao || chave(p.raca) === chave(filtros.racaAdocao)))
       .map((p) => ({ p, peso: peso(p) }))
       .sort((a, b) => (a.peso === b.peso ? 0 : a.peso - b.peso)).map(({ p }) => p);
     $('lista').replaceChildren(...lista.map(cartaoPet));
@@ -518,8 +518,8 @@
       if (g && g.uid === sessao.uid && Date.now() - g.quando < VALIDADE) lista = g.pets;
       else {
         desenhar();
-        lista = (await buscarAdocao(sessao.uid)).map(({ id, nome, racaPet, sexoPet, dataNascimento, imageUrl, recorte, latitude, longitude, userId }) => (
-          { id, nome, racaPet, sexoPet, dataNascimento, imageUrl, recorte, latitude, longitude, userId, sorte: Math.random() }));
+        lista = (await buscarAdocao(sessao.uid)).map(({ id, nome, raca, sexoPet, dataNascimento, imageUrl, recorte, latitude, longitude, userId }) => (
+          { id, nome, raca, sexoPet, dataNascimento, imageUrl, recorte, latitude, longitude, userId, sorte: Math.random() }));
         gravar(sessionStorage, 'tinpety_adocao', { uid: sessao.uid, quando: Date.now(), pets: lista });
       }
       bloqueados = await aguardaBloqueios;

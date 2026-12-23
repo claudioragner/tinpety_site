@@ -623,6 +623,14 @@
       toast(err.code === 'permission-denied' ? 'Você não tem mais permissão para editar este pet.' : 'Não foi possível salvar. Verifique sua conexão e tente novamente.');
     }
   });
+  // Cancelar volta para a página de onde a pessoa veio (o perfil do pet, na mesma
+  // aba); sem página anterior do site, segue o link para o perfil do pet
+  $('cancelar').addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || history.length < 2 || !document.referrer) return;
+    const origem = new URL(document.referrer);
+    if (origem.origin !== location.origin || /^\/(entrar|cadastro|perfil\/pet\/editar)\//.test(origem.pathname)) return;
+    e.preventDefault(); history.back();
+  });
   addEventListener('beforeunload', (e) => { if (inicial && mudou()) e.preventDefault(); });
 
   // ── Abertura ──────────────────────────────────────────────────────────

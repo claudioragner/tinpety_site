@@ -49,6 +49,7 @@ export const configurado = Boolean(firebaseConfig.apiKey && firebaseConfig.appId
 
 let auth = null;
 let db = null;
+let emulador = false;
 
 if (configurado) {
   const app = initializeApp(firebaseConfig);
@@ -69,6 +70,7 @@ if (configurado) {
   if (local && sessionStorage.getItem('tinpety_emulador')) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    emulador = true;
   }
 }
 
@@ -508,6 +510,37 @@ export async function buscarFotosPet(petId) {
   }
   fotos.sort((a, b) => (a.quando === null) - (b.quando === null) || (b.quando || 0) - (a.quando || 0));
   return fotos;
+}
+
+/**
+ * Publica uma foto no álbum do pet pela Cloud Function publicarFotoSite
+ * (functions/fotosSite.js no repositório do app), que confere o dono, verifica
+ * a imagem com a Gemini e só então grava. O site nunca grava em `fotos`
+ * diretamente. `jpeg`: Blob; `recorte`: { x, y, tamanho } em frações.
+ * Devolve { publicada: true, fotoId } ou { publicada: false, motivo }; se
+ * falhar, lança um Error com a mensagem pronta para mostrar.
+ */
+export async function publicarFoto(petId, jpeg, recorte) {
+  const falha = 'Não foi possível enviar a foto. Verifique sua conexão e tente novamente.';
+  try {
+    // O SDK do Functions só é baixado por quem envia fotos
+    const { getFunctions, httpsCallable, connectFunctionsEmulator } =
+      await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js');
+    const funcoes = getFunctions(auth.app, 'southamerica-east1');
+    if (emulador) connectFunctionsEmulator(funcoes, '127.0.0.1', 5001);
+    const imagem = await new Promise((ok, erro) => {
+      const leitor = new FileReader();
+      leitor.onload = () => ok(leitor.result.slice(leitor.result.indexOf(',') + 1));
+      leitor.onerror = () => erro(leitor.error);
+      leitor.readAsDataURL(jpeg);
+    });
+    return (await httpsCallable(funcoes, 'publicarFotoSite', { timeout: 125000 })({ petId, imagem, recorte })).data;
+  } catch (e) {
+    console.error(e);
+    // Nestes códigos a mensagem é a da própria função, em português
+    const daFuncao = ['invalid-argument', 'permission-denied', 'resource-exhausted', 'unavailable', 'unauthenticated'];
+    throw new Error(daFuncao.includes(String(e.code).replace('functions/', '')) ? e.message : falha);
+  }
 }
 
 /** Ficha da espécie/raça no catálogo `animais` (InfoPetFragment.carregarDadosAnimais). */

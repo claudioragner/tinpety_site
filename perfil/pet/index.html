@@ -163,6 +163,40 @@
   .visualizador .proxima { right: 16px; top: 50%; transform: translateY(-50%); }
   .visualizador .contador { pointer-events: none; position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.8); font-size: 14px; }
 
+  /* Nova Foto: escolha do enquadramento (CropSelectorActivity do app) */
+  .nova-foto { margin: auto; border: 0; border-radius: 20px; padding: 22px; width: 520px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+  .nova-foto::backdrop { background: rgba(26, 26, 46, 0.6); }
+  .nova-foto h2 { font-size: 18px; color: var(--ink); margin-bottom: 4px; }
+  .nova-foto p { font-size: 14px; line-height: 1.5; color: var(--text); }
+  .corte-fundo { display: flex; justify-content: center; margin: 14px 0; background: #14141f; border-radius: 12px; overflow: hidden; }
+  .corte { position: relative; overflow: hidden; line-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .corte img { display: block; max-width: 100%; max-height: min(56vh, 460px); -webkit-user-drag: none; -webkit-touch-callout: none; }
+  .corte-quadro { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 4000px rgba(10, 10, 20, .55); cursor: move; }
+  .corte-quadro:focus-visible { outline: 3px solid var(--brand); }
+  .corte-quadro i { position: absolute; width: 36px; height: 36px; }
+  .corte-quadro i::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--brand); border: 2px solid #fff; inset: 9px; }
+  .corte-quadro [data-canto="no"] { left: -18px; top: -18px; cursor: nwse-resize; }
+  .corte-quadro [data-canto="ne"] { right: -18px; top: -18px; cursor: nesw-resize; }
+  .corte-quadro [data-canto="so"] { left: -18px; bottom: -18px; cursor: nesw-resize; }
+  .corte-quadro [data-canto="se"] { right: -18px; bottom: -18px; cursor: nwse-resize; }
+  .nova-foto.enviando .corte { pointer-events: none; }
+  .nova-foto .erro-envio { background: #fdecea; color: #b71c1c; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+  .nova-foto-botoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+  .nova-foto-botoes button {
+    height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; background: none; color: var(--brand);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .nova-foto-botoes button:hover { background: var(--brand-light); }
+  .nova-foto-botoes #foto-enviar { background: var(--brand); color: #fff; }
+  .nova-foto-botoes #foto-enviar:hover { background: var(--brand-dark); }
+  .nova-foto-botoes button:disabled { opacity: .55; cursor: default; }
+  .nova-foto.enviando #foto-enviar { opacity: 1; }
+  .nova-foto.enviando #foto-enviar::before {
+    content: ""; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; animation: girar .8s linear infinite;
+  }
+
   /* Fotos protegidas: sem arrastar, selecionar nem menu de segurar o toque */
   .foto-quadrada img, .visualizador img { -webkit-user-drag: none; }
   .foto-quadrada, .visualizador, a:has(img) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -228,6 +262,9 @@
     .fileira { justify-content: flex-start; }
     .fileira li { width: 88px; }
     .fileira .foto-quadrada { width: 88px; height: 88px; }
+    .nova-foto { padding: 16px; }
+    .nova-foto-botoes button { flex: 1 1 auto; }
+    .nova-foto-botoes #foto-enviar { flex-basis: 100%; order: -1; }
     .visualizador .anterior, .visualizador .proxima { top: auto; bottom: 8px; transform: none; }
   }
 </style>
@@ -308,6 +345,26 @@
   </div>
 </dialog>
 
+<input type="file" id="arquivo-foto" accept="image/*" hidden/>
+<dialog class="nova-foto" id="nova-foto" aria-labelledby="nova-foto-titulo">
+  <h2 id="nova-foto-titulo">Nova Foto</h2>
+  <p>Escolha o enquadramento da miniatura. A foto inteira aparece ao ampliar.</p>
+  <div class="corte-fundo">
+    <div class="corte" id="corte">
+      <img id="corte-img" alt="Foto escolhida"/>
+      <div class="corte-quadro" id="corte-quadro" tabindex="0" role="group" aria-label="Enquadramento: setas movem, mais e menos mudam o tamanho">
+        <i data-canto="no"></i><i data-canto="ne"></i><i data-canto="so"></i><i data-canto="se"></i>
+      </div>
+    </div>
+  </div>
+  <p class="erro-envio" id="foto-erro" role="alert" hidden></p>
+  <div class="nova-foto-botoes">
+    <button type="button" id="foto-cancelar">Cancelar</button>
+    <button type="button" id="foto-trocar">Escolher outra</button>
+    <button type="button" id="foto-enviar">Publicar foto</button>
+  </div>
+</dialog>
+
 <footer>
   <div class="container">
     <div class="footer-grid">
@@ -352,8 +409,8 @@
 <script type="module">
   import {
     observarSessao, ouvirPet, buscarFotosPet, buscarAnimal, buscarPerdido, buscarPetsPorIds,
-    buscarFilhosDe, buscarIrmaos, aplicarRecorte, toast, MSG,
-  } from '/conta/conta.js?v=6';
+    buscarFilhosDe, buscarIrmaos, aplicarRecorte, publicarFoto, toast, MSG,
+  } from '/conta/conta.js?v=7';
 
   const petId = new URLSearchParams(location.search).get('id') || '';
   const $ = (id) => document.getElementById(id);
@@ -443,7 +500,7 @@
     document.querySelectorAll('.nav-links [data-dono]').forEach((li) => { li.hidden = !dono; });
     document.querySelectorAll('.nav-links [data-visitante]').forEach((li) => { li.hidden = dono; });
   }
-  $('menu-foto').addEventListener('click', () => emBreve('Nova Foto'));
+  $('menu-foto').addEventListener('click', () => $('arquivo-foto').click());
   $('menu-editar').addEventListener('click', () => { location.href = `/perfil/pet/editar/?id=${encodeURIComponent(petId)}`; });
   $('menu-arvore').addEventListener('click', () => abrirAba('arvore'));
   $('menu-transferir').addEventListener('click', () => emBreve('Transferir Animal'));
@@ -626,6 +683,150 @@
     const dx = e.changedTouches[0].clientX - toqueX; toqueX = null;
     if (Math.abs(dx) > 50 && fotos.length > 1) mostrarFoto(fotoAtual + (dx < 0 ? 1 : -1));
   });
+
+  // ── Nova Foto (FotosPetFragment.mostrarDialogoEscolhaImagem + CropSelectorActivity) ──
+  // O quadro é guardado em pixels da imagem; o que se grava são frações, como no app.
+  const quadro = { x: 0, y: 0, lado: 0 };
+  let urlEscolhida = '';
+  let enviando = false;
+  const limitar = (v, min, max) => Math.max(min, Math.min(v, max));
+
+  $('arquivo-foto').addEventListener('change', async (e) => {
+    const arquivo = e.target.files[0];
+    e.target.value = '';   // permite escolher o mesmo arquivo de novo
+    if (!arquivo) return;
+    const url = URL.createObjectURL(arquivo);
+    try { await carregarImagem(url); } catch {
+      URL.revokeObjectURL(url);
+      toast('Não foi possível abrir esta imagem. Use uma foto JPG, PNG ou WebP.');
+      return;
+    }
+    if (urlEscolhida) URL.revokeObjectURL(urlEscolhida);
+    urlEscolhida = url;
+    const img = $('corte-img');
+    img.src = url;
+    await img.decode().catch(() => {});
+    const w = img.naturalWidth, h = img.naturalHeight;
+    quadro.lado = Math.min(w, h) * 0.85;   // tamanho inicial do CropOverlayView
+    quadro.x = (w - quadro.lado) / 2;
+    quadro.y = (h - quadro.lado) / 2;
+    desenharQuadro();
+    $('foto-erro').hidden = true;
+    $('foto-enviar').disabled = false;
+    if (!$('nova-foto').open) $('nova-foto').showModal();
+    $('corte-quadro').focus({ focusVisible: false });
+  });
+
+  function desenharQuadro() {
+    const { naturalWidth: w, naturalHeight: h } = $('corte-img');
+    Object.assign($('corte-quadro').style, {
+      left: `${(quadro.x / w) * 100}%`, top: `${(quadro.y / h) * 100}%`,
+      width: `${(quadro.lado / w) * 100}%`, height: `${(quadro.lado / h) * 100}%`,
+    });
+  }
+  /** Menor lado permitido: 80 px na tela (MIN_CROP_DP), em pixels da imagem. */
+  function ladoMinimo() {
+    const img = $('corte-img');
+    return Math.min((80 * img.naturalWidth) / (img.clientWidth || 1), img.naturalWidth, img.naturalHeight);
+  }
+
+  let arrasto = null;
+  $('corte-quadro').addEventListener('pointerdown', (e) => {
+    if (enviando || arrasto) return;
+    $('corte-quadro').setPointerCapture(e.pointerId);
+    arrasto = { id: e.pointerId, px: e.clientX, py: e.clientY, canto: e.target.dataset.canto || '', ...quadro };
+  });
+  $('corte-quadro').addEventListener('pointermove', (e) => {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    const img = $('corte-img');
+    const { naturalWidth: w, naturalHeight: h } = img;
+    const escala = w / img.clientWidth;
+    const dx = (e.clientX - arrasto.px) * escala, dy = (e.clientY - arrasto.py) * escala;
+    const { canto, x, y, lado } = arrasto;
+    if (!canto) {
+      quadro.x = limitar(x + dx, 0, w - lado);
+      quadro.y = limitar(y + dy, 0, h - lado);
+    } else {
+      // O canto oposto fica parado
+      const oeste = canto[1] === 'o', norte = canto[0] === 'n';
+      const cresce = ((oeste ? -dx : dx) + (norte ? -dy : dy)) / 2;
+      const max = Math.min(oeste ? x + lado : w - x, norte ? y + lado : h - y);
+      quadro.lado = limitar(lado + cresce, Math.min(ladoMinimo(), max), max);
+      quadro.x = oeste ? x + lado - quadro.lado : x;
+      quadro.y = norte ? y + lado - quadro.lado : y;
+    }
+    desenharQuadro();
+  });
+  for (const fim of ['pointerup', 'pointercancel']) {
+    $('corte-quadro').addEventListener(fim, (e) => { if (arrasto && e.pointerId === arrasto.id) arrasto = null; });
+  }
+  $('corte-quadro').addEventListener('keydown', (e) => {
+    if (enviando) return;
+    const { naturalWidth: w, naturalHeight: h } = $('corte-img');
+    const passo = Math.min(w, h) * 0.02;
+    const mover = { ArrowLeft: [-passo, 0], ArrowRight: [passo, 0], ArrowUp: [0, -passo], ArrowDown: [0, passo] }[e.key];
+    const muda = { '+': passo, '=': passo, '-': -passo }[e.key];
+    if (!mover && !muda) return;
+    e.preventDefault();
+    if (muda) quadro.lado = limitar(quadro.lado + muda, ladoMinimo(), Math.min(w, h));
+    quadro.x = limitar(quadro.x + (mover ? mover[0] : 0), 0, w - quadro.lado);
+    quadro.y = limitar(quadro.y + (mover ? mover[1] : 0), 0, h - quadro.lado);
+    desenharQuadro();
+  });
+
+  /** Regrava a foto em JPEG de até 1600 px, o que também descarta a localização (EXIF). */
+  function prepararFoto() {
+    const canvas = document.createElement('canvas');
+    desenharFoto($('corte-img'), canvas);
+    const g = canvas.getContext('2d');
+    g.globalCompositeOperation = 'destination-over';   // fundo branco atrás de PNG transparente
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    return new Promise((ok, falha) => canvas.toBlob(
+      (b) => b ? ok(b) : falha(new Error('Não foi possível preparar a foto. Tente outra imagem.')), 'image/jpeg', 0.88));
+  }
+  function marcarEnviando(sim) {
+    enviando = sim;
+    $('nova-foto').classList.toggle('enviando', sim);
+    for (const id of ['foto-cancelar', 'foto-trocar', 'foto-enviar']) $(id).disabled = sim;
+    $('foto-enviar').textContent = sim ? 'Enviando e verificando…' : 'Publicar foto';
+  }
+  function erroEnvio(texto) { $('foto-erro').textContent = texto; $('foto-erro').hidden = false; }
+
+  $('foto-enviar').addEventListener('click', async () => {
+    if (enviando) return;
+    marcarEnviando(true);
+    $('foto-erro').hidden = true;
+    let bloqueada = false;
+    try {
+      const { naturalWidth: w, naturalHeight: h } = $('corte-img');
+      const r = await publicarFoto(petId, await prepararFoto(),
+        { x: quadro.x / w, y: quadro.y / h, tamanho: quadro.lado / Math.min(w, h) });
+      if (r.publicada) {
+        $('nova-foto').close();
+        toast('Foto adicionada com sucesso!', 'sucesso');
+        carregado.fotos = false;   // busca o álbum de novo
+        abrirAba('fotos');
+      } else {
+        bloqueada = true;
+        erroEnvio(r.motivo);
+      }
+    } catch (e) {
+      erroEnvio(e.message);
+    } finally {
+      marcarEnviando(false);
+      $('foto-enviar').disabled = bloqueada;   // reprovada: só com outra imagem
+    }
+  });
+  $('foto-trocar').addEventListener('click', () => $('arquivo-foto').click());
+  $('foto-cancelar').addEventListener('click', () => $('nova-foto').close());
+  $('nova-foto').addEventListener('cancel', (e) => { if (e.target === $('nova-foto') && enviando) e.preventDefault(); });
+  $('nova-foto').addEventListener('close', () => {
+    $('corte-img').removeAttribute('src');
+    if (urlEscolhida) URL.revokeObjectURL(urlEscolhida);
+    urlEscolhida = '';
+  });
+  window.addEventListener('beforeunload', (e) => { if (enviando) e.preventDefault(); });
 
   // ── Aba Informações (InfoPetFragment) ─────────────────────────────────
   // Cada seção: [título, [[subtítulo, [[rótulo, valor | {texto, href}], ...]], ...]].

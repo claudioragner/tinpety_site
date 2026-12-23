@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Configurações — Tinpety</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/png" href="/favicon.png?v=2"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #5c26ff;
+    --brand-dark: #4316d6;
+    --brand-light: #f1ecff;
+    --ink: #1a1a2e;
+    --text: #424254;
+    --muted: #8a8a9a;
+    --line: #ececf2;
+    --erro: #d32f2f;
+    --sucesso: #2e7d32;
+  }
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    color: #212121;
+    background: #ffffff;
+  }
+  header a, footer a { color: inherit; text-decoration: none; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cabeçalho e menu (igual à home) */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+  }
+  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+  .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
+  .nav-links .nav-cta {
+    background: var(--brand); color: #fff;
+    padding: 9px 18px; border-radius: 999px;
+  }
+  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
+  /* Menu do usuário conectado, com as opções e os ícones do app */
+  .nav-links .com-icone {
+    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
+    background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink);
+  }
+  .nav-links .com-icone:hover { color: var(--brand); }
+  .nav-links .com-icone svg { width: 17px; height: 17px; flex: none; }
+  .nav-links li[hidden] { display: none; }
+  #menu-toggle { display: none; }
+  .menu-btn { display: none; cursor: pointer; padding: 8px; }
+  .menu-btn span {
+    display: block; width: 22px; height: 2px; margin: 5px 0;
+    background: var(--ink); border-radius: 2px;
+  }
+
+  /* Configurações (espelha o ConfiguracoesFragment do app) */
+  main { max-width: 640px; margin: 0 auto; padding: 28px 20px 56px; min-height: calc(100vh - 69px); }
+  h1 { font-size: 24px; color: var(--ink); margin-bottom: 20px; }
+  .grupo { margin-bottom: 24px; }
+  .grupo h2 { font-size: 13px; letter-spacing: .04em; color: var(--brand); margin: 0 0 8px 4px; }
+  .linhas { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .linha {
+    display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 12px 16px;
+    background: #fff; border: 0; text-align: left; text-decoration: none; font: inherit; color: var(--ink);
+  }
+  .linha + .linha { border-top: 1px solid var(--line); }
+  .linha > svg { flex: none; width: 20px; height: 20px; color: var(--brand); }
+  .linha > span { flex: 1; min-width: 0; font-size: 15px; }
+  .linha small { display: block; font-size: 13px; line-height: 1.45; color: #6b6b7b; margin-top: 2px; overflow-wrap: anywhere; }
+  .linha > .seta { width: 16px; height: 16px; color: var(--muted); }
+  a.linha, button.linha { cursor: pointer; }
+  .linha.perigo, .linha.perigo > svg { color: var(--erro); }
+  @media (hover: hover) { a.linha:hover, button.linha:hover { background: #faf8ff; } }
+  .linha:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
+
+  .campo { margin-bottom: 14px; }
+  .campo label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
+  .campo-input { position: relative; }
+  .campo input {
+    width: 100%; height: 48px; padding: 0 14px;
+    border: 1.5px solid #d6d6e0; border-radius: 12px;
+    font: inherit; font-size: 16px; color: var(--ink); background: #fff;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .campo-input:has(.olho) input { padding-right: 48px; }
+  .campo input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(92, 38, 255, 0.15); }
+  .campo.com-erro input { border-color: var(--erro); }
+  .campo.com-erro input:focus { box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.15); }
+  .campo-erro { font-size: 12px; color: var(--erro); margin-top: 5px; min-height: 0; }
+  .campo-erro:empty { display: none; }
+  .olho {
+    position: absolute; right: 4px; top: 4px; width: 40px; height: 40px;
+    border: 0; background: none; cursor: pointer; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; color: var(--muted);
+  }
+  .olho:hover { color: var(--brand); background: var(--brand-light); }
+  .olho svg { width: 20px; height: 20px; }
+  .olho .fechado { display: none; }
+  .olho[aria-pressed="true"] .aberto { display: none; }
+  .olho[aria-pressed="true"] .fechado { display: block; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    height: 48px; padding: 0 20px; border-radius: 999px; border: 0;
+    font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn-bloco { width: 100%; }
+  .btn-primario { background: var(--brand); color: #fff; }
+  .btn-primario:hover:not(:disabled) { background: var(--brand-dark); }
+  .btn-texto { background: none; color: var(--brand); padding: 0 14px; }
+  .btn-texto:hover { background: var(--brand-light); }
+  .btn-perigo { background: var(--erro); color: #fff; }
+  .btn-perigo:hover:not(:disabled) { background: #b71c1c; }
+  .dlg {
+    margin: auto; border: 0; border-radius: 20px; padding: 24px;
+    width: min(400px, calc(100vw - 32px));
+    box-shadow: 0 20px 60px rgba(26, 26, 46, 0.25);
+    color: var(--ink);
+  }
+  .dlg::backdrop { background: rgba(26, 26, 46, 0.45); }
+  .dlg h2 { font-size: 18px; margin-bottom: 10px; }
+  .dlg p { font-size: 14px; color: var(--text); line-height: 1.55; margin-bottom: 10px; word-break: break-word; }
+  .dlg .campo { margin-top: 6px; }
+  .dlg-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .dlg-botoes .btn { height: 42px; font-size: 14px; }
+  .dlg.larga { width: min(520px, calc(100vw - 32px)); }
+  .dlg .campo-erro { font-size: 13px; color: var(--erro); margin: 5px 0 0; }
+  .dlg .erro-geral { background: #fdecea; color: #b71c1c; border-radius: 10px; padding: 10px 14px; margin: 12px 0 0; }
+  .contas { border: 0; min-width: 0; margin: 14px 0; }
+  .contas legend, .campo .rotulo { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 8px; }
+  .assuntos { display: flex; flex-wrap: wrap; gap: 8px; }
+  .assuntos label { cursor: pointer; }
+  .assuntos input { position: absolute; opacity: 0; }
+  .assuntos span { display: block; padding: 10px 16px; border: 1.5px solid #d6d6e0; border-radius: 999px; font-size: 14px; color: var(--ink); }
+  .assuntos input:checked + span { border-color: var(--brand); background: var(--brand-light); color: var(--brand); font-weight: 600; }
+  .assuntos input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .campo textarea { display: block; width: 100%; min-height: 140px; padding: 12px 14px; border: 1.5px solid #d6d6e0; border-radius: 12px; font: inherit; font-size: 16px; line-height: 1.45; color: var(--ink); resize: vertical; }
+  .campo textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(92, 38, 255, 0.15); }
+  .campo.com-erro textarea { border-color: var(--erro); }
+  .campo .dica { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: #6b6b7b; margin: 6px 0 0; }
+  #contador { white-space: nowrap; }
+  .itens { list-style: none; max-height: min(60vh, 480px); overflow-y: auto; margin: 0 -8px; }
+  .itens li { display: flex; align-items: center; gap: 12px; padding: 10px 8px; }
+  .itens li + li { border-top: 1px solid var(--line); }
+  .itens a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+  .itens .info { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; color: #6b6b7b; overflow-wrap: anywhere; }
+  .itens strong { display: block; font-size: 15px; color: var(--ink); }
+  .itens time { flex: none; font-size: 12px; color: #6b6b7b; }
+  .itens .papel { flex: none; width: 18px; height: 18px; color: #2e7d32; }
+  .itens .papel.enviou { color: #c2185b; }
+  .itens .btn { height: 40px; padding: 0 16px; font-size: 13px; border: 1px solid var(--brand); background: #fff; color: var(--brand); }
+  .foto { position: relative; overflow: hidden; flex: none; width: 60px; height: 60px; border-radius: 12px; background: var(--brand-light); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+  .foto img.recortada { inset: auto; max-width: none; object-fit: fill; }
+  .estado { text-align: center; padding: 24px 0; }
+  [hidden] { display: none !important; }
+
+  /* Aviso rápido (equivalente ao Snackbar) */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 100;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
+    color: #fff; font-size: 14px; line-height: 1.4; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity .2s, transform .2s;
+  }
+  .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+  .toast-erro { background: var(--erro); }
+  .toast-sucesso { background: var(--sucesso); }
+  .toast-info { background: var(--ink); }
+
+  /* Rodapé (igual à home) */
+  footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
+  .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+  .footer-grid ul { list-style: none; }
+  .footer-grid li { margin-bottom: 8px; }
+  .footer-grid a:hover { color: var(--brand); }
+  .copyright {
+    border-top: 1px solid var(--line); padding-top: 20px;
+    font-size: 12px; color: var(--muted); text-align: center;
+  }
+
+  /* Celular */
+  @media (max-width: 860px) {
+    .menu-btn { display: block; }
+    .nav-links {
+      display: none; position: absolute; top: 68px; left: 0; right: 0;
+      flex-direction: column; align-items: stretch; gap: 0;
+      background: #ffffff; border-bottom: 1px solid var(--line);
+      padding: 8px 20px 16px;
+    }
+    .nav-links li a { display: block; padding: 12px 0; }
+    .nav-links li .com-icone { display: flex; }
+    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
+    .footer-grid { grid-template-columns: 1fr; text-align: center; }
+    #menu-toggle:checked ~ .nav-links { display: flex; }
+  }
+  @media (max-width: 560px) {
+    main { padding: 20px 12px 40px; }
+    .dlg-botoes { flex-wrap: wrap-reverse; }
+    .dlg-botoes .btn { flex: 1; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="container nav">
+    <a class="nav-logo" href="/perfil/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <input type="checkbox" id="menu-toggle"/>
+    <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+    <ul class="nav-links">
+      <li><a href="/perfil/">Meus pets</a></li>
+      <li><a class="com-icone" href="/perfil/novo/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</a></li>
+      <li><a class="com-icone" href="/perfil/configuracoes/" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12,8a4,4 0,1 0,4 4A4,4 0,0 0,12 8ZM12,14a2,2 0,1 1,2 -2A2,2 0,0 1,12 14Z"/><path d="M21.294,13.9l-0.444,-0.256a9.1,9.1 0,0 0,0 -3.29l0.444,-0.256a3,3 0,1 0,-3 -5.2l-0.445,0.257A8.977,8.977 0,0 0,15 3.513L15,3A3,3 0,0 0,9 3v0.513A8.977,8.977 0,0 0,6.152 5.159L5.705,4.9a3,3 0,0 0,-3 5.2l0.444,0.256a9.1,9.1 0,0 0,0 3.29l-0.444,0.256a3,3 0,1 0,3 5.2l0.445,-0.257A8.977,8.977 0,0 0,9 20.487L9,21a3,3 0,0 0,6 0v-0.513a8.977,8.977 0,0 0,2.848 -1.646l0.447,0.258a3,3 0,0 0,3 -5.2ZM18.746,10.124a7.048,7.048 0,0 1,0 3.75,1 1,0 0,0 0.464,1.133l1.084,0.626a1,1 0,0 1,-1 1.733l-1.086,-0.628a1,1 0,0 0,-1.215 0.165,6.984 6.984,0 0,1 -3.243,1.875 1,1 0,0 0,-0.751 0.969L12.999,21a1,1 0,0 1,-2 0L10.999,19.748a1,1 0,0 0,-0.751 -0.969A6.984,6.984 0,0 1,7.006 16.9a1,1 0,0 0,-1.215 -0.165l-1.084,0.627a1,1 0,1 1,-1 -1.732l1.084,-0.626a1,1 0,0 0,0.464 -1.133,7.048 7.048,0 0,1 0,-3.75A1,1 0,0 0,4.79 8.992L3.706,8.366a1,1 0,0 1,1 -1.733l1.086,0.628A1,1 0,0 0,7.006 7.1a6.984,6.984 0,0 1,3.243 -1.875A1,1 0,0 0,11 4.252L11,3a1,1 0,0 1,2 0L13,4.252a1,1 0,0 0,0.751 0.969A6.984,6.984 0,0 1,16.994 7.1a1,1 0,0 0,1.215 0.165l1.084,-0.627a1,1 0,1 1,1 1.732l-1.084,0.626A1,1 0,0 0,18.746 10.125Z"/></svg>Configurações</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <h1>Configurações</h1>
+  <div id="opcoes" hidden>
+    <section class="grupo" aria-labelledby="g-conta">
+      <h2 id="g-conta">Conta</h2>
+      <div class="linhas">
+        <button type="button" class="linha" id="abrir-nome"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m19,0h-14a5.006,5.006 0,0 0,-5 5v14a5.006,5.006 0,0 0,5 5h14a5.006,5.006 0,0 0,5 -5v-14a5.006,5.006 0,0 0,-5 -5zM22,19a3,3 0,0 1,-3 3h-14a3,3 0,0 1,-3 -3v-14a3,3 0,0 1,3 -3h14a3,3 0,0 1,3 3zM18,9a1,1 0,0 1,-2 0,1 1,0 0,0 -1,-1h-2v8h1a1,1 0,0 1,0 2h-4a1,1 0,0 1,0 -2h1v-8h-2a1,1 0,0 0,-1 1,1 1,0 0,1 -2,0 3,3 0,0 1,3 -3h6a3,3 0,0 1,3 3z"/></svg><span>Alterar nome<small id="nome-atual"></small></span></button>
+        <div class="linha"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,1H5A5.006,5.006 0,0 0,0 6V18a5.006,5.006 0,0 0,5 5H19a5.006,5.006 0,0 0,5 -5V6A5.006,5.006 0,0 0,19 1ZM5,3H19a3,3 0,0 1,2.78 1.887l-7.658,7.659a3.007,3.007 0,0 1,-4.244 0L2.22,4.887A3,3 0,0 1,5 3ZM19,21H5a3,3 0,0 1,-3 -3V7.5L8.464,13.96a5.007,5.007 0,0 0,7.072 0L22,7.5V18A3,3 0,0 1,19 21Z"/></svg><span>E-mail<small id="email-atual"></small></span></div>
+        <button type="button" class="linha" id="abrir-senha"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m22,0h-2.172a2.978,2.978 0,0 0,-2.121 0.879l-8.361,8.36a7.537,7.537 0,1 0,5.415 5.415l1.239,-1.239v-2.415h3v-3h2.414l1.707,-1.707a2.983,2.983 0,0 0,0.879 -2.122v-2.171a2,2 0,0 0,-2 -2zM22,4.171a1,1 0,0 1,-0.293 0.708l-1.121,1.121h-3.586v3h-3v3.585l-1.545,1.545a5.64,5.64 0,0 1,0.545 2.37,5.5 5.5,0 1,1 -5.5,-5.5 4.236,4.236 0,0 1,2.369 0.544l9.252,-9.251a1.009,1.009 0,0 1,0.707 -0.293h2.172zM5,18a1,1 0,1 0,1 -1,1 1,0 0,0 -1,1z"/></svg><span>Alterar senha</span></button>
+        <button type="button" class="linha" id="abrir-historico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21,15L10.26,15c-0.8,0 -1.55,-0.31 -2.12,-0.88l-1.42,-1.41c-0.19,-0.19 -0.29,-0.44 -0.29,-0.71s0.11,-0.52 0.29,-0.71l1.42,-1.41c0.57,-0.57 1.32,-0.88 2.12,-0.88h10.74c1.65,0 3,1.35 3,3s-1.35,3 -3,3ZM8.85,12l0.71,0.71c0.19,0.19 0.44,0.29 0.71,0.29h10.74c0.55,0 1,-0.45 1,-1s-0.45,-1 -1,-1L10.26,11c-0.26,0 -0.52,0.11 -0.71,0.29h0l-0.71,0.71ZM18,6h-7.74c-0.8,0 -1.55,-0.31 -2.12,-0.88l-1.42,-1.41c-0.19,-0.19 -0.29,-0.44 -0.29,-0.71s0.11,-0.52 0.29,-0.71l1.42,-1.41c0.57,-0.57 1.32,-0.88 2.12,-0.88h7.74c1.65,0 3,1.35 3,3s-1.35,3 -3,3ZM8.85,3l0.71,0.71c0.19,0.19 0.44,0.29 0.71,0.29h7.74c0.55,0 1,-0.45 1,-1s-0.45,-1 -1,-1h-7.74c-0.26,0 -0.52,0.11 -0.71,0.29h0l-0.71,0.71ZM16,24h-5.74c-0.8,0 -1.55,-0.31 -2.12,-0.88l-1.42,-1.41c-0.19,-0.19 -0.29,-0.44 -0.29,-0.71s0.11,-0.52 0.29,-0.71l1.42,-1.41c0.57,-0.57 1.32,-0.88 2.12,-0.88h5.74c1.65,0 3,1.35 3,3s-1.35,3 -3,3ZM8.85,21l0.71,0.71c0.19,0.19 0.44,0.29 0.71,0.29h5.74c0.55,0 1,-0.45 1,-1s-0.45,-1 -1,-1h-5.74c-0.26,0 -0.52,0.11 -0.71,0.29h0l-0.71,0.71ZM2,19c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2ZM2,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2ZM2,1C0.9,1 0,1.9 0,3s0.9,2 2,2 2,-0.9 2,-2S3.1,1 2,1Z"/></svg><span>Histórico de Transferências</span></button>
+      </div>
+    </section>
+    <section class="grupo" aria-labelledby="g-seguranca">
+      <h2 id="g-seguranca">Segurança</h2>
+      <div class="linhas">
+        <button type="button" class="linha" id="abrir-bloqueados"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12,0C5.383,0 0,5.383 0,12s5.383,12 12,12 12,-5.383 12,-12S18.617,0 12,0ZM22,12c0,2.398 -0.85,4.6 -2.262,6.324l-5.817,-5.817c1.265,-0.693 2.079,-2.033 2.079,-3.507 0,-2.206 -1.794,-4 -4,-4 -1.474,0 -2.814,0.814 -3.507,2.079l-2.817,-2.817c1.725,-1.412 3.927,-2.262 6.324,-2.262 5.514,0 10,4.486 10,10ZM2,12c0,-2.398 0.85,-4.6 2.262,-6.324l14.062,14.062c-0.526,0.431 -1.099,0.805 -1.706,1.122l-5.751,-5.751c-2.463,0.471 -4.383,2.447 -4.783,4.934 -2.472,-1.822 -4.085,-4.745 -4.085,-8.045Z"/></svg><span>Usuários Bloqueados</span></button>
+      </div>
+    </section>
+    <section class="grupo" aria-labelledby="g-local">
+      <h2 id="g-local">Localização</h2>
+      <div class="linhas">
+        <a class="linha" href="/adocao/#local"><svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="M255.1,512.17l-14.87,-12.75C219.73,482.26 40.72,327.66 40.72,214.58c0,-118.4 95.98,-214.38 214.38,-214.38s214.38,95.98 214.38,214.38c0,113.08 -179.01,267.68 -199.42,284.93L255.1,512.17zM255.1,46.55c-92.75,0.1 -167.92,75.27 -168.02,168.02c0,71.04 110.13,184.53 168.02,236.47c57.89,-51.96 168.02,-165.52 168.02,-236.47C423.02,121.82 347.86,46.66 255.1,46.55z"/><path d="M255.1,299.55c-46.93,0 -84.98,-38.05 -84.98,-84.98s38.05,-84.98 84.98,-84.98s84.98,38.05 84.98,84.98S302.04,299.55 255.1,299.55zM255.1,172.09c-23.47,0 -42.49,19.02 -42.49,42.49s19.02,42.49 42.49,42.49s42.49,-19.02 42.49,-42.49S278.57,172.09 255.1,172.09z"/></svg><span>Local da busca<small id="local-atual"></small></span></a>
+      </div>
+    </section>
+    <section class="grupo" aria-labelledby="g-ajuda">
+      <h2 id="g-ajuda">Ajuda</h2>
+      <div class="linhas">
+        <button type="button" class="linha" id="abrir-suporte"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m20,0L4,0C1.794,0 0,1.794 0,4v12c0,2.206 1.794,4 4,4h2.923l3.749,3.156c0.382,0.34 0.861,0.509 1.337,0.508 0.468,0 0.931,-0.162 1.292,-0.484l3.847,-3.18h2.853c2.206,0 4,-1.794 4,-4L24.001,4c0,-2.206 -1.794,-4 -4,-4ZM22,16c0,1.103 -0.897,2 -2,2h-3.212c-0.232,0 -0.458,0.081 -0.637,0.229l-4.171,3.415 -4.048,-3.409c-0.181,-0.152 -0.409,-0.235 -0.645,-0.235h-3.288c-1.103,0 -2,-0.897 -2,-2L1.999,4c0,-1.103 0.897,-2 2,-2h16c1.103,0 2,0.897 2,2v12ZM13.5,16.5c0,0.828 -0.672,1.5 -1.5,1.5s-1.5,-0.672 -1.5,-1.5 0.672,-1.5 1.5,-1.5 1.5,0.672 1.5,1.5ZM15.864,6.951c0.49,1.898 -0.429,3.867 -2.186,4.68 -0.239,0.111 -0.679,0.64 -0.679,1.169v0.2c0,0.553 -0.447,1 -1,1s-1,-0.447 -1,-1v-0.2c0,-1.384 0.947,-2.57 1.838,-2.983 0.732,-0.339 1.385,-1.224 1.091,-2.365 -0.17,-0.656 -0.724,-1.21 -1.379,-1.379 -0.643,-0.169 -1.271,-0.043 -1.772,0.345 -0.494,0.383 -0.777,0.96 -0.777,1.583 0,0.553 -0.447,1 -1,1s-1,-0.447 -1,-1c0,-1.247 0.565,-2.4 1.553,-3.164 0.986,-0.766 2.262,-1.022 3.497,-0.7 1.358,0.35 2.464,1.455 2.814,2.815Z"/></svg><span>Suporte<small>Selecione o assunto e descreva sua mensagem</small></span></button>
+      </div>
+    </section>
+    <div class="linhas">
+      <button type="button" class="linha perigo" id="btn-sair"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m11.5,3c1.381,0 2.5,1.119 2.5,2.5s-1.119,2.5 -2.5,2.5 -2.5,-1.119 -2.5,-2.5 1.119,-2.5 2.5,-2.5ZM16.804,14.106l-1.433,-3.106h1.349c0.389,0 0.745,0.228 0.908,0.58l1.08,2.339c0.232,0.503 0.828,0.721 1.327,0.489 0.501,-0.231 0.72,-0.826 0.488,-1.327l-1.08,-2.34c-0.489,-1.058 -1.558,-1.741 -2.724,-1.741 0,0 -3.006,-0.01 -3.068,0 -0.76,0.071 -1.472,0.444 -1.98,1.023 -0.044,0.05 -1.441,2.474 -1.441,2.474 -0.178,0.311 -0.51,0.503 -0.868,0.503h-2.364c-0.552,0 -1,0.447 -1,1s0.448,1 1,1h2.364c1.072,0 2.069,-0.577 2.603,-1.508l0.222,-0.387 1.664,3.609 -1.728,1.411c-0.7,0.572 -1.102,1.42 -1.102,2.324v2.551c0,0.553 0.448,1 1,1s1,-0.447 1,-1v-2.551c0,-0.302 0.134,-0.585 0.367,-0.775l2.315,-1.89c1.191,-0.79 1.661,-2.31 1.099,-3.678ZM21,19h-2.339c-0.209,0 -0.41,-0.064 -0.581,-0.186 -0.45,-0.32 -1.074,-0.215 -1.395,0.234 -0.32,0.45 -0.215,1.074 0.235,1.395 0.511,0.364 1.113,0.557 1.74,0.557h2.339c0.552,0 1,-0.447 1,-1s-0.448,-1 -1,-1ZM15,2c1.654,0 3,1.346 3,3v1c0,0.553 0.448,1 1,1s1,-0.447 1,-1v-1c0,-2.757 -2.243,-5 -5,-5L6.002,0C3.246,0 1.002,2.242 1.002,4.999l-0.002,18.001c0,0.552 0.448,1 1,1s1,-0.447 1,-1l0.002,-18.001c0,-1.653 1.346,-2.999 3,-2.999h8.998Z"/></svg><span>Sair da Conta</span></button>
+      <button type="button" class="linha perigo" id="abrir-desativar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m22,14.537v-1.537c0,-2.206 -1.794,-4 -4,-4s-4,1.794 -4,4v1.537c-1.195,0.693 -2,1.986 -2,3.463v2c0,2.206 1.794,4 4,4h4c2.206,0 4,-1.794 4,-4v-2c0,-1.477 -0.805,-2.77 -2,-3.463ZM16,13c0,-1.103 0.897,-2 2,-2s2,0.897 2,2v1h-4v-1ZM22,20c0,1.103 -0.897,2 -2,2h-4c-1.103,0 -2,-0.897 -2,-2v-2c0,-1.103 0.897,-2 2,-2h4c1.103,0 2,0.897 2,2v2ZM19.5,19c0,0.828 -0.672,1.5 -1.5,1.5s-1.5,-0.672 -1.5,-1.5 0.672,-1.5 1.5,-1.5 1.5,0.672 1.5,1.5ZM8,12c3.309,0 6,-2.691 6,-6S11.309,0 8,0 2,2.691 2,6s2.691,6 6,6ZM8,2c2.206,0 4,1.794 4,4s-1.794,4 -4,4 -4,-1.794 -4,-4 1.794,-4 4,-4ZM9.99,15.211c-0.078,0.547 -0.583,0.929 -1.131,0.85 -0.284,-0.041 -0.574,-0.061 -0.859,-0.061 -3.309,0 -6,2.691 -6,6v1c0,0.552 -0.448,1 -1,1s-1,-0.448 -1,-1v-1c0,-4.411 3.589,-8 8,-8 0.379,0 0.763,0.027 1.141,0.081 0.547,0.078 0.927,0.584 0.85,1.131Z"/></svg><span>Desativar conta<small>Seus dados serão excluídos permanentemente após 30 dias. Você será desconectado.</small></span></button>
+    </div>
+  </div>
+</main>
+
+<dialog class="dlg" id="dlg-nome" aria-labelledby="t-nome">
+  <form novalidate>
+    <h2 id="t-nome">Alterar nome</h2>
+    <div class="campo">
+      <label for="nome">Novo nome</label>
+      <div class="campo-input"><input type="text" id="nome" autocomplete="name" autocapitalize="words" maxlength="80"/></div>
+      <p class="campo-erro" aria-live="polite"></p>
+    </div>
+    <p class="erro-geral" role="alert" hidden></p>
+    <div class="dlg-botoes"><button type="button" class="btn btn-texto" data-fechar>Cancelar</button><button type="submit" class="btn btn-primario">Salvar</button></div>
+  </form>
+</dialog>
+
+<dialog class="dlg" id="dlg-senha" aria-labelledby="t-senha">
+  <form novalidate>
+    <h2 id="t-senha">Alterar senha</h2>
+    <p>A nova senha vale também no app, que pode pedir para você entrar de novo.</p>
+    <input type="email" id="senha-email" autocomplete="username" hidden/>
+    <div class="campo">
+      <label for="senha-atual">Senha atual</label>
+      <div class="campo-input"><input type="password" id="senha-atual" autocomplete="current-password"/><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false">
+              <svg class="aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.4 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+            </button></div>
+      <p class="campo-erro" aria-live="polite"></p>
+    </div>
+    <div class="campo">
+      <label for="senha-nova">Nova senha</label>
+      <div class="campo-input"><input type="password" id="senha-nova" autocomplete="new-password"/><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false">
+              <svg class="aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.4 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+            </button></div>
+      <p class="campo-erro" aria-live="polite"></p>
+    </div>
+    <div class="campo">
+      <label for="senha-confirmar">Confirmar nova senha</label>
+      <div class="campo-input"><input type="password" id="senha-confirmar" autocomplete="new-password"/><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false">
+              <svg class="aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.4 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+            </button></div>
+      <p class="campo-erro" aria-live="polite"></p>
+    </div>
+    <div class="dlg-botoes"><button type="button" class="btn btn-texto" data-fechar>Cancelar</button><button type="submit" class="btn btn-primario">Salvar</button></div>
+  </form>
+</dialog>
+
+<dialog class="dlg" id="dlg-desativar" aria-labelledby="t-desativar">
+  <form novalidate>
+    <h2 id="t-desativar">Desativar conta</h2>
+    <p>Sua conta será desativada e você será desconectado. Se não entrar novamente em até 30 dias, a conta e todos os seus dados — perfil, pets, fotos e mensagens — serão excluídos permanentemente. Para cancelar, basta fazer login dentro desse prazo.</p>
+    <div class="campo" id="campo-desativar">
+      <label for="senha-desativar">Digite sua senha para confirmar</label>
+      <div class="campo-input"><input type="password" id="senha-desativar" autocomplete="current-password"/><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false">
+              <svg class="aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.4 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+            </button></div>
+      <p class="campo-erro" aria-live="polite"></p>
+    </div>
+    <p class="erro-geral" role="alert" hidden></p>
+    <div class="dlg-botoes"><button type="button" class="btn btn-texto" data-fechar autofocus>Cancelar</button><button type="submit" class="btn btn-perigo">Desativar conta</button></div>
+  </form>
+</dialog>
+
+<dialog class="dlg larga" id="dlg-suporte" aria-labelledby="t-suporte">
+  <form novalidate>
+    <h2 id="t-suporte">Como podemos ajudar?</h2>
+    <fieldset class="contas">
+      <legend>Assunto</legend>
+      <div class="assuntos">
+        <label><input type="radio" name="tipo" value="Problema"/><span>Problema</span></label>
+        <label><input type="radio" name="tipo" value="Dúvida"/><span>Dúvida</span></label>
+        <label><input type="radio" name="tipo" value="Sugestão"/><span>Sugestão</span></label>
+        <label><input type="radio" name="tipo" value="Elogio"/><span>Elogio</span></label>
+        <label><input type="radio" name="tipo" value="Outro"/><span>Outro</span></label>
+      </div>
+    </fieldset>
+    <div class="campo">
+      <label for="descricao">Mensagem</label>
+      <textarea id="descricao" maxlength="1000" placeholder="Descreva com detalhes…"></textarea>
+      <p class="campo-erro" aria-live="polite"></p>
+      <p class="dica"><span>Mínimo de 20 caracteres. Quanto mais detalhes, mais rápido conseguimos ajudar.</span><span id="contador">0/1000</span></p>
+    </div>
+    <p class="erro-geral" role="alert" hidden></p>
+    <div class="dlg-botoes"><button type="button" class="btn btn-texto" data-fechar>Cancelar</button><button type="submit" class="btn btn-primario">Enviar</button></div>
+  </form>
+</dialog>
+
+<dialog class="dlg larga" id="dlg-lista" aria-labelledby="t-lista">
+  <h2 id="t-lista"></h2>
+  <p class="estado" id="lista-estado" role="status"></p>
+  <ul class="itens" id="itens"></ul>
+  <div class="dlg-botoes"><button type="button" class="btn btn-texto" data-fechar>Fechar</button></div>
+</dialog>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <img src="/logotipo.svg" alt="Tinpety"/>
+        <p>A rede social do seu pet.</p>
+      </div>
+      <div>
+        <h4>Documentos</h4>
+        <ul>
+          <li><a href="/privacidade/">Política de Privacidade e Termos de Uso</a></li>
+          <li><a href="/seguranca-infantil/">Padrões de Segurança Infantil</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contato</h4>
+        <ul>
+          <li><a href="mailto:suporte@tinpety.com">suporte@tinpety.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
+  </div>
+</footer>
+
+<script>
+  // Dificulta copiar as fotos do histórico, como nas outras páginas
+  ['dragstart', 'contextmenu'].forEach(function (tipo) {
+    document.addEventListener(tipo, function (e) {
+      if (e.target.closest && e.target.closest('.foto')) e.preventDefault();
+    });
+  });
+</script>
+
+<script type="module">
+  import {
+    observarSessao, sair, temSenha, alterarNome, alterarSenha, desativarConta, enviarSuporte, buscarListaBloqueados,
+    desbloquear, buscarHistoricoTransferencias, aplicarRecorte, ativarOlhoSenha, limparErroAoDigitar, erroCampo,
+    dialogo, toast, NOME_MIN, SENHA_MIN, MSG,
+  } from '/conta/conta.js?v=11';
+
+  const $ = (id) => document.getElementById(id);
+  let sessao = null;
+  let saindo = false;
+
+  // ── Diálogos com formulário ──────────────────────────────────────────
+  let ocupado = false;
+  for (const d of document.querySelectorAll('dialog')) {
+    d.addEventListener('cancel', (e) => { if (ocupado) e.preventDefault(); });
+    d.querySelector('[data-fechar]').addEventListener('click', () => d.close());
+    // Senhas não ficam na página depois de fechar
+    d.addEventListener('close', () => {
+      const aviso = d.querySelector('#toast');
+      if (aviso) document.body.append(aviso);
+      for (const i of d.querySelectorAll('.campo-input:has(.olho) input')) { i.value = ''; i.type = 'password'; }
+      for (const o of d.querySelectorAll('.olho')) { o.setAttribute('aria-pressed', 'false'); o.setAttribute('aria-label', 'Mostrar senha'); }
+    });
+  }
+  ativarOlhoSenha();
+  limparErroAoDigitar(...document.querySelectorAll('.campo input, .campo textarea'));
+
+  function abrir(dlg) {
+    dlg.querySelectorAll('.campo input, .campo textarea').forEach((i) => erroCampo(i, null));
+    erroGeral(dlg, '');
+    dlg.showModal();
+  }
+  function erroGeral(dlg, texto) {
+    const p = dlg.querySelector('.erro-geral');
+    if (p) { p.textContent = texto; p.hidden = !texto; }
+  }
+  /** `acao` devolve true para fechar o diálogo, com `sucesso` como aviso. */
+  function aoEnviar(dlg, { ocupadoTexto, sucesso, falha, acao }) {
+    const form = dlg.querySelector('form');
+    const botao = form.querySelector('[type="submit"]');
+    const texto = botao.textContent;
+    form.addEventListener('input', () => erroGeral(dlg, ''));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (ocupado) return;
+      erroGeral(dlg, '');
+      const controles = form.querySelectorAll('button, input, textarea');
+      let ok = false;
+      try {
+        ok = await acao(() => {
+          ocupado = true;
+          controles.forEach((c) => { c.disabled = true; });
+          botao.textContent = ocupadoTexto;
+        });
+      } catch (erro) {
+        console.error(erro);
+        erroGeral(dlg, falha);
+      }
+      ocupado = false;
+      controles.forEach((c) => { c.disabled = false; });
+      botao.textContent = texto;
+      if (ok) { dlg.close(); if (sucesso) toast(sucesso, 'sucesso'); }
+      else form.querySelector('.com-erro input, .com-erro textarea')?.focus();
+    });
+  }
+
+  // ── Conta ────────────────────────────────────────────────────────────
+  $('abrir-nome').addEventListener('click', () => { $('nome').value = sessao.nome; abrir($('dlg-nome')); });
+  aoEnviar($('dlg-nome'), {
+    ocupadoTexto: 'Salvando…', sucesso: 'Nome atualizado com sucesso', falha: 'Erro ao atualizar nome. Verifique sua conexão e tente novamente.',
+    acao: async (ocupar) => {
+      const nome = $('nome').value.trim();
+      if (nome.length < NOME_MIN) { erroCampo($('nome'), nome ? MSG.nomeCurto : 'O nome não pode ficar em branco'); return false; }
+      ocupar();
+      if (nome !== sessao.nome) await alterarNome(sessao.uid, nome);
+      sessao.nome = nome;
+      $('nome-atual').textContent = nome;
+      return true;
+    },
+  });
+
+  $('abrir-senha').addEventListener('click', () => abrir($('dlg-senha')));
+  aoEnviar($('dlg-senha'), {
+    ocupadoTexto: 'Salvando…', sucesso: 'Senha alterada com sucesso',
+    acao: async (ocupar) => {
+      const [atual, nova, conf] = ['senha-atual', 'senha-nova', 'senha-confirmar'].map((id) => $(id).value);
+      erroCampo($('senha-atual'), atual ? null : MSG.senhaObrigatoria);
+      erroCampo($('senha-nova'), nova.length < SENHA_MIN ? `A senha deve ter pelo menos ${SENHA_MIN} caracteres` : null);
+      erroCampo($('senha-confirmar'), nova.length >= SENHA_MIN && nova !== conf ? 'As senhas não coincidem' : null);
+      if ($('dlg-senha').querySelector('.com-erro')) return false;
+      ocupar();
+      const r = await alterarSenha(atual, nova);
+      if (r?.erroAtual) erroCampo($('senha-atual'), r.erroAtual);
+      if (r?.erroNova) erroCampo($('senha-nova'), r.erroNova);
+      return !r;
+    },
+  });
+
+  $('abrir-desativar').addEventListener('click', () => {
+    $('campo-desativar').hidden = !temSenha();
+    abrir($('dlg-desativar'));
+  });
+  aoEnviar($('dlg-desativar'), {
+    ocupadoTexto: 'Desativando…',
+    acao: async (ocupar) => {
+      const campo = $('senha-desativar');
+      const senha = temSenha() ? campo.value : null;
+      if (senha === '') { erroCampo(campo, MSG.senhaObrigatoria); return false; }
+      ocupar();
+      saindo = true;
+      const erro = await desativarConta(sessao.uid, senha);
+      if (!erro) {
+        $('dlg-desativar').close();
+        await dialogo({
+          titulo: 'Conta desativada', mensagem: 'Até logo! Se mudar de ideia, entre novamente em até 30 dias para reativar sua conta.',
+          botoes: [{ id: 'ok', texto: 'OK', principal: true }],
+        });
+        location.replace('/');
+        return false;
+      }
+      saindo = false;
+      if (senha !== null && !erro.startsWith('Erro ao desativar')) erroCampo(campo, erro);
+      else erroGeral($('dlg-desativar'), erro);
+      return false;
+    },
+  });
+
+  $('btn-sair').addEventListener('click', async () => {
+    const r = await dialogo({
+      titulo: 'Sair da Conta', mensagem: 'Tem certeza que deseja sair da sua conta?',
+      botoes: [{ id: 'nao', texto: 'Cancelar' }, { id: 'sim', texto: 'Sair', principal: true }],
+    });
+    if (r !== 'sim') return;
+    saindo = true;
+    try { await sair(); location.replace('/entrar/'); } catch (e) { console.error(e); saindo = false; toast(MSG.erroInesperado); }
+  });
+
+  // ── Suporte ──────────────────────────────────────────────────────────
+  $('abrir-suporte').addEventListener('click', () => abrir($('dlg-suporte')));
+  $('descricao').addEventListener('input', () => { $('contador').textContent = `${$('descricao').value.length}/1000`; });
+  aoEnviar($('dlg-suporte'), {
+    ocupadoTexto: 'Enviando…', sucesso: 'Mensagem enviada! Entraremos em contato em breve.', falha: 'Erro ao enviar. Verifique sua conexão e tente novamente.',
+    acao: async (ocupar) => {
+      const form = $('dlg-suporte').querySelector('form');
+      const tipo = form.elements.tipo.value;
+      const descricao = $('descricao').value.trim();
+      erroCampo($('descricao'), descricao.length < 20 ? 'A mensagem deve ter pelo menos 20 caracteres' : null);
+      if (!tipo) erroGeral($('dlg-suporte'), 'Selecione um assunto antes de enviar');
+      if (!tipo || descricao.length < 20) return false;
+      ocupar();
+      await enviarSuporte(sessao, tipo, descricao);
+      form.reset();
+      $('contador').textContent = '0/1000';
+      return true;
+    },
+  });
+
+  // ── Listas: histórico e bloqueados ───────────────────────────────────
+  const criar = (tag, classe, texto) => {
+    const el = document.createElement(tag);
+    if (classe) el.className = classe;
+    if (texto) el.textContent = texto;
+    return el;
+  };
+  let pedido = 0;
+  async function abrirLista(titulo, vazio, buscar, cartao) {
+    const meu = ++pedido;
+    $('t-lista').textContent = titulo;
+    $('itens').replaceChildren();
+    const estado = (t) => { $('lista-estado').textContent = t; $('lista-estado').hidden = !t; };
+    estado('Carregando…');
+    if (!$('dlg-lista').open) $('dlg-lista').showModal();
+    try {
+      const lista = await buscar();
+      if (meu !== pedido) return;
+      $('itens').replaceChildren(...lista.map(cartao));
+      estado(lista.length ? '' : vazio);
+    } catch (e) {
+      console.error(e);
+      if (meu === pedido) estado('Não foi possível carregar. Verifique sua conexão e tente novamente.');
+    }
+  }
+
+  const PAPEL = {
+    enviou: '<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="M82.49,369.83C75.02,338.41 77.72,302.48 88.47,272.16C95.68,251.8 107.69,231.66 122.07,215.52C124.73,212.54 127.04,209.1 129.78,206.18C131.02,204.87 133.08,203.73 134.4,202.42C147.18,190.44 161.8,180.38 177.44,172.53C196.64,162.44 213.32,183.46 201.04,199.84C196.21,204.48 189.6,206.45 184.07,210.12C180.71,212.35 177.01,214.29 173.72,216.61C157.09,228.53 143.24,243.9 133.1,261.67C120.33,284.06 113.84,309.48 114.32,335.25C114.73,366.08 126.64,398.99 146.6,422.67C157.92,436 171.49,447.24 186.69,455.9C203.54,465.3 222.11,471.2 241.29,473.25C243.19,473.44 245.88,473.3 247.55,473.58C253.65,474.59 258.86,474.72 265.01,473.64C266.62,473.35 269.38,473.46 271.25,473.28C279.83,472.4 288.31,470.73 296.59,468.31C335.93,456.91 368.25,428.59 385.32,391.51C395.07,370.34 399.57,347.13 398.42,323.85C397.36,305.25 390.58,281.66 381.91,265.18C370.66,243.82 350.48,221.87 329.15,210.25C329.29,208.6 328.79,207.88 327.24,207.43C326.21,207.69 326.69,207.46 325.85,208.29C318.24,204.02 310.7,201.88 308.03,192.56C305.38,183.27 311.41,173.04 320.61,170.43C327.72,168.41 333.55,171.63 339.66,174.84C343.26,176.74 346.81,178.72 350.31,180.79C362.81,188.12 375.83,199.54 385.9,210.02C447.87,274.52 450.87,379.7 392.35,447.45C390.58,449.5 388.83,451.71 386.99,453.7C363.02,479.17 332.14,497.11 298.14,505.34C293.12,506.6 289.01,507.18 283.94,507.97C250.64,513.24 216.52,508.99 185.53,495.7C172.27,490 159.17,481.78 147.76,473.01C115.74,448.56 93.01,413.93 83.33,374.82C83.07,373.78 82.84,372.71 82.58,371.65C83.16,371.13 83.43,371 83.6,370.24C83.29,369.3 83.13,368.59 82.9,367.63C82.69,368.35 82.61,369.08 82.49,369.83Z"/><path d="M274.5,49.37L274.2,283.26L274.2,333.45C274.2,338.79 274.83,360.08 273.54,363.67C272.08,367.73 267.85,371.85 264,373.68C259.1,376.02 254.98,375.97 249.9,374.17C245.66,372.66 240,366.81 238.8,362.38C237.86,358.9 238.49,349.46 238.49,345.32L238.48,306.13L238.49,126.24C238.49,120.26 238.82,51.78 238.11,50.26C236.83,50.48 232.96,54.85 231.74,56.05L216.45,71.31L178.03,109.69L165.76,122C158.9,128.88 150.16,139.53 138.88,136.25C128.33,133.17 123.11,122.99 126.04,112.51C126.49,110.93 127.19,109.15 128.32,107.91C132.61,103.3 137.15,98.89 141.61,94.44L167.46,68.62L201.92,34.17C207.26,28.83 214.44,21.21 219.89,16.27C222.76,13.66 225.9,11.38 229.28,9.46C243.27,1.59 256.81,0.15 272.27,4.52C287.09,8.71 295.4,18.92 305.76,29.25L334.74,58.18L368.09,91.49C371.82,95.22 382.83,105.23 385,109.17C385.76,110.54 386.55,112.17 386.96,113.69C387.68,116.36 387.46,121.92 386.64,124.59C385.14,129.51 381.58,132.6 377.23,134.96L376.87,134.6L376.85,134.19C375.7,134.09 374.6,134.85 373.92,134.88C372.12,134.97 370.59,135.24 368.84,135.46C367.78,135.6 365.63,134.61 364.45,134.57C363.53,135.43 364.05,135.2 362.83,135.32C356.95,131.79 355.01,129.6 350.21,124.79L338.96,113.52L295.59,70.16L282.52,57.1C280.32,54.9 276.78,51.22 274.5,49.37Z"/><path d="M362.83,135.32C364.05,135.2 363.53,135.43 364.45,134.57C365.63,134.61 367.78,135.6 368.84,135.46C370.59,135.24 372.12,134.97 373.92,134.88C374.6,134.85 375.7,134.09 376.85,134.19L376.87,134.6L377.23,134.96C373.1,137 368.74,137.33 364.35,135.87C363.84,135.7 363.33,135.51 362.83,135.32Z"/><path d="M325.85,208.29C326.69,207.46 326.21,207.69 327.24,207.43C328.79,207.88 329.29,208.6 329.15,210.25C327.89,209.4 327.22,208.99 325.85,208.29Z"/><path d="M82.49,369.83C82.61,369.08 82.69,368.35 82.9,367.63C83.13,368.59 83.29,369.3 83.6,370.24C83.43,371 83.16,371.13 82.58,371.65C82.49,371.03 82.5,370.45 82.49,369.83Z"/></svg>',
+    recebeu: '<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="M429.51,142.17C436.98,173.59 434.28,209.52 423.53,239.84C416.32,260.2 404.31,280.34 389.93,296.48C387.27,299.46 384.96,302.9 382.22,305.82C380.98,307.13 378.92,308.27 377.6,309.58C364.82,321.56 350.2,331.62 334.56,339.47C315.36,349.56 298.68,328.54 310.96,312.16C315.79,307.52 322.4,305.55 327.93,301.88C331.29,299.65 334.99,297.71 338.28,295.39C354.91,283.47 368.76,268.1 378.9,250.33C391.67,227.94 398.16,202.52 397.68,176.75C397.27,145.92 385.36,113.01 365.4,89.33C354.08,76 340.51,64.76 325.31,56.1C308.46,46.7 289.89,40.8 270.71,38.75C268.81,38.56 266.13,38.7 264.45,38.42C258.35,37.41 253.14,37.28 246.99,38.36C245.38,38.65 242.62,38.54 240.75,38.72C232.17,39.6 223.69,41.27 215.41,43.69C176.07,55.09 143.75,83.41 126.68,120.49C116.93,141.66 112.43,164.87 113.58,188.15C114.64,206.75 121.42,230.34 130.09,246.82C141.34,268.18 161.52,290.13 182.85,301.75C182.71,303.4 183.21,304.13 184.76,304.57C185.79,304.31 185.31,304.54 186.15,303.71C193.76,307.98 201.3,310.12 203.97,319.44C206.63,328.73 200.59,338.96 191.39,341.57C184.28,343.59 178.45,340.37 172.34,337.16C168.74,335.26 165.19,333.28 161.69,331.21C149.19,323.88 136.17,312.46 126.1,301.98C64.13,237.48 61.13,132.3 119.65,64.55C121.42,62.5 123.17,60.29 125.01,58.3C148.98,32.83 179.86,14.89 213.86,6.66C218.88,5.4 222.99,4.82 228.06,4.03C261.36,-1.24 295.48,3.01 326.47,16.3C339.73,22 352.83,30.22 364.24,38.99C396.26,63.44 418.99,98.07 428.67,137.18C428.93,138.22 429.16,139.29 429.42,140.35C428.84,140.87 428.57,141 428.4,141.76C428.71,142.7 428.87,143.41 429.1,144.37C429.31,143.65 429.39,142.92 429.51,142.17Z"/><path d="M237.5,462.63L237.8,228.74L237.8,178.55C237.8,173.21 237.17,151.92 238.46,148.33C239.92,144.27 244.15,140.15 248,138.32C252.9,135.98 257.02,136.03 262.1,137.83C266.34,139.34 272,145.19 273.2,149.63C274.14,153.1 273.51,162.54 273.51,166.68L273.52,205.87L273.51,385.76C273.51,391.74 273.18,460.22 273.89,461.74C275.17,461.52 279.04,457.15 280.26,455.95L295.55,440.69L333.97,402.31L346.24,390C353.1,383.12 361.84,372.47 373.12,375.75C383.67,378.83 388.89,389.01 385.96,399.49C385.51,401.07 384.81,402.85 383.68,404.09C379.39,408.7 374.85,413.11 370.39,417.56L344.54,443.38L310.08,477.83C304.74,483.17 297.56,490.79 292.11,495.73C289.24,498.34 286.1,500.62 282.72,502.54C268.73,510.41 255.19,511.85 239.73,507.48C224.91,503.29 216.6,493.08 206.24,482.75L177.26,453.82L143.91,420.51C140.18,416.78 129.17,406.77 127,402.83C126.24,401.46 125.45,399.83 125.04,398.31C124.32,395.64 124.54,390.08 125.36,387.41C126.86,382.49 130.42,379.4 134.77,377.04L135.13,377.4L135.15,377.81C136.3,377.91 137.4,377.15 138.08,377.11C139.88,377.03 141.41,376.76 143.16,376.54C144.22,376.4 146.37,377.39 147.55,377.42C148.47,376.57 147.95,376.8 149.17,376.68C155.05,380.21 156.99,382.4 161.79,387.21L173.04,398.48L216.41,441.84L229.48,454.9C231.68,457.1 235.22,460.78 237.5,462.63Z"/><path d="M149.17,376.68C147.95,376.8 148.47,376.57 147.55,377.42C146.37,377.39 144.22,376.4 143.16,376.54C141.41,376.76 139.88,377.03 138.08,377.11C137.4,377.15 136.3,377.91 135.15,377.81L135.13,377.4L134.77,377.04C138.9,375 143.26,374.67 147.65,376.13C148.16,376.3 148.67,376.49 149.17,376.68Z"/><path d="M186.15,303.71C185.31,304.54 185.79,304.31 184.76,304.57C183.21,304.13 182.71,303.4 182.85,301.75C184.11,302.6 184.78,303.01 186.15,303.71Z"/><path d="M429.51,142.17C429.39,142.92 429.31,143.65 429.1,144.37C428.87,143.41 428.71,142.7 428.4,141.76C428.57,141 428.84,140.87 429.42,140.35C429.51,140.97 429.5,141.55 429.51,142.17Z"/></svg>',
+  };
+  $('abrir-historico').addEventListener('click', () => abrirLista(
+    'Histórico de Transferências', 'Nenhuma transferência concluída ainda.', () => buscarHistoricoTransferencias(sessao.uid), (t) => {
+      const li = criar('li');
+      const nome = t.nomePet || '—';
+      const foto = criar('div', 'foto');
+      const inicial = nome.trim().charAt(0).toUpperCase();
+      if (/^https?:\/\//.test(t.imageUrl || '')) {
+        const img = criar('img');
+        img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = t.imageUrl;
+        img.addEventListener('error', () => { foto.textContent = inicial; }, { once: true });
+        aplicarRecorte(img, t.recorte);
+        foto.append(img);
+      } else foto.textContent = inicial;
+      const info = criar('div', 'info');
+      info.append(criar('strong', '', nome));
+      if (t.nomeComumPet) info.append(criar('div', '', t.nomeComumPet));
+      info.append(criar('div', '', `${t.doadorNome || t.doadorEmail || '—'} → ${t.recebedorNome || t.recebedorEmail || '—'}`));
+      const a = criar('a');
+      a.href = `/perfil/pet/?id=${encodeURIComponent(t.petId || '')}`;
+      a.append(foto, info);
+      const papel = criar('span', `papel ${t.enviou ? 'enviou' : 'recebeu'}`);
+      papel.innerHTML = t.enviou ? PAPEL.enviou : PAPEL.recebeu;
+      papel.setAttribute('role', 'img');
+      papel.setAttribute('aria-label', t.enviou ? 'Você enviou' : 'Você recebeu');
+      papel.title = t.enviou ? 'Você enviou' : 'Você recebeu';
+      li.append(a, papel, criar('time', '', t.quando ? t.quando.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—'));
+      return li;
+    }));
+
+  $('abrir-bloqueados').addEventListener('click', () => abrirLista(
+    'Usuários Bloqueados', 'Nenhum usuário bloqueado', () => buscarListaBloqueados(sessao.uid), (u) => {
+      const li = criar('li');
+      const info = criar('div', 'info');
+      info.append(criar('strong', '', u.nome), u.quando ? `Bloqueado em ${u.quando.toLocaleDateString('pt-BR')}` : '—');
+      const b = criar('button', 'btn', 'Desbloquear');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Desbloquear ${u.nome}`);
+      b.addEventListener('click', async () => {
+        const r = await dialogo({
+          titulo: 'Desbloquear usuário', mensagem: `Deseja desbloquear ${u.nome}? Vocês poderão interagir novamente.`,
+          botoes: [{ id: 'nao', texto: 'Cancelar' }, { id: 'sim', texto: 'Desbloquear', principal: true }],
+        });
+        if (r !== 'sim') return;
+        b.disabled = true;
+        try {
+          await desbloquear(sessao.uid, u.id);
+          li.remove();
+          if (!$('itens').children.length) { $('lista-estado').textContent = 'Nenhum usuário bloqueado'; $('lista-estado').hidden = false; }
+          toast('Usuário desbloqueado com sucesso', 'sucesso');
+        } catch (e) { console.error(e); b.disabled = false; toast('Erro ao desbloquear usuário'); }
+      });
+      li.append(info, b);
+      return li;
+    }));
+
+  // ── Início ───────────────────────────────────────────────────────────
+  function mostrarLocal() {
+    let g = null;
+    try { g = JSON.parse(localStorage.getItem('tinpety_local')); } catch { /* sem local */ }
+    $('local-atual').textContent = g?.rotulo || (g?.gps ? 'Localização deste aparelho' : 'Melhora a busca de pets próximos a você');
+  }
+  window.addEventListener('pageshow', mostrarLocal);
+  observarSessao((s) => {
+    if (!s) {
+      if (!saindo) location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname));
+      return;
+    }
+    sessao = s;
+    $('nome-atual').textContent = s.nome;
+    $('email-atual').textContent = s.email || '—';
+    $('senha-email').value = s.email || '';
+    $('abrir-senha').hidden = !temSenha();
+    mostrarLocal();
+    $('opcoes').hidden = false;
+  });
+</script>
+
+</body>
+</html>

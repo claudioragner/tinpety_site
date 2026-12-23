@@ -9,7 +9,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebas
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, sendEmailVerification, signInWithPopup, GoogleAuthProvider,
-  linkWithCredential, signOut, deleteUser, connectAuthEmulator,
+  linkWithCredential, EmailAuthProvider, reauthenticateWithCredential, updatePassword, signOut, deleteUser, connectAuthEmulator,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField,
@@ -361,6 +361,8 @@ export function observarSessao(cb) {
 export async function sair() {
   if (auth) await signOut(auth);
   marcarConectado(false);
+  // O que é desta pessoa não deve sobrar para quem usar o navegador depois
+  try { sessionStorage.removeItem('tinpety_adocao'); localStorage.removeItem('tinpety_local'); } catch { /* armazenamento bloqueado */ }
 }
 
 /**
@@ -386,7 +388,8 @@ async function concluirLogin(user) {
     });
     if (r !== 'sim') { await signOut(auth); return null; }
     await updateDoc(ref, { ativo: true, desativadoEm: deleteField(), ultimoAcesso: serverTimestamp() });
-    reativarPets(user.uid);
+    // Espera terminar: a página muda logo depois do login e cortaria a gravação
+    await comPrazo(() => reativarPets(user.uid)).catch((e) => console.warn('Falha ao reativar pets', e));
   }
 
   const atualizacao = { ultimoAcesso: serverTimestamp(), plataforma: PLATAFORMA };
@@ -817,6 +820,115 @@ export async function pedirFiliacao(pet, parente, tipo) {
  */
 export const excluirPet = (petId) => chamarFuncao('excluirPetSite', { petId },
   'Não foi possível concluir a exclusão. Verifique sua conexão e tente novamente.');
+
+// ─── Configurações (ConfiguracoesFragment e telas ligadas a ela) ─────────
+/** Sem conexão o Firestore espera para sempre em vez de falhar; aqui vira erro. */
+function comPrazo(acao, ms = 15000) {
+  if (navigator.onLine === false) return Promise.reject(new Error('sem conexão'));
+  return Promise.race([acao(), new Promise((_, erro) => setTimeout(() => erro(new Error('tempo esgotado')), ms))]);
+}
+
+/** Falso para quem entra só pelo Google: não há senha para trocar nem conferir. */
+export const temSenha = () => Boolean(auth.currentUser?.providerData.some((p) => p.providerId === 'password'));
+
+export const alterarNome = (uid, nome) => comPrazo(() => updateDoc(doc(db, 'usuarios', uid), { nome }));
+
+/** Confere a senha atual. Devolve null se estiver certa ou a mensagem do erro. */
+async function conferirSenha(senha) {
+  const user = auth.currentUser;
+  try {
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, senha));
+    return null;
+  } catch (e) {
+    return credencialInvalida(e) ? 'Senha atual incorreta' : mensagemErro(e);
+  }
+}
+
+/** Devolve null no sucesso, { erroAtual } ou { erroNova } com a mensagem do campo. */
+export async function alterarSenha(atual, nova) {
+  const erroAtual = await conferirSenha(atual);
+  if (erroAtual) return { erroAtual };
+  try {
+    await updatePassword(auth.currentUser, nova);
+    return null;
+  } catch (e) {
+    return { erroNova: mensagemErro(e) };
+  }
+}
+
+/**
+ * Desativa a conta e os pets e encerra a sessão; a exclusão definitiva é feita
+ * 30 dias depois pela função excluirContasDesativadas. `senha` é null para
+ * quem só usa o Google. Devolve null no sucesso ou a mensagem do erro.
+ */
+export async function desativarConta(uid, senha) {
+  if (senha !== null) {
+    const erro = await conferirSenha(senha);
+    if (erro) return erro;
+  }
+  fluxoEmAndamento = true;   // a página avisa e redireciona por conta própria
+  try {
+    await comPrazo(async () => {
+      const pets = (await getDocs(query(collection(db, 'pets'), where('userId', '==', uid)))).docs;
+      // A conta vai no último lote: se algo falhar antes, ela continua ativa
+      const grupos = pedacos(pets, 400);
+      if (!grupos.length) grupos.push([]);
+      for (const [i, grupo] of grupos.entries()) {
+        const lote = writeBatch(db);
+        for (const p of grupo) lote.update(p.ref, { ativo: false });
+        if (i === grupos.length - 1) lote.update(doc(db, 'usuarios', uid), { ativo: false, desativadoEm: serverTimestamp() });
+        await lote.commit();
+      }
+    });
+    await sair();
+    return null;
+  } catch (e) {
+    console.error('Erro ao desativar a conta', e);
+    fluxoEmAndamento = false;
+    return 'Erro ao desativar conta. Verifique sua conexão e tente novamente.';
+  }
+}
+
+/** Quem o usuário bloqueou: [{ id, nome, quando }], por nome. */
+export async function buscarListaBloqueados(uid) {
+  const snaps = await getDocs(collection(db, 'usuarios', uid, 'bloqueios'));
+  if (snaps.empty && snaps.metadata.fromCache) throw new Error('sem conexão');
+  const nomes = new Map();
+  const partes = await Promise.all(pedacos(snaps.docs.map((s) => s.id))
+    .map((c) => getDocs(query(collection(db, 'usuarios'), where(documentId(), 'in', c)))));
+  for (const r of partes) for (const s of r.docs) nomes.set(s.id, s.get('nome'));
+  return snaps.docs.map((s) => ({ id: s.id, nome: nomes.get(s.id) || '—', quando: s.get('bloqueadoEm')?.toDate?.() || null }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+/** Desfaz o bloqueio nas duas pontas (BloqueioHelper.desbloquear). */
+export function desbloquear(uid, outroId) {
+  const lote = writeBatch(db);
+  lote.delete(doc(db, 'usuarios', uid, 'bloqueios', outroId));
+  lote.delete(doc(db, 'usuarios', outroId, 'bloqueadoPor', uid));
+  return comPrazo(() => lote.commit());
+}
+
+/** Transferências concluídas em que o usuário foi doador ou recebedor, das mais recentes para as mais antigas. */
+export async function buscarHistoricoTransferencias(uid) {
+  const partes = await Promise.all(['doadorId', 'recebedorId'].map((campo) => (
+    getDocs(query(collection(db, 'transferencias'), where(campo, '==', uid), where('status', '==', 'aceito'))))));
+  if (partes.every((r) => r.empty && r.metadata.fromCache)) throw new Error('sem conexão');
+  const porId = new Map();
+  for (const r of partes) {
+    for (const s of r.docs) {
+      const d = s.data();
+      porId.set(s.id, { ...d, id: s.id, recorte: lerRecorte(d), enviou: d.doadorId === uid, quando: (d.atualizadoEm || d.criadoEm)?.toDate?.() || null });
+    }
+  }
+  return [...porId.values()].sort((a, b) => (b.quando || 0) - (a.quando || 0));
+}
+
+/** Mensagem para o suporte (SuporteFragment). */
+export const enviarSuporte = (sessao, tipo, descricao) => comPrazo(() => setDoc(doc(collection(db, 'suportes')), {
+  userId: sessao.uid, nomeUsuario: sessao.nome || 'Usuário', emailUsuario: sessao.email || '',
+  tipo, descricao, status: 'pendente', plataforma: PLATAFORMA, versaoApp: VERSAO_SITE, criadoEm: serverTimestamp(),
+}));
 
 // ─── Login com e-mail e senha ────────────────────────────────────────────
 /**

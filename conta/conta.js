@@ -14,7 +14,7 @@ import {
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField,
   collection, query, where, getDocs, writeBatch, onSnapshot, documentId, limit, limitToLast, orderBy,
-  arrayUnion, arrayRemove, connectFirestoreEmulator,
+  startAfter, arrayUnion, arrayRemove, connectFirestoreEmulator,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
 
@@ -363,7 +363,7 @@ export async function sair() {
   if (auth) await signOut(auth);
   marcarConectado(false);
   // O que é desta pessoa não deve sobrar para quem usar o navegador depois
-  try { sessionStorage.removeItem('tinpety_adocao'); localStorage.removeItem('tinpety_local'); } catch { /* armazenamento bloqueado */ }
+  try { sessionStorage.removeItem('tinpety_adocao'); sessionStorage.removeItem('tinpety_tinpet'); localStorage.removeItem('tinpety_local'); } catch { /* armazenamento bloqueado */ }
 }
 
 /**
@@ -636,6 +636,11 @@ export async function buscarAdocao(uid) {
   if (snaps.empty && snaps.metadata.fromCache) throw new Error('sem conexão');
   const pets = snaps.docs.map(petDe)
     .filter((p) => p.userId && p.userId !== uid && p.nome.trim() && !p.falecido && p.disponivelParaMatch !== false);
+  return semDonosInativos(pets);
+}
+
+/** Tira os pets de contas desativadas (DonoAtivoHelper). */
+async function semDonosInativos(pets) {
   const inativos = new Set();
   try {
     const donos = [...new Set(pets.map((p) => p.userId))];
@@ -1131,6 +1136,108 @@ export async function prepararConversaAdocao(sessao, petId) {
     souTutor: false, meuPet: null, pet: { id: p.id, nome: p.nome || 'Pet', imageUrl: p.imageUrl || '', recorte: p.recorte },
     ultima: '', quando: null, iniciada: false, oculta: false,
   };
+}
+
+// ─── Tinpet (TinpetFragment / TinpetViewModel) ───────────────────────────
+/** Compara textos livres sem acentos, espaços nem maiúsculas (PetUtils.normalizar). */
+export const chaveTexto = (t) => normalizar(t).replace(/[^a-z0-9]/g, '');
+/** 'macho', 'femea' ou o texto normalizado; o app já gravou o sexo de formas diferentes. */
+export function sexoDe(sexo) {
+  const k = chaveTexto(sexo);
+  return SEXOS.pai.includes(k) ? 'macho' : SEXOS.mae.includes(k) ? 'femea' : k;
+}
+const podeCombinar = (p) => p.ativo !== false && !p.falecido && p.adocaoPet !== true && Boolean(p.nome.trim() && (p.nomeCientifico || '').trim() && chaveTexto(p.sexoPet));
+
+/** Espécie igual, sexo diferente e, quando as duas estão preenchidas, a mesma raça. */
+export function saoCompativeis(a, b) {
+  const [racaA, racaB] = [chaveTexto(a.racaPet), chaveTexto(b.racaPet)];
+  return chaveTexto(a.nomeCientifico) === chaveTexto(b.nomeCientifico) && sexoDe(a.sexoPet) !== sexoDe(b.sexoPet) && (!racaA || !racaB || racaA === racaB);
+}
+
+/**
+ * O que define os pares do usuário: { temPets, meus, feitas, bloqueados, parentes }.
+ * `meus` são os pets que podem combinar; `feitas` tem "meuPet>outroPet" de cada
+ * curtida ou descarte; `parentes` são ancestrais, descendentes e irmãos deles.
+ */
+export async function prepararTinpet(uid) {
+  const [pets, interacoes, bloqueados] = await Promise.all([
+    getDocs(query(collection(db, 'pets'), where('userId', '==', uid))),
+    getDocs(query(collection(db, 'interacoes'), where('fromUserId', '==', uid))),
+    buscarBloqueados(uid),
+  ]);
+  if ([pets, interacoes].some((r) => r.empty && r.metadata.fromCache)) throw new Error('sem conexão');
+  const meus = pets.docs.map(petDe).filter(podeCombinar);
+  const pais = [...new Set(meus.flatMap((p) => [p.paiId, p.maeId]).filter(Boolean))];
+  const parentes = new Set(pais);
+
+  const descer = async () => {
+    const vistos = new Set(meus.map((p) => p.id));
+    for (let nivel = [...vistos]; nivel.length;) {
+      nivel = (await buscarFilhosDe(nivel)).map((p) => p.id).filter((id) => !vistos.has(id));
+      nivel.forEach((id) => { vistos.add(id); parentes.add(id); });
+    }
+  };
+  const subir = async () => {
+    const vistos = new Set(pais);
+    for (let nivel = pais; nivel.length;) {
+      nivel = [...new Set((await buscarPetsPorIds(nivel)).flatMap((p) => [p.paiId, p.maeId]))].filter((id) => id && !vistos.has(id));
+      nivel.forEach((id) => { vistos.add(id); parentes.add(id); });
+    }
+  };
+  const irmaos = async () => { (await buscarFilhosDe(pais)).forEach((p) => parentes.add(p.id)); };
+  await Promise.all([descer(), subir(), irmaos()]);
+
+  return {
+    temPets: !pets.empty, meus, bloqueados, parentes,
+    feitas: new Set(interacoes.docs.map((s) => `${s.get('fromPetId')}>${s.get('toPetId')}`)),
+  };
+}
+
+/** Início da busca: uma posição para cada grupo de até 30 espécies. */
+export const iniciarBuscaTinpet = (meus) => pedacos([...new Set(meus.map((p) => p.nomeCientifico.trim()))])
+  .map((especies) => ({ especies, depois: null, fim: false }));
+
+/**
+ * Próxima página (50 por grupo) dos pets que passam em `serve`, sem os de
+ * contas desativadas. Avança as posições em `busca`; acabou quando todas têm `fim`.
+ */
+export async function buscarPaginaTinpet(uid, busca, serve) {
+  const PAGINA = 50;
+  const abertos = busca.filter((g) => !g.fim);
+  const paginas = await Promise.all(abertos.map((g) => getDocs(query(collection(db, 'pets'), where('nomeCientifico', 'in', g.especies),
+    orderBy(documentId()), ...(g.depois ? [startAfter(g.depois)] : []), limit(PAGINA)))));
+  if (paginas.some((r) => r.metadata.fromCache && r.size < PAGINA)) throw new Error('sem conexão');
+  const pets = paginas.flatMap((r) => r.docs.map(petDe))
+    .filter((p) => p.userId && p.userId !== uid && podeCombinar(p) && String(p.imageUrl || '').trim() && serve(p));
+  const ativos = await semDonosInativos(pets);
+  paginas.forEach((r, i) => { abertos[i].fim = r.size < PAGINA; abertos[i].depois = r.docs.at(-1)?.id ?? abertos[i].depois; });
+  return ativos;
+}
+
+/** Grava a curtida ('like') ou o descarte ('dislike') com os campos do app e devolve o id. */
+export async function registrarInteracao(uid, meu, outro, tipo) {
+  const ref = doc(collection(db, 'interacoes'));
+  await setDoc(ref, {
+    interactionId: ref.id, fromPetId: meu.id, fromUserId: uid, toPetId: outro.id, toUserId: outro.userId,
+    interactionType: tipo, timestamp: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+/**
+ * Espera até 20 s pelo matchId que a função criarMatchAoCurtir anota na curtida
+ * quando ela é recíproca. Depois disso o match ainda chega pelo Chat.
+ */
+export function aguardarMatch(interacaoId, cb) {
+  let prazo = 0;
+  const parar = onSnapshot(doc(db, 'interacoes', interacaoId), (s) => {
+    const matchId = s.get('matchId');
+    if (!matchId) return;
+    clearTimeout(prazo);
+    parar();
+    cb(matchId);
+  }, (e) => console.warn('Escuta do match encerrada', e));
+  prazo = setTimeout(parar, 20000);
 }
 
 // ─── Login com e-mail e senha ────────────────────────────────────────────

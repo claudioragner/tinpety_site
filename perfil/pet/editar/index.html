@@ -385,7 +385,8 @@
     observarSessao, buscarPetsPorIds, buscarPerdido, buscarPedidosFiliacao, buscarCandidatos, impedimentoFiliacao,
     conflitoDeIdade, identificadorEmUso, formatarIdentificador, lerData, salvarPet, pedirFiliacao,
     aplicarRecorte, normalizar, erroCampo, limparErroAoDigitar, toast, MSG,
-  } from '/conta/conta.js?v=7';
+  } from '/conta/conta.js?v=8';
+  import { comSugestoes } from '/conta/componentes.js?v=1';
 
   const $ = (id) => document.getElementById(id);
   const petId = new URLSearchParams(location.search).get('id') || '';
@@ -441,57 +442,7 @@
     aplicarMascara();
   }
 
-  // ── Campo com sugestões ───────────────────────────────────────────────
-  /** `buscar(texto)` devolve [{ rotulo, detalhe, valor }]; `escolher(item)` preenche o campo. */
-  function comSugestoes(input, { minimo, espera, buscar, escolher, semResultado }) {
-    const ul = document.createElement('ul');
-    ul.className = 'sugestoes'; ul.id = `${input.id}-lista`; ul.hidden = true;
-    ul.setAttribute('role', 'listbox');
-    ul.setAttribute('aria-label', 'Sugestões');
-    input.after(ul);
-    let itens = [], ativo = -1, pedido = 0, timer = 0;
-    const fechar = () => { pedido++; clearTimeout(timer); ul.hidden = true; ativo = -1; itens = []; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
-    const pegar = (i) => { const it = itens[i]; fechar(); if (it) escolher(it); };
-    const destacar = (i) => {
-      ativo = i;
-      [...ul.children].forEach((li, k) => { li.setAttribute('aria-selected', String(k === i)); if (k === i) li.scrollIntoView({ block: 'nearest' }); });
-      input.setAttribute('aria-activedescendant', `${ul.id}-${i}`);
-    };
-    async function atualizar() {
-      const meu = ++pedido;
-      let achados;
-      try { achados = await buscar(input.value.trim()); } catch (e) { console.error(e); if (meu === pedido) { fechar(); toast(MSG.erroRede); } return; }
-      if (meu !== pedido || document.activeElement !== input) return;
-      itens = achados; ativo = -1;
-      if (!itens.length && !semResultado) { fechar(); return; }
-      ul.replaceChildren(...itens.map((it, i) => {
-        const li = document.createElement('li');
-        li.id = `${ul.id}-${i}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
-        li.textContent = it.rotulo;
-        if (it.detalhe) { const s = document.createElement('small'); s.textContent = it.detalhe; li.append(s); }
-        li.addEventListener('click', () => pegar(i));
-        return li;
-      }));
-      if (!itens.length) { const li = document.createElement('li'); li.className = 'nada'; li.textContent = semResultado; ul.append(li); }
-      ul.hidden = false; input.setAttribute('aria-expanded', 'true');
-    }
-    ul.addEventListener('pointerdown', (e) => e.preventDefault());   // não tira o foco do campo
-    ul.addEventListener('mousedown', (e) => e.preventDefault());
-    input.addEventListener('input', () => {
-      fechar();
-      if (input.value.trim().length >= minimo) timer = setTimeout(atualizar, espera);
-    });
-    input.addEventListener('blur', fechar);
-    input.addEventListener('keydown', (e) => {
-      if (ul.hidden) return;
-      if (e.key === 'Escape') { e.preventDefault(); fechar(); }
-      if (!itens.length) return;
-      if (e.key === 'ArrowDown') { e.preventDefault(); destacar((ativo + 1) % itens.length); }
-      if (e.key === 'ArrowUp') { e.preventDefault(); destacar((ativo <= 0 ? itens.length : ativo) - 1); }
-      if (e.key === 'Enter' && ativo >= 0) { e.preventDefault(); pegar(ativo); }
-    });
-  }
-
+  // ── Campos com sugestões ──────────────────────────────────────────────
   // Cidades: municípios do IBGE no formato gravado pelo app; texto livre também vale
   let cidades = null;
   async function carregarCidades() {
@@ -518,7 +469,7 @@
     const input = $(tipo);
     input.addEventListener('input', () => { parentes[tipo] = null; });
     comSugestoes(input, {
-      minimo: 2, espera: 400, semResultado: `${tipo === 'pai' ? 'Nenhum macho' : 'Nenhuma fêmea'} da mesma espécie, com idade para isso, usa esse identificador.`,
+      minimo: 2, espera: 400, aoFalhar: () => toast(MSG.erroRede), semResultado: `${tipo === 'pai' ? 'Nenhum macho' : 'Nenhuma fêmea'} da mesma espécie, com idade para isso, usa esse identificador.`,
       buscar: async (t) => (await buscarCandidatos(tipo, t, pet, dataDe('dataNascimento'))).map((c) => ({
         rotulo: `@${c.identificador}`, detalhe: [c.nome, c.tutor && `Tutor: ${c.tutor}`].filter(Boolean).join(' • '), valor: c,
       })),

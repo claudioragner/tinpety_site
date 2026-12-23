@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Adoção — Tinpety</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/png" href="/favicon.png?v=2"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #5c26ff;
+    --brand-dark: #4316d6;
+    --brand-light: #f1ecff;
+    --ink: #1a1a2e;
+    --text: #424254;
+    --muted: #8a8a9a;
+    --line: #ececf2;
+    --erro: #d32f2f;
+    --sucesso: #2e7d32;
+  }
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    color: #212121;
+    background: #ffffff;
+  }
+  header a, footer a { color: inherit; text-decoration: none; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cabeçalho e menu (igual à home) */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+  }
+  .nav-logo img { height: 34px; width: auto; display: block; }
+  /* Filtro no topo, como na barra do app: preenchido quando a busca está restrita */
+  .btn-filtro {
+    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; margin-right: -12px;
+    background: none; border: 0; border-radius: 999px; cursor: pointer; color: var(--brand); font: inherit; font-size: 14px; font-weight: 500;
+  }
+  .btn-filtro svg { width: 20px; height: 20px; }
+  .btn-filtro .cheio, .btn-filtro.ativo .vazado { display: none; }
+  .btn-filtro.ativo .cheio { display: block; }
+
+  /* Adoção (espelha o AdocaoFragment do app) */
+  main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 56px; min-height: calc(100vh - 126px); }
+  h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  h2 { font-size: 16px; color: var(--brand); text-align: center; margin: 0 0 14px; }
+  .local { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 6px; margin-bottom: 20px; font-size: 14px; color: var(--text); text-align: center; }
+  .local button { background: none; border: 0; padding: 8px 6px; cursor: pointer; font: inherit; font-weight: 600; color: var(--brand); text-decoration: underline; }
+  .secao { margin-bottom: 32px; }
+
+  .foto { position: relative; overflow: hidden; flex: none; border-radius: 12px; background: var(--brand-light); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; text-decoration: none; }
+  .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+  .foto img.recortada { inset: auto; max-width: none; object-fit: fill; }
+  .foto, a:has(img) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .icone { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: none; border: 0; border-radius: 50%; cursor: pointer; color: var(--brand); }
+  .icone svg { width: 22px; height: 22px; }
+  .icone.zap { color: #25d366; }
+
+  .perdidos { display: flex; gap: 12px; overflow-x: auto; list-style: none; padding-bottom: 8px; scroll-snap-type: x proximity; }
+  .perdidos li { flex: none; width: 300px; max-width: 86%; display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 16px; scroll-snap-align: start; }
+  .perdidos .foto { width: 88px; height: 88px; }
+  .perdidos .acoes { display: flex; flex-direction: column; }
+  .texto { flex: 1; min-width: 0; }
+  .texto strong { display: block; font-size: 15px; color: var(--brand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .texto span { display: block; font-size: 13px; line-height: 1.5; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+  .texto .linha { white-space: nowrap; }
+  .texto .visto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+
+  .lista { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; list-style: none; }
+  .lista li { min-width: 0; display: flex; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 10px 6px 10px 10px; }
+  .lista a.pet { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+  .lista .foto { width: 96px; height: 96px; }
+  .esqueleto .foto, .esqueleto .texto i {
+    background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
+    background-size: 200% 100%; animation: brilho 1.2s infinite linear;
+  }
+  .esqueleto { gap: 12px; }
+  .esqueleto .texto i { display: block; height: 12px; width: 70%; border-radius: 6px; margin: 8px 0; }
+  .esqueleto .texto i + i { width: 45%; }
+  @keyframes brilho { to { background-position: -200% 0; } }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 24px; border: 1px solid var(--brand); border-radius: 999px; cursor: pointer; background: var(--brand); color: #fff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; }
+  .btn.claro { background: #fff; color: var(--brand); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .painel { text-align: center; max-width: 420px; margin: 0 auto; padding: 24px 0; color: var(--text); }
+  .painel > img { width: 160px; height: 160px; margin-bottom: 16px; }
+  .painel p { font-size: 15px; line-height: 1.6; margin-bottom: 20px; }
+  .painel .botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .painel .ou { margin: 16px 0; font-size: 14px; color: #6b6b7b; }
+  .painel .nota { margin: 16px 0 0; font-size: 13px; color: #6b6b7b; }
+  .painel .btn-largo { width: 100%; }
+  .campo { position: relative; text-align: left; }
+  .campo > label, .rotulo { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .campo input, .campo select { width: 100%; height: 48px; padding: 0 14px; border: 1px solid #d5d5e0; border-radius: 12px; background: #fff; font: inherit; font-size: 16px; color: var(--ink); }
+  .campo input:focus, .campo select:focus { outline: 2px solid var(--brand); outline-offset: -1px; border-color: transparent; }
+  .sugestoes {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5;
+    list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(26, 26, 46, .16); max-height: 280px; overflow-y: auto; padding: 6px;
+  }
+  .sugestoes li { padding: 10px 12px; border-radius: 8px; font-size: 15px; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+  .sugestoes li small { display: block; font-size: 13px; color: #6b6b7b; margin-top: 2px; }
+  .sugestoes li[aria-selected="true"], .sugestoes li[role="option"]:hover { background: var(--brand-light); }
+  .sugestoes li.nada { cursor: default; color: #6b6b7b; font-size: 14px; }
+
+  /* Filtrar Animais (PetFilterDialogFragment) */
+  dialog { margin: auto; border: 0; border-radius: 20px; padding: 24px; width: 420px; max-width: calc(100vw - 24px); }
+  dialog::backdrop { background: rgba(26, 26, 46, 0.6); }
+  .topo-filtro { display: flex; align-items: center; justify-content: space-between; margin: -8px -10px 12px 0; }
+  .topo-filtro h2 { margin: 0; font-size: 18px; color: var(--ink); }
+  .topo-filtro button { font-size: 26px; line-height: 1; }
+  .bloco { border: 0; margin-bottom: 20px; min-width: 0; }
+  .sexos { display: flex; gap: 8px; }
+  .sexos label { flex: 1; cursor: pointer; }
+  .sexos input { position: absolute; opacity: 0; }
+  .sexos span { display: flex; align-items: center; justify-content: center; height: 44px; border: 1px solid #d5d5e0; border-radius: 12px; font-size: 15px; color: var(--ink); }
+  .sexos input:checked + span { border-color: var(--brand); background: var(--brand-light); color: var(--brand); font-weight: 600; }
+  .sexos input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .linha-distancia { display: flex; justify-content: space-between; }
+  .linha-distancia output { font-size: 14px; font-weight: 600; color: var(--brand); }
+  input[type="range"] { width: 100%; height: 32px; accent-color: var(--brand); cursor: pointer; }
+  .extremos { display: flex; justify-content: space-between; font-size: 12px; color: #6b6b7b; }
+  .botoes-filtro { display: flex; gap: 10px; }
+  .botoes-filtro .btn { flex: 1; }
+
+  .btn-filtro:focus-visible, .icone:focus-visible, .btn:focus-visible, .local button:focus-visible, .lista a.pet:focus-visible, a.foto:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  @media (hover: hover) {
+    .btn-filtro:hover, .icone:hover, .btn.claro:hover { background: var(--brand-light); }
+    .btn:not(.claro):not(:disabled):hover { background: var(--brand-dark); }
+    .lista a.pet:hover strong { text-decoration: underline; }
+  }
+  [hidden] { display: none !important; }
+
+  /* Barra inferior (bottom_nav_menu do app): só ícones, o da aba atual maior e preenchido */
+  .barra {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; height: 57px;
+    background: #ffffff; border-top: 1px solid var(--line);
+  }
+  .barra ul { display: flex; max-width: 560px; height: 100%; margin: 0 auto; list-style: none; }
+  .barra li { flex: 1; }
+  .barra a, .barra button {
+    display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
+    background: none; border: 0; cursor: pointer; color: var(--brand);
+  }
+  @media (hover: hover) { .barra a:hover, .barra button:hover { background: var(--brand-light); } }
+  .barra a:focus-visible, .barra button:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
+  .barra svg { width: 20px; height: 20px; }
+  .barra [aria-current="page"] svg { width: 24px; height: 24px; }
+  body { padding-bottom: 57px; }
+
+  /* Aviso rápido (equivalente ao Snackbar) */
+  .toast {
+    position: fixed; left: 50%; bottom: 73px; z-index: 100;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
+    color: #fff; font-size: 14px; line-height: 1.4; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity .2s, transform .2s;
+  }
+  .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+  .toast-erro { background: var(--erro); }
+  .toast-sucesso { background: var(--sucesso); }
+  .toast-info { background: var(--ink); }
+
+  /* Rodapé (igual à home) */
+  footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
+  .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+  .footer-grid ul { list-style: none; }
+  .footer-grid li { margin-bottom: 8px; }
+  .footer-grid a:hover { color: var(--brand); }
+  .copyright {
+    border-top: 1px solid var(--line); padding-top: 20px;
+    font-size: 12px; color: var(--muted); text-align: center;
+  }
+
+
+  /* Celular */
+  @media (max-width: 960px) { .lista { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 860px) { .footer-grid { grid-template-columns: 1fr; text-align: center; } }
+  @media (max-width: 640px) {
+    main { padding: 12px 12px 40px; }
+    .btn-filtro span { display: none; }
+    .lista { grid-template-columns: 1fr; gap: 6px; }
+    .lista li { border: 0; padding: 4px 0; }
+    .lista .foto { width: 80px; height: 80px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a class="nav-logo" href="/perfil/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <button type="button" class="btn-filtro" id="btn-filtro" aria-label="Filtro" hidden><svg class="vazado" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1zM11,19.5 L13,21v-7a1,1 0,0 1,0.253 -0.664l7.268,-8.177a1.9,1.9 0,0 0,-1.421 -3.159h-14.2a1.9,1.9 0,0 0,-1.421 3.158l7.269,8.178a1,1 0,0 1,0.252 0.664z"/></svg><svg class="cheio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1z"/></svg><span>Filtro</span></button>
+  </div>
+</header>
+
+<main>
+  <h1>Adoção</h1>
+
+  <p class="local" id="local" hidden><span id="local-texto"></span><button type="button" id="local-mudar">Mudar local</button></p>
+
+  <section class="painel" id="escolher-local" hidden>
+    <img src="/adocao/animalcare.png" alt=""/>
+    <p id="motivo-local">A localização é necessária para mostrar pets próximos de você. Use a sua ou escolha uma cidade.</p>
+    <button type="button" class="btn btn-largo" id="usar-gps">Usar minha localização</button>
+    <p class="ou">ou</p>
+    <div class="campo">
+      <label for="cidade">Cidade</label>
+      <input type="text" id="cidade" placeholder="Digite e escolha na lista" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cidade-lista"/>
+    </div>
+    <p class="nota">Sua localização é usada só neste aparelho para calcular a distância.</p>
+    <button type="button" class="btn claro" id="local-cancelar" hidden>Cancelar</button>
+  </section>
+
+  <section class="secao" id="secao-perdidos" aria-labelledby="titulo-perdidos" hidden>
+    <h2 id="titulo-perdidos">Animais perdidos</h2>
+    <ul class="perdidos" id="perdidos"></ul>
+  </section>
+
+  <section id="secao-adocao" aria-labelledby="titulo-adocao" hidden>
+    <h2 id="titulo-adocao">Animais para adoção</h2>
+    <ul class="lista" id="lista"></ul>
+  </section>
+
+  <section class="painel" id="vazio" role="status" hidden>
+    <img src="/adocao/animalcare.png" alt=""/>
+    <p id="vazio-texto"></p>
+    <div class="botoes">
+      <button type="button" class="btn claro" id="vazio-filtro">Mudar filtros</button>
+      <button type="button" class="btn claro" id="tentar">Tentar de novo</button>
+      <a class="btn" id="doar" href="/perfil/novo/">Doar animal</a>
+    </div>
+  </section>
+</main>
+
+<dialog id="filtros" aria-labelledby="filtros-titulo">
+  <form method="dialog" id="form-filtros">
+    <div class="topo-filtro">
+      <h2 id="filtros-titulo">Filtrar Animais</h2>
+      <button type="button" class="icone" id="filtros-fechar" aria-label="Fechar">×</button>
+    </div>
+    <fieldset class="bloco">
+      <legend class="rotulo">Sexo</legend>
+      <div class="sexos">
+        <label><input type="radio" name="sexo" value="macho"/><span>Macho</span></label>
+        <label><input type="radio" name="sexo" value="femea"/><span>Fêmea</span></label>
+        <label><input type="radio" name="sexo" value="todos"/><span>Todos</span></label>
+      </div>
+    </fieldset>
+    <div class="bloco campo" id="bloco-raca">
+      <label for="raca">Raça</label>
+      <select id="raca"></select>
+    </div>
+    <div class="bloco">
+      <div class="linha-distancia"><label class="rotulo" for="distancia">Distância</label><output id="distancia-valor" for="distancia"></output></div>
+      <input type="range" id="distancia" min="1" max="100" step="1"/>
+      <div class="extremos" aria-hidden="true"><span>1 km</span><span>Sem limite</span></div>
+    </div>
+    <div class="botoes-filtro">
+      <button type="button" class="btn claro" id="filtros-limpar">Limpar</button>
+      <button type="submit" class="btn">Aplicar</button>
+    </div>
+  </form>
+</dialog>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <img src="/logotipo.svg" alt="Tinpety"/>
+        <p>A rede social do seu pet.</p>
+      </div>
+      <div>
+        <h4>Documentos</h4>
+        <ul>
+          <li><a href="/privacidade/">Política de Privacidade e Termos de Uso</a></li>
+          <li><a href="/seguranca-infantil/">Padrões de Segurança Infantil</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contato</h4>
+        <ul>
+          <li><a href="mailto:suporte@tinpety.com">suporte@tinpety.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copyright">© 2026 Tinpety. Todos os direitos reservados.</div>
+  </div>
+</footer>
+
+<nav class="barra" aria-label="Seções">
+  <ul>
+    <li><button type="button" data-secao="Tinpet" aria-label="Tinpet" title="Tinpet"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.466,1.967 L14.78,0.221a5.011,5.011 0,0 0,-6.224 3.24L8.368,4H5A5.006,5.006 0,0 0,0 9V19a5.006,5.006 0,0 0,5 5h6a4.975,4.975 0,0 0,3.92 -1.934,5.029 5.029,0 0,0 0.689,0.052 4.976,4.976 0,0 0,4.775 -3.563L23.8,8.156A5.021,5.021 0,0 0,20.466 1.967ZM11,22H5a3,3 0,0 1,-3 -3V9A3,3 0,0 1,5 6h6a3,3 0,0 1,3 3V19A3,3 0,0 1,11 22ZM21.887,7.563l-3.412,10.4a2.992,2.992 0,0 1,-2.6 2.134A4.992,4.992 0,0 0,16 19V9a5.006,5.006 0,0 0,-5 -5h-0.507a3,3 0,0 1,3.7 -1.867l5.686,1.746A3.006,3.006 0,0 1,21.887 7.563ZM12,13c0,1.45 -1.544,3.391 -2.714,4.378a1.991,1.991 0,0 1,-2.572 0C5.544,16.391 4,14.45 4,13a2,2 0,0 1,4 0,2 2,0 0,1 4,0Z"/></svg></button></li>
+    <li><a href="/adocao/" aria-current="page" aria-label="Adoção" title="Adoção"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5,24c-0.93,0 -1.83,-0.28 -2.6,-0.83 -0.82,-0.58 -1.42,-1.42 -1.7,-2.37 -0.95,-0.29 -1.79,-0.89 -2.37,-1.7 -0.73,-1.03 -0.99,-2.29 -0.73,-3.55 0.36,-1.75 1.79,-3.15 3.56,-3.48 1.16,-0.21 2.33,0.02 3.3,0.65l5.81,-5.74c-0.67,-1 -0.9,-2.18 -0.69,-3.34 0.32,-1.77 1.72,-3.2 3.48,-3.56 1.25,-0.26 2.52,0 3.55,0.73 0.82,0.58 1.42,1.42 1.7,2.37 0.95,0.29 1.79,0.89 2.37,1.7 0.73,1.03 0.99,2.29 0.73,3.55 -0.36,1.75 -1.79,3.15 -3.56,3.48 -1.16,0.21 -2.33,-0.02 -3.3,-0.65l-5.81,5.74c0.67,1 0.9,2.18 0.69,3.34 -0.32,1.77 -1.72,3.2 -3.48,3.56 -0.32,0.07 -0.64,0.1 -0.95,0.1Z"/></svg></a></li>
+    <li><button type="button" data-secao="Chat" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5,7a3.514,3.514 0,0 0,-2.5 0.99A3.567,3.567 0,0 0,6 10.7c0,3.256 4.874,6.736 5.43,7.121a1,1 0,0 0,1.14 0C13.126,17.436 18,13.956 18,10.7A3.608,3.608 0,0 0,14.5 7ZM12,15.762c-1.741,-1.33 -4,-3.56 -4,-5.062 -0.076,-2.006 2.913,-2.4 3,-0.246V11a1,1 0,0 0,2 0v-0.546c0.087,-2.152 3.076,-1.76 3,0.246C16,12.2 13.741,14.432 12,15.762ZM12.836,0.028A12,12 0,0 0,0.03 12.854C0.47,19.208 6.082,24 13.083,24H19a5.006,5.006 0,0 0,5 -5V12.34A12.21,12.21 0,0 0,12.836 0.028ZM22,19a3,3 0,0 1,-3 3H13.083C7.049,22 2.4,18.1 2.025,12.716A10,10 0,0 1,12.7 2.024,10.2 10.2,0 0,1 22,12.34Z"/></svg></button></li>
+    <li><a href="/perfil/" aria-label="Perfil" title="Perfil"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.328,8.426l-3.001,-4.502c-0.432,-0.647 -1.038,-1.151 -1.752,-1.458L13.576,0.324c-1.002,-0.43 -2.151,-0.43 -3.152,0L5.426,2.466c-0.715,0.307 -1.321,0.811 -1.752,1.458L0.672,8.426c-0.439,0.659 -0.672,1.426 -0.672,2.219v8.355c0,2.757 2.243,5 5,5h14c2.757,0 5,-2.243 5,-5L24,10.645c0,-0.792 -0.232,-1.56 -0.672,-2.219ZM13.579,18.091l3.421,-2.799v5.598l-3.421,-2.799ZM15.198,22h-6.397l3.199,-2.617 3.199,2.617ZM11.999,16.799l-3.421,-2.799h6.842l-3.421,2.799ZM6.999,15.292l3.421,2.799 -3.421,2.799v-5.598ZM21.999,19c0,1.654 -1.346,3 -3,3v-7c0,-1.654 -1.346,-3 -3,-3L8,12c-1.654,0 -3,1.346 -3,3v7c-1.654,0 -3,-1.346 -3,-3L2,10.645c0,-0.396 0.116,-0.78 0.336,-1.109l3.001,-4.502c0.216,-0.323 0.519,-0.576 0.876,-0.729l4.999,-2.142c0.25,-0.107 0.519,-0.161 0.787,-0.161s0.537,0.054 0.788,0.161l4.999,2.142c0.357,0.153 0.661,0.406 0.876,0.729l3.001,4.502c0.22,0.33 0.336,0.713 0.336,1.109v8.355ZM12,4c-1.654,0 -3,1.346 -3,3s1.346,3 3,3 3,-1.346 3,-3 -1.346,-3 -3,-3ZM12,8c-0.551,0 -1,-0.449 -1,-1s0.449,-1 1,-1 1,0.449 1,1 -0.449,1 -1,1Z"/></svg></a></li>
+  </ul>
+</nav>
+
+<script>
+  // Dificulta copiar as fotos: bloqueia arrastar e o menu de "salvar imagem"
+  // (botão direito ou toque longo). Não impede capturas de tela.
+  (function () {
+    document.addEventListener('dragstart', function (e) {
+      var el = e.target;
+      if (el.closest && (el.closest('.foto') || el.querySelector('.foto'))) e.preventDefault();
+    });
+    document.addEventListener('contextmenu', function (e) {
+      if (e.target.closest && e.target.closest('.foto')) e.preventDefault();
+    });
+  })();
+</script>
+
+<script type="module">
+  import {
+    observarSessao, buscarAdocao, buscarBloqueados, ouvirConversasAdocao, ouvirPerdidos,
+    aplicarRecorte, lerData, normalizar, toast, MSG,
+  } from '/conta/conta.js?v=10';
+  import { comSugestoes } from '/conta/componentes.js?v=1';
+  import { buscarCidades, pedirPosicao, distanciaKm } from '/conta/locais.js?v=1';
+
+  const $ = (id) => document.getElementById(id);
+  const ler = (area, chave) => { try { return JSON.parse(area.getItem(chave)); } catch { return null; } };
+  const gravar = (area, chave, v) => { try { area.setItem(chave, JSON.stringify(v)); } catch { /* sem espaço ou modo privado */ } };
+
+  const ICONE = {
+    chat: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5,7a3.514,3.514 0,0 0,-2.5 0.99A3.567,3.567 0,0 0,6 10.7c0,3.256 4.874,6.736 5.43,7.121a1,1 0,0 0,1.14 0C13.126,17.436 18,13.956 18,10.7A3.608,3.608 0,0 0,14.5 7ZM12,15.762c-1.741,-1.33 -4,-3.56 -4,-5.062 -0.076,-2.006 2.913,-2.4 3,-0.246V11a1,1 0,0 0,2 0v-0.546c0.087,-2.152 3.076,-1.76 3,0.246C16,12.2 13.741,14.432 12,15.762ZM12.836,0.028A12,12 0,0 0,0.03 12.854C0.47,19.208 6.082,24 13.083,24H19a5.006,5.006 0,0 0,5 -5V12.34A12.21,12.21 0,0 0,12.836 0.028ZM22,19a3,3 0,0 1,-3 3H13.083C7.049,22 2.4,18.1 2.025,12.716A10,10 0,0 1,12.7 2.024,10.2 10.2,0 0,1 22,12.34Z"/></svg>',
+    zap: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M20.463,3.488C18.217,1.24 15.231,0.001 12.05,0C5.495,0 0.16,5.334 0.157,11.892c-0.001,2.096 0.547,4.142 1.588,5.946L0.057,24l6.304,-1.654c1.737,0.948 3.693,1.447 5.683,1.448h0.005c6.554,0 11.89,-5.335 11.893,-11.893C23.944,8.724 22.708,5.735 20.463,3.488zM12.05,21.785h-0.004c-1.774,0 -3.513,-0.477 -5.031,-1.378l-0.361,-0.214l-3.741,0.981l0.999,-3.648l-0.235,-0.374c-0.99,-1.574 -1.512,-3.393 -1.511,-5.26c0.002,-5.45 4.437,-9.884 9.889,-9.884c2.64,0 5.122,1.03 6.988,2.898c1.866,1.869 2.893,4.352 2.892,6.993C21.932,17.351 17.498,21.785 12.05,21.785zM17.472,14.382c-0.297,-0.149 -1.758,-0.868 -2.031,-0.967c-0.272,-0.099 -0.47,-0.149 -0.669,0.148s-0.767,0.967 -0.941,1.166c-0.173,0.198 -0.347,0.223 -0.644,0.074c-0.297,-0.149 -1.255,-0.462 -2.39,-1.475c-0.883,-0.788 -1.48,-1.761 -1.653,-2.059s-0.018,-0.458 0.13,-0.606c0.134,-0.133 0.297,-0.347 0.446,-0.521C9.87,9.97 9.919,9.846 10.019,9.647c0.099,-0.198 0.05,-0.372 -0.025,-0.521C9.919,8.978 9.325,7.515 9.078,6.92c-0.241,-0.58 -0.486,-0.501 -0.669,-0.51C8.236,6.401 8.038,6.4 7.839,6.4c-0.198,0 -0.52,0.074 -0.792,0.372c-0.272,0.298 -1.04,1.017 -1.04,2.479c0,1.463 1.065,2.876 1.213,3.074c0.148,0.198 2.095,3.2 5.076,4.487c0.709,0.306 1.263,0.489 1.694,0.626c0.712,0.226 1.36,0.194 1.872,0.118c0.571,-0.085 1.758,-0.719 2.006,-1.413c0.248,-0.694 0.248,-1.29 0.173,-1.413C17.967,14.605 17.769,14.531 17.472,14.382z"/></svg>',
+    compartilhar: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.333,14.667a4.66,4.66 0,0 0,-3.839 2.024L8.985,13.752a4.574,4.574 0,0 0,0.005 -3.488l6.5,-2.954a4.66,4.66 0,1 0,-0.827 -2.643,4.633 4.633,0 0,0 0.08,0.786L7.833,8.593a4.668,4.668 0,1 0,-0.015 6.827l6.928,3.128a4.736,4.736 0,0 0,-0.079 0.785,4.667 4.667,0 1,0 4.666,-4.666ZM19.333,2a2.667,2.667 0,1 1,-2.666 2.667A2.669,2.669 0,0 1,19.333 2ZM4.667,14.667A2.667,2.667 0,1 1,7.333 12,2.67 2.67,0 0,1 4.667,14.667ZM19.333,22A2.667,2.667 0,1 1,22 19.333,2.669 2.669,0 0,1 19.333,22Z"/></svg>',
+  };
+
+  let sessao = null;
+  let local = null;            // { latitude, longitude, rotulo }
+  let pets = null;             // null enquanto carrega
+  let falhou = false;
+  let perdidos = [];
+  let conversas = new Set();
+  let bloqueados = new Set();
+
+  // ── Filtros (PetFilterDialogFragment) ────────────────────────────────
+  const DISTANCIA_PADRAO = 10;
+  const SEM_LIMITE = 100;
+  const chave = (t) => normalizar(t).replace(/[^a-z0-9]/g, '');   // PetUtils.normalizar
+  const filtros = { sexo: 'todos', distancia: DISTANCIA_PADRAO, racaAdocao: '' };
+  {
+    const s = ler(localStorage, 'tinpety_filtros') || {};
+    if (['macho', 'femea'].includes(s.sexo)) filtros.sexo = s.sexo;
+    if (s.distancia >= 1 && s.distancia <= SEM_LIMITE) filtros.distancia = Math.round(s.distancia);
+    if (typeof s.racaAdocao === 'string') filtros.racaAdocao = s.racaAdocao;
+  }
+  const textoDistancia = (km) => (km >= SEM_LIMITE ? 'Sem limite' : `${km} km`);
+
+  function atualizarFiltro() {
+    // Preenchido só quando esconde resultados: aumentar a distância não conta (como no app)
+    const ativo = filtros.sexo !== 'todos' || filtros.distancia < DISTANCIA_PADRAO || filtros.racaAdocao !== '';
+    $('btn-filtro').classList.toggle('ativo', ativo);
+    $('btn-filtro').setAttribute('aria-label', ativo ? 'Filtro (ativo)' : 'Filtro');
+  }
+  /** Pets que podem aparecer: sem os de conversa já iniciada e os de bloqueados. */
+  const visiveis = () => (pets || []).filter((p) => !conversas.has(p.id) && !bloqueados.has(p.userId));
+
+  function abrirFiltros() {
+    const racas = new Map();
+    for (const p of visiveis()) {
+      const r = (p.racaPet || '').trim();
+      if (r && !racas.has(chave(r))) racas.set(chave(r), r);
+    }
+    const opcoes = [...racas.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    $('raca').replaceChildren(new Option('Todas as raças', ''), ...opcoes.map((r) => new Option(r, r)));
+    $('raca').value = racas.get(chave(filtros.racaAdocao)) || '';
+    $('bloco-raca').hidden = !opcoes.length;
+    $('form-filtros').elements.sexo.value = filtros.sexo;
+    $('distancia').value = filtros.distancia;
+    $('distancia-valor').textContent = textoDistancia(filtros.distancia);
+    $('filtros').showModal();
+  }
+  function aplicarFiltros(novos) {
+    Object.assign(filtros, novos);
+    // Guarda junto o que outra página tiver gravado (o Tinpet usará as mesmas preferências)
+    gravar(localStorage, 'tinpety_filtros', { ...ler(localStorage, 'tinpety_filtros'), ...filtros });
+    $('filtros').close();
+    desenhar();
+  }
+  $('btn-filtro').addEventListener('click', abrirFiltros);
+  $('vazio-filtro').addEventListener('click', abrirFiltros);
+  $('filtros-fechar').addEventListener('click', () => $('filtros').close());
+  $('distancia').addEventListener('input', () => { $('distancia-valor').textContent = textoDistancia(+$('distancia').value); });
+  $('filtros-limpar').addEventListener('click', () => aplicarFiltros({ sexo: 'todos', distancia: DISTANCIA_PADRAO, racaAdocao: '' }));
+  $('form-filtros').addEventListener('submit', (e) => {
+    e.preventDefault();
+    aplicarFiltros({ sexo: $('form-filtros').elements.sexo.value, distancia: +$('distancia').value, racaAdocao: $('raca').value });
+  });
+
+  // ── Textos (PetUtils) ────────────────────────────────────────────────
+  function idade(nascimento) {
+    const n = lerData(nascimento);
+    if (!n) return '';
+    const f = new Date();
+    let anos = f.getFullYear() - n.getFullYear();
+    let meses = f.getMonth() - n.getMonth();
+    if (f.getDate() < n.getDate()) meses--;
+    if (meses < 0) { anos--; meses += 12; }
+    if (anos < 0) return '';
+    const partes = [];
+    if (anos > 0) partes.push(anos === 1 ? '1 ano' : `${anos} anos`);
+    if (meses > 0) partes.push(meses === 1 ? '1 mês' : `${meses} meses`);
+    return partes.join(' e ') || 'Menos de 1 mês';
+  }
+  function sexoDe(s) {
+    const k = chave(s);
+    if (['m', 'macho', 'masculino'].includes(k)) return 'macho';
+    if (['f', 'femea', 'feminino'].includes(k)) return 'femea';
+    return k;
+  }
+  const rotuloSexo = (s) => ({ macho: 'Macho', femea: 'Fêmea' })[sexoDe(s)] || (s || '').trim();
+
+  // ── Lista ────────────────────────────────────────────────────────────
+  const criar = (tag, classe, texto) => {
+    const el = document.createElement(tag);
+    if (classe) el.className = classe;
+    if (texto) el.textContent = texto;
+    return el;
+  };
+  const linkPet = (id) => `/perfil/pet/?id=${encodeURIComponent(id)}`;
+  function foto(tag, url, recorte, nome) {
+    const caixa = criar(tag, 'foto');
+    const inicial = (nome || '?').trim().charAt(0).toUpperCase();
+    if (!/^https?:\/\//.test(url || '')) { caixa.textContent = inicial; return caixa; }
+    const img = criar('img');
+    img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    img.src = url;
+    img.addEventListener('error', () => { caixa.textContent = inicial; }, { once: true });
+    aplicarRecorte(img, recorte);
+    caixa.append(img);
+    return caixa;
+  }
+  function botaoIcone(tag, icone, rotulo) {
+    const b = criar(tag, 'icone');
+    if (tag === 'button') b.type = 'button';
+    b.innerHTML = ICONE[icone];
+    b.setAttribute('aria-label', rotulo); b.title = rotulo;
+    return b;
+  }
+
+  function cartaoPet(p) {
+    const li = criar('li');
+    const a = criar('a', 'pet');
+    a.href = linkPet(p.id);
+    const texto = criar('div', 'texto');
+    texto.append(criar('strong', '', p.nome));
+    for (const t of [(p.racaPet || '').trim(), idade(p.dataNascimento), rotuloSexo(p.sexoPet)]) if (t) texto.append(criar('span', 'linha', t));
+    a.append(foto('div', p.imageUrl, p.recorte, p.nome), texto);
+    const chat = botaoIcone('button', 'chat', `Conversar sobre ${p.nome}`);
+    chat.addEventListener('click', () => toast('A conversa sobre adoção ainda não está disponível no site. Por enquanto, use o app Tinpety.', 'info'));
+    li.append(a, chat);
+    return li;
+  }
+
+  function cartaoPerdido(a) {
+    const li = criar('li');
+    const nome = a.nomePet || 'Um animal';
+    const f = foto('a', a.imageUrl, a.recorte, nome);
+    f.href = linkPet(a.petId); f.setAttribute('aria-label', `Ver ${nome}`);
+    const lugar = String(a.local || '').trim();
+    const texto = criar('div', 'texto');
+    texto.append(criar('strong', '', nome));
+    if (lugar) texto.append(criar('span', 'visto', `Visto em: ${lugar}`));
+    const acoes = criar('div', 'acoes');
+    const comp = botaoIcone('button', 'compartilhar', `Compartilhar ${nome}`);
+    comp.addEventListener('click', () => compartilhar(a, nome, lugar));
+    acoes.append(comp);
+    const tel = String(a.telefoneContato || '').replace(/\D/g, '');
+    if (tel) {
+      const zap = botaoIcone('a', 'zap', `Falar com o tutor de ${nome} no WhatsApp`);
+      zap.classList.add('zap');
+      zap.href = `https://wa.me/${tel}?text=${encodeURIComponent(`Olá! Vi no Tinpety que ${a.nomePet || 'seu pet'} está perdido. Posso ter informações para ajudar.`)}`;
+      zap.target = '_blank'; zap.rel = 'noopener noreferrer';
+      acoes.append(zap);
+    }
+    li.append(f, texto, acoes);
+    return li;
+  }
+  async function compartilhar(a, nome, lugar) {
+    const text = `🐾 ${nome} está perdido!${lugar ? `\nVisto em: ${lugar}` : ''}\n\nAjude a encontrá-lo no Tinpety:\nhttps://tinpety.com/pet/${encodeURIComponent(a.petId)}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: `${nome} está perdido — Tinpety`, text }); } catch { /* cancelado */ }
+      return;
+    }
+    try { await navigator.clipboard.writeText(text); toast('Link copiado!', 'sucesso'); }
+    catch { toast('Não foi possível copiar o link.'); }
+  }
+
+  const ESQUELETO = '<li class="esqueleto"><div class="foto"></div><div class="texto"><i></i><i></i></div></li>'.repeat(6);
+  function desenhar() {
+    atualizarFiltro();
+    const escolhendo = !$('escolher-local').hidden;
+    $('local').hidden = $('btn-filtro').hidden = escolhendo || !local;
+    if (escolhendo || !local) {   // sem local e sem o painel = ainda buscando o GPS: fica o esqueleto
+      $('secao-perdidos').hidden = $('vazio').hidden = true;
+      $('secao-adocao').hidden = escolhendo;
+      return;
+    }
+    $('local-texto').textContent = `${local.rotulo} · ${filtros.distancia >= SEM_LIMITE ? 'sem limite de distância' : `até ${filtros.distancia} km`}`;
+    const perto = (x) => filtros.distancia >= SEM_LIMITE || distanciaKm(local, x) <= filtros.distancia;
+
+    const achados = perdidos.filter((a) => perto(a) && !bloqueados.has(a.userId));
+    $('perdidos').replaceChildren(...achados.map(cartaoPerdido));
+    $('secao-perdidos').hidden = !achados.length;
+
+    if (!pets && !falhou) {
+      $('lista').innerHTML = ESQUELETO;
+      $('lista').setAttribute('aria-busy', 'true');
+      $('secao-adocao').hidden = false; $('vazio').hidden = true;
+      return;
+    }
+    $('lista').removeAttribute('aria-busy');
+    const todos = visiveis();
+    // Mais perto primeiro, com até 50 km de sorte para a ordem variar (AdocaoViewModel)
+    const peso = (p) => distanciaKm(local, p) + p.sorte * 50;
+    const lista = todos.filter((p) => perto(p)
+        && (filtros.sexo === 'todos' || sexoDe(p.sexoPet) === filtros.sexo)
+        && (!filtros.racaAdocao || chave(p.racaPet) === chave(filtros.racaAdocao)))
+      .map((p) => ({ p, peso: peso(p) }))
+      .sort((a, b) => (a.peso === b.peso ? 0 : a.peso - b.peso)).map(({ p }) => p);
+    $('lista').replaceChildren(...lista.map(cartaoPet));
+    $('secao-adocao').hidden = !lista.length;
+    $('vazio').hidden = Boolean(lista.length);
+    if (lista.length) return;
+    $('vazio-texto').textContent = falhou ? 'Não foi possível carregar os animais. Verifique sua conexão.'
+      : filtros.sexo !== 'todos' || filtros.racaAdocao ? 'Nenhum pet corresponde aos filtros selecionados.'
+        : 'Nenhum animal disponível para adoção na sua região. Iremos mostrar aqui quando houver.';
+    $('tentar').hidden = !falhou;
+    $('doar').hidden = falhou;
+    $('vazio-filtro').hidden = falhou || !todos.length;
+  }
+
+  // ── Dados: lista guardada por 5 minutos, como no app ─────────────────
+  const VALIDADE = 5 * 60 * 1000;
+  const recarregou = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  let carregando = false;
+  async function carregar({ usarGuardada = false } = {}) {
+    if (carregando || pets) return;
+    carregando = true; falhou = false;
+    const g = usarGuardada && ler(sessionStorage, 'tinpety_adocao');
+    try {
+      const aguardaBloqueios = buscarBloqueados(sessao.uid);
+      let lista = null;
+      if (g && g.uid === sessao.uid && Date.now() - g.quando < VALIDADE) lista = g.pets;
+      else {
+        desenhar();
+        lista = (await buscarAdocao(sessao.uid)).map(({ id, nome, racaPet, sexoPet, dataNascimento, imageUrl, recorte, latitude, longitude, userId }) => (
+          { id, nome, racaPet, sexoPet, dataNascimento, imageUrl, recorte, latitude, longitude, userId, sorte: Math.random() }));
+        gravar(sessionStorage, 'tinpety_adocao', { uid: sessao.uid, quando: Date.now(), pets: lista });
+      }
+      bloqueados = await aguardaBloqueios;
+      pets = lista;
+    } catch (e) {
+      console.error('Erro ao carregar a adoção', e);
+      falhou = true;
+      toast(MSG.erroRede);
+    }
+    carregando = false;
+    desenhar();
+  }
+  $('tentar').addEventListener('click', () => { falhou = false; carregar(); });
+
+  // ── Local: GPS ou cidade ─────────────────────────────────────────────
+  function definirLocal(novo, guardar) {
+    local = novo;
+    gravar(localStorage, 'tinpety_local', guardar);
+    $('escolher-local').hidden = true;
+    desenhar();
+    carregar({ usarGuardada: !recarregou });
+  }
+  function escolherLocal(motivo) {
+    $('motivo-local').textContent = motivo || 'A localização é necessária para mostrar pets próximos de você. Use a sua ou escolha uma cidade.';
+    $('cidade').value = '';
+    $('local-cancelar').hidden = !local;
+    $('escolher-local').hidden = false;
+    desenhar();
+  }
+  let pedidoLocal = 0;
+  async function usarGps() {
+    const meu = ++pedidoLocal;
+    const b = $('usar-gps');
+    b.disabled = true; b.textContent = 'Buscando sua localização…';
+    try {
+      const p = await pedirPosicao();
+      // Só guarda que a pessoa prefere o GPS, nunca as coordenadas
+      if (meu === pedidoLocal) definirLocal({ ...p, rotulo: 'Perto de você' }, { gps: true });
+    } catch (e) {
+      console.warn('Sem localização', e);
+      if (meu === pedidoLocal) {
+        escolherLocal(e.code === 1
+          ? 'O navegador não tem permissão para usar sua localização. Libere nas configurações do navegador ou escolha uma cidade.'
+          : 'Não foi possível obter sua localização. Tente de novo ou escolha uma cidade.');
+      }
+    }
+    b.disabled = false; b.textContent = 'Usar minha localização';
+  }
+  $('usar-gps').addEventListener('click', usarGps);
+  $('local-mudar').addEventListener('click', () => { escolherLocal(); scrollTo(0, 0); });
+  $('local-cancelar').addEventListener('click', () => { pedidoLocal++; $('escolher-local').hidden = true; desenhar(); });
+  comSugestoes($('cidade'), {
+    minimo: 2, espera: 150, semResultado: 'Nenhuma cidade com esse nome.', aoFalhar: () => toast(MSG.erroRede),
+    buscar: buscarCidades,
+    escolher: ({ latitude, longitude, rotulo }) => {
+      pedidoLocal++;
+      const c = { latitude, longitude, rotulo };
+      definirLocal(c, c);
+    },
+  });
+
+  // Barra inferior: cada seção vira um link quando a página dela existir
+  document.querySelectorAll('.barra [data-secao]').forEach((b) => b.addEventListener('click', () => {
+    toast(`“${b.dataset.secao}” ainda não está disponível no site. Por enquanto, use o app Tinpety.`, 'info');
+  }));
+
+  // ── Início ───────────────────────────────────────────────────────────
+  const paraEncerrar = [];
+  $('secao-adocao').hidden = false;
+  $('lista').innerHTML = ESQUELETO;
+  observarSessao(async (s) => {
+    paraEncerrar.splice(0).forEach((f) => f());
+    if (!s) {
+      location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname));
+      return;
+    }
+    sessao = s;
+    const aviso = (e) => console.warn('Escuta encerrada', e);   // não impedem a lista
+    paraEncerrar.push(ouvirConversasAdocao(s.uid, (ids) => { conversas = ids; desenhar(); }, aviso));
+    paraEncerrar.push(ouvirPerdidos(s.uid, (l) => { perdidos = l; desenhar(); }, aviso));
+
+    const g = ler(localStorage, 'tinpety_local');
+    if (g && typeof g.latitude === 'number' && typeof g.longitude === 'number' && g.rotulo) { definirLocal(g, g); return; }
+    let liberado = false;
+    try { liberado = (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'; } catch { /* navegador sem suporte */ }
+    if (!liberado) escolherLocal();
+    if (liberado || (g && g.gps)) usarGps();
+  });
+</script>
+
+</body>
+</html>

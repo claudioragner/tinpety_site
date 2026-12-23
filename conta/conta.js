@@ -620,6 +620,55 @@ export function buscarIrmaos(paiId, maeId, excluir) {
   return consultas.length ? juntarConsultas(consultas, excluir) : Promise.resolve([]);
 }
 
+// ─── Adoção (AdocaoFragment / AdocaoViewModel) ───────────────────────────
+/**
+ * Pets disponíveis para adoção, sem os do próprio usuário, os sem nome e os de
+ * contas desativadas (DonoAtivoHelper). Como no app, a busca não é recortada
+ * por região (GeoHashHelper.BUSCA_POR_PROXIMIDADE_ATIVA = false).
+ */
+export async function buscarAdocao(uid) {
+  const snaps = await getDocs(query(collection(db, 'pets'), where('adocaoPet', '==', true), where('ativo', '==', true)));
+  // Sem conexão o Firestore responde vazio em vez de falhar
+  if (snaps.empty && snaps.metadata.fromCache) throw new Error('sem conexão');
+  const pets = snaps.docs.map(petDe)
+    .filter((p) => p.userId && p.userId !== uid && p.nome.trim() && !p.falecido && p.disponivelParaMatch !== false);
+  const inativos = new Set();
+  try {
+    const donos = [...new Set(pets.map((p) => p.userId))];
+    const partes = await Promise.all(pedacos(donos).map((c) => getDocs(query(collection(db, 'usuarios'), where(documentId(), 'in', c)))));
+    for (const r of partes) for (const s of r.docs) if (s.get('ativo') === false) inativos.add(s.id);
+  } catch (e) {
+    console.warn('Não foi possível verificar os donos', e); // não impede a lista, como no app
+  }
+  return pets.filter((p) => !inativos.has(p.userId));
+}
+
+/** Ids de quem o usuário bloqueou e de quem o bloqueou (BloqueioHelper). */
+export async function buscarBloqueados(uid) {
+  const partes = await Promise.allSettled(['bloqueios', 'bloqueadoPor'].map((c) => getDocs(collection(db, 'usuarios', uid, c))));
+  const ids = new Set();
+  for (const p of partes) {
+    if (p.status === 'fulfilled') p.value.docs.forEach((s) => ids.add(s.id));
+    else console.warn('Falha ao carregar parte dos bloqueios', p.reason);
+  }
+  return ids;
+}
+
+/** Escuta os pets com quem o usuário já conversa sobre adoção: `cb(Set de petIds)`. */
+export function ouvirConversasAdocao(uid, cb, aoErro) {
+  return onSnapshot(query(collection(db, 'adocaoConversas'), where('interessadoId', '==', uid)), (snaps) => {
+    cb(new Set(snaps.docs.map((s) => s.data()).filter((d) => d.encerrada !== true && d.petId && d.ultimaMensagem).map((d) => d.petId)));
+  }, aoErro);
+}
+
+/** Escuta os alertas de animais perdidos dos outros usuários. */
+export function ouvirPerdidos(uid, cb, aoErro) {
+  return onSnapshot(collection(db, 'animaisPerdidos'), (snaps) => {
+    cb(snaps.docs.map((s) => ({ ...s.data(), petId: s.id, recorte: lerRecorte(s.data()) }))
+      .filter((a) => a.animalPerdido !== false && a.userId !== uid));
+  }, aoErro);
+}
+
 // ─── Edição do pet (EditarInfoActivity) ──────────────────────────────────
 /** "dd/MM/yyyy" (formato gravado pelo app) → Date, ou null se vazia/inválida. */
 export function lerData(t) {

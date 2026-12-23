@@ -14,7 +14,7 @@ import {
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField,
   collection, query, where, getDocs, writeBatch, onSnapshot, documentId, limit, limitToLast, orderBy,
-  startAfter, arrayUnion, arrayRemove, connectFirestoreEmulator,
+  startAfter, arrayUnion, arrayRemove, runTransaction, connectFirestoreEmulator,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
 
@@ -928,6 +928,113 @@ export async function buscarHistoricoTransferencias(uid) {
     }
   }
   return [...porId.values()].sort((a, b) => (b.quando || 0) - (a.quando || 0));
+}
+
+// ─── Transferência de tutela (TransferirAnimalFragment e PerfilFragment) ───
+/** Impedimento que a tela explica ao usuário: `motivo` diz qual. */
+const impedimento = (motivo) => Object.assign(new Error(motivo), { motivo });
+
+const avisoTransferencia = (userId, title, message) => ({
+  userId, type: 'transferencia', title, message, timestamp: serverTimestamp(), read: false, sent: false,
+});
+
+/** Já existe um pedido de transferência sem resposta para este pet? */
+export async function temTransferenciaPendente(petId) {
+  const r = await comPrazo(() => getDocs(query(collection(db, 'transferencias'),
+    where('petId', '==', petId), where('status', '==', 'pendente'), limit(1))));
+  if (r.empty && r.metadata.fromCache) throw new Error('sem conexão');
+  return !r.empty;
+}
+
+/** Usuário com este e-mail ({ id, email, nome, foto, recorte }), ou null. */
+export async function buscarUsuarioPorEmail(email) {
+  const r = await comPrazo(() => getDocs(query(collection(db, 'usuarios'), where('email', '==', email), limit(1))));
+  if (r.empty && r.metadata.fromCache) throw new Error('sem conexão');
+  const d = r.docs[0]?.data();
+  if (!d || d.ativo === false) return null;
+  return { id: r.docs[0].id, email: d.email, nome: d.nome || '', foto: d.fotoPerfil || '', recorte: lerRecorte(d) };
+}
+
+/**
+ * Pede a transferência do pet para `destino`, que ainda precisa aceitar.
+ * Rejeita com `motivo` 'perdido' ou 'pendente'. É uma transação para o pedido
+ * e o aviso saírem juntos e nunca ficarem na fila de quem está sem conexão.
+ */
+export async function pedirTransferencia(sessao, pet, destino) {
+  if (await temTransferenciaPendente(pet.id)) throw impedimento('pendente');
+  await comPrazo(() => runTransaction(db, async (t) => {
+    const perdido = await t.get(doc(db, 'animaisPerdidos', pet.id));
+    if (perdido.exists() && perdido.get('animalPerdido') === true) throw impedimento('perdido');
+    t.set(doc(collection(db, 'transferencias')), {
+      petId: pet.id, nomePet: pet.nome || null, imageUrl: pet.imageUrl || null,
+      ...camposRecorte(pet.recorte, 'cropX', 'cropY', 'cropSize'),
+      nomeComumPet: pet.nomeComumPet || pet.nomeComum || null,
+      doadorId: sessao.uid, doadorEmail: sessao.email || null, doadorNome: sessao.nome || null,
+      recebedorId: destino.id, recebedorEmail: destino.email, recebedorNome: destino.nome || null,
+      status: 'pendente', criadoEm: serverTimestamp(), atualizadoEm: serverTimestamp(),
+    });
+    t.set(doc(collection(db, 'notificacoes')), avisoTransferencia(destino.id,
+      `${sessao.nome || 'Alguém'} quer te transferir ${pet.nome || 'um pet'}`,
+      `${pet.nome || 'um pet'} está aguardando sua resposta.`));
+  }));
+}
+
+/** Transferências pendentes em tempo real; `campo`: 'recebedorId' (recebidas) ou 'doadorId' (enviadas). */
+export function ouvirTransferencias(uid, campo, cb, aoErro) {
+  return onSnapshot(query(collection(db, 'transferencias'), where(campo, '==', uid), where('status', '==', 'pendente')), (snaps) => {
+    cb(snaps.docs.map((s) => {
+      const d = s.data({ serverTimestamps: 'estimate' });
+      return { ...d, id: s.id, recorte: lerRecorte(d), quando: instante(d.criadoEm) };
+    }).sort((a, b) => (b.quando || 0) - (a.quando || 0)));
+  }, aoErro);
+}
+
+/** Geohash de 10 caracteres, igual ao GeoHashHelper do app. */
+function geohash(latitude, longitude) {
+  const faixas = [[-180, 180], [-90, 90]];
+  const valores = [longitude, latitude];
+  let hash = '';
+  for (let i = 0, bits = 0; i < 50; i++) {
+    const faixa = faixas[i % 2];
+    const meio = (faixa[0] + faixa[1]) / 2;
+    const acima = valores[i % 2] > meio;
+    faixa[acima ? 0 : 1] = meio;
+    bits = bits * 2 + (acima ? 1 : 0);
+    if (i % 5 === 4) { hash += '0123456789bcdefghjkmnpqrstuvwxyz'[bits]; bits = 0; }
+  }
+  return hash;
+}
+
+/**
+ * Responde a um pedido pendente: 'aceito' ou 'recusado' (quem recebe) e
+ * 'cancelado' (quem enviou). Ao aceitar, o pet passa para a conta do usuário,
+ * sai da adoção e fica em `posicao` ({ latitude, longitude }), se houver. A
+ * Cloud Function limparPetTransferido encerra matches, curtidas e conversas.
+ * Rejeita com `motivo` 'nao_pendente' se o pedido já não vale.
+ */
+export function responderTransferencia(uid, transferencia, status, posicao = null) {
+  const ref = doc(db, 'transferencias', transferencia.id);
+  return comPrazo(() => runTransaction(db, async (t) => {
+    const atual = await t.get(ref);
+    if (atual.get('status') !== 'pendente') throw impedimento('nao_pendente');
+    const { petId, doadorId, recebedorNome, nomePet } = atual.data();
+    if (status === 'aceito') {
+      const pet = await t.get(doc(db, 'pets', petId));
+      if (pet.get('userId') !== doadorId) throw impedimento('nao_pendente');
+      const temPosicao = posicao && (posicao.latitude !== 0 || posicao.longitude !== 0);
+      t.update(pet.ref, {
+        userId: uid, adocaoPet: false, atualizadoEm: serverTimestamp(),
+        ...(temPosicao ? { latitude: posicao.latitude, longitude: posicao.longitude, geohash: geohash(posicao.latitude, posicao.longitude) } : {}),
+      });
+    }
+    t.update(ref, { status, atualizadoEm: serverTimestamp() });
+    if (status === 'cancelado') return;
+    const quem = recebedorNome || 'O destinatário';
+    const qual = nomePet || 'seu pet';
+    t.set(doc(collection(db, 'notificacoes')), status === 'aceito'
+      ? avisoTransferencia(doadorId, 'Transferência aceita! 🎉', `${quem} aceitou ${qual}.`)
+      : avisoTransferencia(doadorId, 'Transferência recusada', `${quem} recusou a transferência de ${qual}.`));
+  }));
 }
 
 /** Mensagem para o suporte (SuporteFragment). */

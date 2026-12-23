@@ -53,6 +53,12 @@
   }
   .nav-links button:hover { color: var(--brand); }
   .nav-links button svg { width: 17px; height: 17px; flex: none; }
+  .nav-links .com-icone {
+    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
+    background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink);
+  }
+  .nav-links .com-icone:hover, .nav-links .com-icone[aria-current="page"] { color: var(--brand); }
+  .nav-links .com-icone svg { width: 17px; height: 17px; flex: none; }
   .nav-links li[hidden] { display: none; }
   .nav-links { gap: 20px; }
   #menu-toggle { display: none; }
@@ -164,6 +170,7 @@
       padding: 8px 20px 16px;
     }
     .nav-links li a { display: block; padding: 12px 0; }
+    .nav-links li .com-icone { display: flex; }
     .nav-links button { width: 100%; padding: 12px 0; }
     .nav-links .nav-cta { text-align: center; margin-top: 8px; }
     #menu-toggle:checked ~ .nav-links { display: flex; }
@@ -186,7 +193,7 @@
     <input type="checkbox" id="menu-toggle"/>
     <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
     <ul class="nav-links">
-      <li><a href="/perfil/novo/" aria-current="page">Novo Animal</a></li>
+      <li><a class="com-icone" href="/perfil/novo/" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</a></li>
     </ul>
   </nav>
 </header>

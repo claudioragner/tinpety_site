@@ -296,7 +296,7 @@
   import {
     observarSessao, prepararTinpet, iniciarBuscaTinpet, buscarPaginaTinpet, registrarInteracao, aguardarMatch,
     saoCompativeis, sexoDe, chaveTexto, aplicarRecorte, dialogo, toast, MSG,
-  } from '/conta/conta.js?v=13';
+  } from '/conta/conta.js?v=14';
   import { comSugestoes } from '/conta/componentes.js?v=1';
   import { buscarCidades, pedirPosicao, distanciaKm } from '/conta/locais.js?v=1';
 
@@ -335,7 +335,7 @@
   function racasMinhas() {
     const racas = new Map();
     for (const p of base?.meus || []) {
-      const r = (p.racaPet || '').trim();
+      const r = (p.raca || '').trim();
       if (r && !racas.has(chaveTexto(r))) racas.set(chaveTexto(r), r);
     }
     return racas;
@@ -379,14 +379,14 @@
     .map((meu) => ({ meu, outro }));
   const serve = (p) => !base.bloqueados.has(p.userId) && !base.parentes.has(p.id)
     && (filtros.sexo === 'todos' || sexoDe(p.sexoPet) === filtros.sexo)
-    && (!filtros.raca || chaveTexto(p.racaPet) === chaveTexto(filtros.raca))
+    && (!filtros.raca || chaveTexto(p.raca) === chaveTexto(filtros.raca))
     && (filtros.distancia >= SEM_LIMITE || distanciaKm(local, p) <= filtros.distancia)
     && paresDe(p).length > 0;
   const acabou = () => busca.every((g) => g.fim);
 
   // Guarda a pilha por 5 minutos: abrir um perfil e voltar continua no mesmo pet
   const VALIDADE = 5 * 60 * 1000;
-  const chaveGuardada = () => JSON.stringify([sessao.uid, local.rotulo, filtros, base.meus.map((p) => [p.id, p.nomeCientifico, p.sexoPet, p.racaPet])]);
+  const chaveGuardada = () => JSON.stringify([sessao.uid, local.rotulo, filtros, base.meus.map((p) => [p.id, p.nomeCientifico, p.sexoPet, p.raca])]);
   function guardar() {
     const ids = new Set(fila.map((x) => x.outro.id));
     gravar(sessionStorage, 'tinpety_tinpet', { chave: chaveGuardada(), quando: Date.now(), busca, pets: candidatos.filter((p) => ids.has(p.id)) });
@@ -403,7 +403,7 @@
         const pagina = await buscarPaginaTinpet(sessao.uid, posicoes, serve);
         if (minha !== vez) return;
         const novos = pagina.filter((p) => !candidatos.some((c) => c.id === p.id))
-          .map(({ id, nome, userId, imageUrl, recorte, nomeCientifico, sexoPet, racaPet }) => ({ id, nome, userId, imageUrl, recorte, nomeCientifico, sexoPet, racaPet }));
+          .map(({ id, nome, userId, imageUrl, recorte, nomeCientifico, sexoPet, raca }) => ({ id, nome, userId, imageUrl, recorte, nomeCientifico, sexoPet, raca }));
         for (let j = novos.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [novos[j], novos[k]] = [novos[k], novos[j]]; }
         candidatos.push(...novos);
         fila.push(...novos.flatMap(paresDe));

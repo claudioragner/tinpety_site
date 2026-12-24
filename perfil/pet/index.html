@@ -431,7 +431,7 @@
     observarSessao, ouvirPet, buscarFotosPet, buscarAnimal, buscarPerdido, buscarPetsPorIds,
     buscarFilhosDe, buscarIrmaos, aplicarRecorte, publicarFoto, excluirPet, toast, MSG,
     dialogo, erroCampo, limparErroAoDigitar, emailValido, temTransferenciaPendente, buscarUsuarioPorEmail, pedirTransferencia,
-  } from '/conta/conta.js?v=15';
+  } from '/conta/conta.js?v=16';
   import { criarEnquadrador } from '/conta/componentes.js?v=3';
 
   const petId = new URLSearchParams(location.search).get('id') || '';
@@ -606,11 +606,11 @@
     erroCampo(campo, erro);
     if (erro) return;
     ocuparTransferencia(true);
-    let achado = null, falhou = false;
+    let achado = null, falha = null;
     try { achado = await buscarUsuarioPorEmail(email); }
-    catch (x) { console.error(x); falhou = true; }
+    catch (x) { falha = x; }
     ocuparTransferencia(false);
-    if (falhou) { erroTransferir('Erro ao buscar usuário. Verifique sua conexão e tente novamente.'); return; }
+    if (falha) { erroTransferir(falha.message); return; }
     if (!achado) { erroCampo(campo, 'Usuário não encontrado'); campo.focus(); return; }
     destino = achado;
     cartao($('transferir-usuario'), achado.foto, achado.recorte, achado.nome, achado.email);

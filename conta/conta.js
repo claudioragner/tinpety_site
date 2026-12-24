@@ -517,17 +517,17 @@ export async function buscarFotosPet(petId) {
 }
 
 /**
- * Chama uma Cloud Function do site (functions/ no repositório do app). Se
+ * Chama uma Cloud Function do site (functions/ no repositório tinpety_firebase). Se
  * falhar, lança um Error com a mensagem pronta para mostrar.
  */
-async function chamarFuncao(funcao, dados, falha) {
+async function chamarFuncao(funcao, dados, falha, prazo = 125000) {
   try {
     // O SDK do Functions só é baixado por quem usa uma delas
     const { getFunctions, httpsCallable, connectFunctionsEmulator } =
       await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js');
     const funcoes = getFunctions(auth.app, 'southamerica-east1');
     if (emulador) connectFunctionsEmulator(funcoes, '127.0.0.1', 5001);
-    return (await httpsCallable(funcoes, funcao, { timeout: 125000 })(dados)).data;
+    return (await httpsCallable(funcoes, funcao, { timeout: prazo })(dados)).data;
   } catch (e) {
     console.error(e);
     // Nestes códigos a mensagem é a da própria função, em português
@@ -946,13 +946,15 @@ export async function temTransferenciaPendente(petId) {
   return !r.empty;
 }
 
-/** Usuário com este e-mail ({ id, email, nome, foto, recorte }), ou null. */
+/**
+ * Usuário com este e-mail ({ id, email, nome, foto, recorte }), ou null. Quem
+ * procura é a Cloud Function: o site não consulta `usuarios` por e-mail. Se
+ * falhar, a mensagem do erro está pronta para mostrar.
+ */
 export async function buscarUsuarioPorEmail(email) {
-  const r = await comPrazo(() => getDocs(query(collection(db, 'usuarios'), where('email', '==', email), limit(1))));
-  if (r.empty && r.metadata.fromCache) throw new Error('sem conexão');
-  const d = r.docs[0]?.data();
-  if (!d || d.ativo === false) return null;
-  return { id: r.docs[0].id, email: d.email, nome: d.nome || '', foto: d.fotoPerfil || '', recorte: lerRecorte(d) };
+  const { usuario } = await chamarFuncao('buscarUsuarioPorEmail', { email },
+    'Erro ao buscar usuário. Verifique sua conexão e tente novamente.', 20000);
+  return usuario && { id: usuario.id, email, nome: usuario.nome, foto: usuario.fotoPerfil, recorte: lerRecorte(usuario) };
 }
 
 /**

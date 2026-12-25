@@ -111,7 +111,7 @@
     margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--ink); text-align: center;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .esqueleto .pet-foto, .esqueleto .pet-nome, .esqueleto .busca, .esqueleto .ordenar {
+  .esqueleto .pet-foto, .esqueleto .pet-nome, .esqueleto .busca, .esqueleto .ordenar, .tutor-info .esqueleto {
     background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
     background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
@@ -120,6 +120,9 @@
   .esqueleto .busca { border-radius: 12px; }
   .esqueleto .ordenar { border-color: transparent; }
   .esqueleto .busca > *, .esqueleto .ordenar > * { visibility: hidden; }
+  /* Nome e quantidade: a linha continua com a mesma altura; só a faixa visível é mais fina */
+  .tutor-info .esqueleto { width: 130px; max-width: 100%; clip-path: inset(1px 0 round 7px); }
+  .tutor-info p.esqueleto { width: 80px; }
   @keyframes brilho { to { background-position: -200% 0; } }
 
   .vazio { text-align: center; padding: 48px 16px; color: var(--text); }
@@ -255,8 +258,8 @@
   <section class="tutor">
     <div class="tutor-foto" id="tutor-foto" aria-hidden="true"></div>
     <div class="tutor-info">
-      <h1 id="tutor-nome">&nbsp;</h1>
-      <p id="quantidade">&nbsp;</p>
+      <h1 id="tutor-nome" class="esqueleto">&nbsp;</h1>
+      <p id="quantidade" class="esqueleto">&nbsp;</p>
     </div>
   </section>
 
@@ -351,7 +354,9 @@
 
   function desenhar() {
     if (!pets) return;
-    document.getElementById('quantidade').textContent = textoQuantidade(pets.length);
+    const quantidade = document.getElementById('quantidade');
+    quantidade.textContent = textoQuantidade(pets.length);
+    quantidade.classList.remove('esqueleto');
     const ferramentas = document.getElementById('ferramentas');
     ferramentas.classList.remove('esqueleto');
     ferramentas.inert = false;
@@ -507,7 +512,9 @@
   }
 
   function mostrarTutor(perfil) {
-    document.getElementById('tutor-nome').textContent = perfil.nome || 'Meu perfil';
+    const nome = document.getElementById('tutor-nome');
+    nome.textContent = perfil.nome || 'Meu perfil';
+    nome.classList.remove('esqueleto');
     const caixa = document.getElementById('tutor-foto');
     caixa.replaceChildren();
     const inicial = (perfil.nome || '?').trim().charAt(0).toUpperCase();

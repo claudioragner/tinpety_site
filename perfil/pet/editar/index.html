@@ -119,13 +119,20 @@
   .btn-texto { background: none; color: var(--brand); }
   .btn-texto:hover { background: var(--brand-light); }
   form.salvando .btn { opacity: .6; pointer-events: none; }
-  .carregando-aba { text-align: center; padding: 60px 0; }
-  .carregando-aba::after {
-    content: ""; display: inline-block; width: 28px; height: 28px;
-    border: 3px solid var(--brand-light); border-top-color: var(--brand); border-radius: 50%;
-    animation: girar .8s linear infinite;
+  /* Esqueleto enquanto carrega, como em perfil/: o próprio formulário, com cada peça no tamanho e no lugar finais */
+  form.esqueleto :is(.foto-quadrada, h1, h2, .cabecalho p, .campo > label, .campo-ajuda, .escolha legend, .escolha label, .campo-input input, .campo-input select, .btn) {
+    color: transparent; border-color: transparent;
+    background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
+    background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
-  @keyframes girar { to { transform: rotate(360deg); } }
+  form.esqueleto :is(h1, h2, .cabecalho p, .campo > label, .campo-ajuda) { width: fit-content; clip-path: inset(1px 0 round 7px); }
+  form.esqueleto .cabecalho :is(h1, p) { margin-inline: auto; }
+  form.esqueleto .escolha label { clip-path: inset(7px 0 round 7px); }
+  form.esqueleto .escolha legend { clip-path: inset(1px 0 round 7px); }
+  form.esqueleto :is(.sufixo, .escolha input) { visibility: hidden; }
+  form.esqueleto ::-webkit-calendar-picker-indicator { visibility: hidden; }
+  form.esqueleto select { -webkit-appearance: none; appearance: none; }
+  @keyframes brilho { to { background-position: -200% 0; } }
   .aviso-pagina { text-align: center; padding: 64px 16px; color: var(--text); font-size: 15px; }
   .aviso-pagina a { color: var(--brand); font-weight: 500; }
 
@@ -163,14 +170,13 @@
 </header>
 
 <main class="editar">
-  <div id="carregando" class="carregando-aba" role="status" aria-label="Carregando"></div>
   <p id="aviso" class="aviso-pagina" hidden><span id="aviso-texto"></span> <a href="/perfil/">Voltar para Meus pets</a></p>
 
-  <form id="formulario" novalidate hidden>
+  <form id="formulario" class="esqueleto" novalidate inert aria-busy="true">
     <div class="cabecalho">
       <div class="foto-quadrada" id="pet-foto" aria-hidden="true"></div>
       <div>
-        <h1 id="titulo"></h1>
+        <h1 id="titulo">Editar Dados do pet</h1>
         <p>Preencha as informações do seu pet</p>
       </div>
     </div>
@@ -487,7 +493,7 @@
     }
     mostrarBlocos();
     inicial = lerFormulario();
-    $('carregando').hidden = true; form.hidden = false;
+    form.classList.remove('esqueleto'); form.inert = false; form.removeAttribute('aria-busy');
     if (location.hash === '#perdido') $('perdido').scrollIntoView();
   }
 
@@ -604,7 +610,7 @@
   addEventListener('beforeunload', (e) => { if (inicial && mudou()) e.preventDefault(); });
 
   // ── Abertura ──────────────────────────────────────────────────────────
-  function avisar(t) { $('aviso-texto').textContent = t; $('aviso').hidden = false; $('carregando').hidden = true; form.hidden = true; }
+  function avisar(t) { $('aviso-texto').textContent = t; $('aviso').hidden = false; form.hidden = true; }
   $('cancelar').href = `${linkPet}#info`; $('nav-pet').href = linkPet;
   let aberto = false;
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(petId)) avisar('Não encontramos este pet.');

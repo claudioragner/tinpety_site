@@ -24,6 +24,8 @@
     --line: #ececf2;
   }
   html { scroll-behavior: smooth; }
+  /* Reserva o lugar da barra de rolagem: o logotipo fica no mesmo ponto em todas as telas */
+  html { scrollbar-gutter: stable; }
   body {
     font-family: 'Roboto', Arial, sans-serif;
     color: var(--text);
@@ -56,6 +58,7 @@
 
   /* Hero: o texto começa na linha do logotipo e o painel roxo vai até a borda da tela */
   .hero {
+    container-type: inline-size;
     display: grid; grid-template-columns: minmax(0, 1fr) 44vw;
     min-height: clamp(520px, calc(100vh - 68px), 820px);
     background: var(--brand-soft);
@@ -63,6 +66,7 @@
   .hero-texto {
     align-self: center;
     padding: 56px 48px 64px max(20px, calc((100vw - 1280px) / 2 + 20px));
+    padding-left: max(20px, calc((100cqw - 1280px) / 2 + 20px)); /* sem contar a barra de rolagem */
   }
   .hero h1 {
     font-size: clamp(44px, 5.8vw, 92px); line-height: 1.02; color: var(--ink);

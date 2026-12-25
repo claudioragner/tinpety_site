@@ -19,6 +19,8 @@
     --erro: #d32f2f;
     --sucesso: #2e7d32;
   }
+  /* Reserva o lugar da barra de rolagem: o logotipo fica no mesmo ponto em todas as telas */
+  html { scrollbar-gutter: stable; }
   body {
     font-family: 'Roboto', Arial, sans-serif;
     color: #212121;
@@ -42,7 +44,7 @@
   /* "Novo Animal" em destaque, como o "Entrar" da home; sempre à vista, inclusive no celular */
   .nav-novo {
     display: flex; margin-left: auto; align-items: center; gap: 7px; white-space: nowrap;
-    background: var(--brand); color: #fff; border: 0; padding: 9px 18px; border-radius: 10px;
+    background: var(--brand); color: #fff; border: 0; height: 35px; padding: 0 18px; border-radius: 10px;
     font-size: 14px; font-weight: 500; line-height: 1.15;
   }
   header .nav-novo { color: #fff; }
@@ -50,7 +52,7 @@
   .nav-novo svg { width: 17px; height: 17px; flex: none; }
   .nav-novo:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   @media (max-width: 420px) { .nav-novo svg { display: none; } }
-  @media (max-width: 379px) { .nav-novo { padding: 9px 12px; } }
+  @media (max-width: 379px) { .nav-novo { padding: 0 12px; } }
 
   /* Chat (espelha o ChatFragment e as telas de conversa do app) */
   h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -25,7 +25,7 @@
     background: #ffffff;
   }
   header a { color: inherit; text-decoration: none; }
-  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
 
   /* Cabeçalho e menu (igual à home) */
   header {
@@ -38,22 +38,25 @@
     height: 68px;
   }
   .nav-logo img { height: 34px; width: auto; display: block; }
-  /* "Novo Animal", como no menu de Meus pets; sempre à vista, inclusive no celular */
+  /* "Novo Animal" em destaque, como o "Entrar" da home; sempre à vista, inclusive no celular */
   .nav-novo {
-    display: flex; align-items: center; gap: 7px; height: 44px; margin-left: auto; white-space: nowrap;
-    font-size: 14px; font-weight: 500;
+    display: flex; margin-left: auto; align-items: center; gap: 7px; white-space: nowrap;
+    background: var(--brand); color: #fff; border: 0; padding: 9px 18px; border-radius: 10px;
+    font-size: 14px; font-weight: 500; line-height: 1.15;
   }
-  header .nav-novo { color: var(--ink); }
-  header .nav-novo:hover { color: var(--brand); }
+  header .nav-novo { color: #fff; }
+  .nav-novo:hover { background: var(--brand-dark); }
   .nav-novo svg { width: 17px; height: 17px; flex: none; }
-  .nav-novo:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 10px; }
+  .nav-novo:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  @media (max-width: 379px) { .nav-novo { padding: 9px 12px; } .nav-novo svg { display: none; } }
   .nav-novo + .btn-filtro { margin-left: 8px; }
   /* Filtro no topo, como na barra do app: preenchido quando a busca está restrita */
   .btn-filtro {
-    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; margin-right: -12px;
+    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; margin-left: auto;
     background: none; border: 0; border-radius: 10px; cursor: pointer; color: var(--brand); font: inherit; font-size: 14px; font-weight: 500;
   }
   .btn-filtro svg { width: 20px; height: 20px; }
+  .btn-filtro:not([hidden]) + .nav-novo { margin-left: 4px; }
   .btn-filtro .cheio, .btn-filtro.ativo .vazado { display: none; }
   .btn-filtro.ativo .cheio { display: block; }
 
@@ -210,8 +213,8 @@
 <header>
   <div class="container nav">
     <a class="nav-logo" href="/tinpet/"><img src="/logotipo.svg" alt="Tinpety"/></a>
-    <a class="nav-novo" href="/perfil/novo/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</a>
     <button type="button" class="btn-filtro" id="btn-filtro" aria-label="Filtro" hidden><svg class="vazado" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1zM11,19.5 L13,21v-7a1,1 0,0 1,0.253 -0.664l7.268,-8.177a1.9,1.9 0,0 0,-1.421 -3.159h-14.2a1.9,1.9 0,0 0,-1.421 3.158l7.269,8.178a1,1 0,0 1,0.252 0.664z"/></svg><svg class="cheio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1z"/></svg><span>Filtro</span></button>
+    <a class="nav-novo" href="/perfil/novo/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</a>
   </div>
 </header>
 

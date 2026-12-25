@@ -25,7 +25,7 @@
     background: #ffffff;
   }
   header a { color: inherit; text-decoration: none; }
-  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
 
   /* Cabeçalho e menu (igual à home) */
   header {
@@ -40,33 +40,17 @@
   .nav-logo img { height: 34px; width: auto; display: block; }
   .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
   .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
-  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
+  .nav-links a:hover { color: var(--brand); }
+  /* A opção principal em destaque, como o "Entrar" da home */
   .nav-links .nav-cta {
-    background: var(--brand); color: #fff;
-    padding: 9px 18px; border-radius: 10px;
+    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
+    background: var(--brand); color: #fff; border: 0; padding: 9px 18px; border-radius: 10px;
+    line-height: 1.15;
   }
   .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
-  /* Menu do usuário conectado, com as opções e os ícones do app */
-  .nav-links button {
-    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
-    background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink);
-  }
-  .nav-links button:hover { color: var(--brand); }
-  .nav-links button svg { width: 17px; height: 17px; flex: none; }
-  .nav-links .com-icone {
-    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
-    background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink);
-  }
-  .nav-links .com-icone:hover { color: var(--brand); }
-  .nav-links .com-icone svg { width: 17px; height: 17px; flex: none; }
+  .nav-links .nav-cta svg { width: 17px; height: 17px; flex: none; }
   .nav-links li[hidden] { display: none; }
   .nav-links { gap: 20px; }
-  #menu-toggle { display: none; }
-  .menu-btn { display: none; cursor: pointer; padding: 8px; }
-  .menu-btn span {
-    display: block; width: 22px; height: 2px; margin: 5px 0;
-    background: var(--ink); border-radius: 2px;
-  }
 
   /* Edição do pet (espelha a EditarInfoActivity do app) */
   main.editar { max-width: 720px; margin: 0 auto; padding: 28px 20px 56px; min-height: calc(100vh - 69px); }
@@ -155,22 +139,6 @@
   .toast-info { background: var(--ink); }
 
   /* Celular */
-  @media (max-width: 860px) {
-    .menu-btn { display: block; }
-    .nav-links {
-      display: none; position: absolute; top: 68px; left: 0; right: 0;
-      flex-direction: column; align-items: stretch; gap: 0;
-      background: #ffffff; border-bottom: 1px solid var(--line);
-      padding: 8px 20px 16px;
-    }
-    .nav-links li a { display: block; padding: 12px 0; }
-    .nav-links li .com-icone { display: flex; }
-    .nav-links button { width: 100%; padding: 12px 0; }
-    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
-    #menu-toggle:checked ~ .nav-links { display: flex; }
-  }
-  @media (max-width: 860px) {
-  }
   @media (max-width: 520px) {
     main.editar { padding: 18px 12px 40px; }
     .secao { padding: 16px 14px 4px; }
@@ -184,10 +152,8 @@
 <header>
   <nav class="container nav">
     <a class="nav-logo" href="/tinpet/"><img src="/logotipo.svg" alt="Tinpety"/></a>
-    <input type="checkbox" id="menu-toggle"/>
-    <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
     <ul class="nav-links">
-      <li><a class="com-icone" href="/perfil/" id="nav-pet"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m7.5,12c-0.828,0 -1.5,-0.672 -1.5,-1.5s0.672,-1.5 1.5,-1.5 1.5,0.672 1.5,1.5 -0.672,1.5 -1.5,1.5ZM8.999,19c-0.067,0.007 0.065,0 0,0h0ZM15.001,19c-0.065,0 0.068,0.003 0,0h0ZM24,13.502c0,5.789 -4.71,10.498 -10.5,10.498h-2.933C4.741,24 0,19.289 0,13.499 0,8.203 0.41,4.395 0.767,1.669 0.867,0.912 1.382,0.305 2.111,0.084c0.731,-0.225 1.501,-0.002 2.008,0.574l1.711,1.741c0.191,0.195 0.495,0.236 0.753,0.103 1.79,-0.938 3.708,-1.471 5.399,-1.502 1.778,-0.032 3.651,0.476 5.442,1.468 0.262,0.146 0.572,0.107 0.77,-0.094l1.699,-1.734c0.473,-0.538 1.243,-0.758 1.98,-0.528 0.73,0.227 1.242,0.839 1.334,1.599 0.315,2.581 0.792,6.499 0.792,11.792ZM22,13.502c0,-5.171 -0.455,-8.903 -0.763,-11.434l-1.615,1.706c-0.822,0.838 -2.125,1.021 -3.167,0.443 -1.484,-0.823 -3.016,-1.253 -4.437,-1.218 -1.367,0.024 -3.01,0.489 -4.508,1.273 -1.045,0.546 -2.293,0.356 -3.107,-0.474l-1.674,-1.705c-0.344,2.653 -0.729,6.33 -0.729,11.404 0,4.688 3.844,8.501 8.567,8.501h2.933c4.687,0 8.5,-3.812 8.5,-8.498ZM15.197,17.02c-1.4,-0.282 -1.902,-1.431 -2.086,-2.23 0.902,-0.363 1.389,-1.118 1.389,-1.602 0,-0.656 -0.889,-1.188 -2.5,-1.188s-2.5,0.532 -2.5,1.188c0,0.485 0.49,1.243 1.396,1.605 -0.179,0.797 -0.676,1.942 -2.093,2.227 -0.542,0.109 -0.892,0.637 -0.783,1.178 0.096,0.475 0.513,0.803 0.979,0.803 1.411,-0.154 2.414,-1.02 3.001,-1.87 0.587,0.85 1.436,1.793 3.001,1.87 0.466,0 0.884,-0.328 0.979,-0.803 0.109,-0.541 -0.242,-1.068 -0.783,-1.178ZM16.5,9c-0.828,0 -1.5,0.672 -1.5,1.5s0.672,1.5 1.5,1.5 1.5,-0.672 1.5,-1.5 -0.672,-1.5 -1.5,-1.5Z"/></svg>Perfil do pet</a></li>
+      <li><a class="nav-cta" href="/perfil/" id="nav-pet"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m7.5,12c-0.828,0 -1.5,-0.672 -1.5,-1.5s0.672,-1.5 1.5,-1.5 1.5,0.672 1.5,1.5 -0.672,1.5 -1.5,1.5ZM8.999,19c-0.067,0.007 0.065,0 0,0h0ZM15.001,19c-0.065,0 0.068,0.003 0,0h0ZM24,13.502c0,5.789 -4.71,10.498 -10.5,10.498h-2.933C4.741,24 0,19.289 0,13.499 0,8.203 0.41,4.395 0.767,1.669 0.867,0.912 1.382,0.305 2.111,0.084c0.731,-0.225 1.501,-0.002 2.008,0.574l1.711,1.741c0.191,0.195 0.495,0.236 0.753,0.103 1.79,-0.938 3.708,-1.471 5.399,-1.502 1.778,-0.032 3.651,0.476 5.442,1.468 0.262,0.146 0.572,0.107 0.77,-0.094l1.699,-1.734c0.473,-0.538 1.243,-0.758 1.98,-0.528 0.73,0.227 1.242,0.839 1.334,1.599 0.315,2.581 0.792,6.499 0.792,11.792ZM22,13.502c0,-5.171 -0.455,-8.903 -0.763,-11.434l-1.615,1.706c-0.822,0.838 -2.125,1.021 -3.167,0.443 -1.484,-0.823 -3.016,-1.253 -4.437,-1.218 -1.367,0.024 -3.01,0.489 -4.508,1.273 -1.045,0.546 -2.293,0.356 -3.107,-0.474l-1.674,-1.705c-0.344,2.653 -0.729,6.33 -0.729,11.404 0,4.688 3.844,8.501 8.567,8.501h2.933c4.687,0 8.5,-3.812 8.5,-8.498ZM15.197,17.02c-1.4,-0.282 -1.902,-1.431 -2.086,-2.23 0.902,-0.363 1.389,-1.118 1.389,-1.602 0,-0.656 -0.889,-1.188 -2.5,-1.188s-2.5,0.532 -2.5,1.188c0,0.485 0.49,1.243 1.396,1.605 -0.179,0.797 -0.676,1.942 -2.093,2.227 -0.542,0.109 -0.892,0.637 -0.783,1.178 0.096,0.475 0.513,0.803 0.979,0.803 1.411,-0.154 2.414,-1.02 3.001,-1.87 0.587,0.85 1.436,1.793 3.001,1.87 0.466,0 0.884,-0.328 0.979,-0.803 0.109,-0.541 -0.242,-1.068 -0.783,-1.178ZM16.5,9c-0.828,0 -1.5,0.672 -1.5,1.5s0.672,1.5 1.5,1.5 1.5,-0.672 1.5,-1.5 -0.672,-1.5 -1.5,-1.5Z"/></svg>Perfil do pet</a></li>
     </ul>
   </nav>
 </header>

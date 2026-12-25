@@ -114,7 +114,8 @@
   .play-btn small { display: block; font-size: 11px; letter-spacing: 0.5px; line-height: 1.2; }
   .play-btn strong { display: block; font-size: 20px; font-weight: 500; line-height: 1.2; }
 
-  .lojas { display: flex; flex-wrap: wrap; gap: 14px; }
+  /* Colunas iguais: os dois botões ficam com a largura do maior */
+  .lojas { display: grid; grid-template-columns: 1fr 1fr; width: max-content; gap: 14px; }
   /* iPhone: a versão ainda não existe, então o botão só avisa */
   .ios-btn { border: 0; background: #3a3a4a; font: inherit; line-height: 1.6; cursor: pointer; }
   .play-btn:focus-visible { outline: 3px solid #b9a3ff; outline-offset: 2px; }
@@ -188,8 +189,7 @@
   @media (max-width: 520px) {
     .features { padding: 64px 0; }
     .itens { grid-template-columns: 1fr; gap: 36px; }
-    .lojas { align-self: stretch; }
-    .lojas .play-btn { flex: 1 1 100%; }
+    .lojas { align-self: stretch; width: auto; grid-template-columns: 1fr; }
     .cta-band { padding: 56px 0; }
   }
 </style>

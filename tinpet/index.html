@@ -96,11 +96,19 @@
   .acao svg { width: 40%; height: 40%; }
   #passar { width: 48px; height: 48px; background: #e91e63; }
   #curtir { width: 60px; height: 60px; border-radius: 14px; background: #4caf50; }
-  .palco.carregando .pilha, .palco.carregando .rodape .foto {
-    border-radius: 12px; background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
+  /* Esqueleto enquanto carrega, como em perfil/: cada peça no tamanho e no lugar finais */
+  .local.esqueleto::after, .btn-filtro.esqueleto, .palco.carregando .meu::after,
+  .palco.carregando :is(.pilha, .rodape .foto, #passar, #curtir) {
+    background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
     background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
-  .palco.carregando .acao { visibility: hidden; }
+  .local.esqueleto { position: relative; }
+  .local.esqueleto > *, .btn-filtro.esqueleto > *, .palco.carregando .acao svg { visibility: hidden; }
+  .local.esqueleto::after { content: ""; position: absolute; top: 50%; left: 50%; width: 240px; max-width: 80%; height: 14px; border-radius: 7px; transform: translate(-50%, -50%); }
+  .palco.carregando .pilha { border-radius: 12px; }
+  .palco.carregando .pilha::after { content: ""; position: absolute; left: 50%; bottom: 12px; width: 110px; height: 30px; border-radius: 8px; background: rgba(255, 255, 255, .75); transform: translateX(-50%); }
+  .palco.carregando .meu::after { content: ""; width: 110px; height: 14px; border-radius: 7px; }
+  .palco.carregando .acao { pointer-events: none; }
   @keyframes brilho { to { background-position: -200% 0; } }
   .par { display: flex; justify-content: center; gap: 12px; margin: 8px 0 4px; }
   .par .foto { width: 96px; height: 96px; }
@@ -339,6 +347,7 @@
   let candidatos = [];         // pets já buscados, na ordem de exibição
   let fila = [];               // pares { meu, outro } ainda não respondidos
   let situacao = 'carregando'; // carregando | pronto | falhou
+  let vemLocal = false;        // há um local guardado ou o GPS está buscando
   let vez = 0;                 // descarta respostas de buscas antigas
 
   // ── Filtros (PetFilterDialogFragment), compartilhados com a Adoção menos a raça ──
@@ -481,10 +490,15 @@
   function desenhar() {
     atualizarFiltro();
     const escolhendo = !$('escolher-local').hidden;
-    $('local').hidden = $('btn-filtro').hidden = escolhendo || !local;
+    $('local').hidden = $('btn-filtro').hidden = escolhendo || !(local || vemLocal);
     if (local) $('local-texto').textContent = `${local.rotulo} · ${filtros.distancia >= SEM_LIMITE ? 'sem limite de distância' : `até ${filtros.distancia} km`}`;
     const carregando = !local || situacao === 'carregando';
     const vazio = !escolhendo && !carregando && !fila.length;
+    // Só na abertura: numa busca nova o local e o filtro continuam à mão
+    for (const id of ['local', 'btn-filtro']) {
+      $(id).classList.toggle('esqueleto', carregando && !base);
+      $(id).inert = carregando && !base;
+    }
     $('palco').hidden = escolhendo || vazio;
     $('palco').classList.toggle('carregando', carregando);
     $('palco').setAttribute('aria-busy', String(carregando));
@@ -692,6 +706,7 @@
     const meu = ++pedidoLocal;
     const b = $('usar-gps');
     b.disabled = true; b.textContent = 'Buscando sua localização…';
+    vemLocal = true; desenhar();
     try {
       const p = await pedirPosicao();
       // Só guarda que a pessoa prefere o GPS, nunca as coordenadas
@@ -721,7 +736,8 @@
 
   // ── Início ───────────────────────────────────────────────────────────
   const recarregou = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-  $('palco').hidden = false;
+  vemLocal = Boolean(ler(localStorage, 'tinpety_local'));
+  desenhar();
   observarSessao(async (s) => {
     if (!s) {
       location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname));

@@ -177,7 +177,10 @@
     display: flex; align-items: center; justify-content: center;
   }
   .visualizador button:hover { background: rgba(255,255,255,.26); }
+  .visualizador button:disabled { opacity: .5; cursor: default; }
   .visualizador .fechar { top: 16px; right: 16px; }
+  .visualizador .compartilhar { top: 16px; left: 16px; }
+  .visualizador .compartilhar svg { width: 20px; height: 20px; }
   .visualizador .anterior { left: 16px; top: 50%; transform: translateY(-50%); }
   .visualizador .proxima { right: 16px; top: 50%; transform: translateY(-50%); }
   .visualizador .contador { pointer-events: none; position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.8); font-size: 14px; }
@@ -392,6 +395,7 @@
       <img id="foto-salvar" alt="" aria-hidden="true" hidden/>
     </div>
     <button type="button" class="fechar" id="fechar-foto" aria-label="Fechar">&times;</button>
+    <button type="button" class="compartilhar" id="compartilhar-foto" aria-label="Compartilhar foto"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.333,14.667a4.66,4.66 0,0 0,-3.839 2.024L8.985,13.752a4.574,4.574 0,0 0,0.005 -3.488l6.5,-2.954a4.66,4.66 0,1 0,-0.827 -2.643,4.633 4.633,0 0,0 0.08,0.786L7.833,8.593a4.668,4.668 0,1 0,-0.015 6.827l6.928,3.128a4.736,4.736 0,0 0,-0.079 0.785,4.667 4.667,0 1,0 4.666,-4.666ZM19.333,2a2.667,2.667 0,1 1,-2.666 2.667A2.669,2.669 0,0 1,19.333 2ZM4.667,14.667A2.667,2.667 0,1 1,7.333 12,2.67 2.67,0 0,1 4.667,14.667ZM19.333,22A2.667,2.667 0,1 1,22 19.333,2.669 2.669,0 0,1 19.333,22Z"/></svg></button>
     <button type="button" class="anterior" id="foto-anterior" aria-label="Foto anterior">&lsaquo;</button>
     <button type="button" class="proxima" id="foto-proxima" aria-label="Próxima foto">&rsaquo;</button>
     <p class="contador" id="contador"></p>
@@ -828,11 +832,13 @@
       (b) => b ? ok(b) : falha(new Error('Falha ao gerar a cópia com marca')), 'image/jpeg', 0.9));
   }
   let urlSalvar = '';
+  let copiaFoto = null;   // a mesma cópia com marca, para compartilhar
   function limparCopia() {
     $('foto-salvar').hidden = true;
     $('foto-salvar').removeAttribute('src');
     if (urlSalvar) URL.revokeObjectURL(urlSalvar);
     urlSalvar = '';
+    copiaFoto = null;
   }
   let pedidoFoto = 0;
   async function mostrarFoto(i) {
@@ -843,6 +849,7 @@
     const descricao = `Foto ${fotoAtual + 1} de ${pet.nome}`;
     canvas.hidden = simples.hidden = true;
     limparCopia();
+    $('compartilhar-foto').disabled = true;   // até a cópia ficar pronta
     canvas.setAttribute('aria-label', descricao);
     simples.alt = descricao;
     canvas.style.filter = simples.style.filter = pet.falecido ? 'grayscale(1)' : '';
@@ -855,6 +862,7 @@
       canvas.hidden = false;
       const copia = await gerarComMarca(canvas);
       if (pedido !== pedidoFoto) return;
+      copiaFoto = copia;
       urlSalvar = URL.createObjectURL(copia);
       $('foto-salvar').src = urlSalvar;
       $('foto-salvar').hidden = false;
@@ -867,10 +875,26 @@
       simples.onerror = () => { if (pedido === pedidoFoto) toast('Não foi possível abrir esta foto.'); };
       simples.referrerPolicy = 'no-referrer';
       simples.src = url;
+    } finally {
+      if (pedido === pedidoFoto) $('compartilhar-foto').disabled = false;
     }
   }
   function abrirFoto(i) { mostrarFoto(i); $('visualizador').showModal(); }
   $('fechar-foto').addEventListener('click', () => $('visualizador').close());
+  // Compartilhar a foto aberta (CompartilharFoto do app, com o mesmo texto): a imagem
+  // e o link; onde o navegador não envia imagens, só o texto, e sem essa opção, copia
+  $('compartilhar-foto').addEventListener('click', async () => {
+    const texto = `Confira esta foto no Tinpety! 🐾\ntinpety.com/foto/${fotos[fotoAtual].id}`;
+    if (navigator.share) {
+      const dados = { title: `Foto de ${pet.nome || 'um pet'} — Tinpety`, text: texto };
+      const files = copiaFoto && [new File([copiaFoto], 'tinpety_foto.jpg', { type: 'image/jpeg' })];
+      if (files && navigator.canShare?.({ files })) dados.files = files;
+      try { await navigator.share(dados); } catch (e) { if (e.name !== 'AbortError') toast('Não foi possível compartilhar a foto.'); }
+      return;
+    }
+    try { await navigator.clipboard.writeText(texto); toast('Link copiado!', 'sucesso'); }
+    catch { toast('Não foi possível copiar o link.'); }
+  });
   $('foto-anterior').addEventListener('click', () => mostrarFoto(fotoAtual - 1));
   $('foto-proxima').addEventListener('click', () => mostrarFoto(fotoAtual + 1));
   // Fecha ao clicar no fundo; arrastar da foto para o fundo não conta

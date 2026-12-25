@@ -71,11 +71,34 @@
   }
   .hero h1 span { color: var(--brand); white-space: nowrap; }
   .hero p.lead { font-size: clamp(18px, 1.5vw, 21px); max-width: 32em; margin-bottom: 36px; }
+  /* Duas fileiras de fotos passando, uma para cada lado */
   .hero-painel {
-    background: var(--brand); overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
+    --vao: 16px;
+    --foto: calc((clamp(520px, 100vh - 68px, 820px) - 3 * var(--vao)) / 2);
+    position: relative; background: var(--brand); overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; gap: var(--vao);
   }
-  .hero-painel img { width: min(76%, 600px); height: auto; display: block; }
+  .fileira { display: flex; width: max-content; list-style: none; animation: passar 60s linear infinite; }
+  .fileira + .fileira { animation-direction: reverse; animation-duration: 72s; }
+  .fileira li { flex: none; margin-right: var(--vao); }
+  .fileira img { height: var(--foto); width: calc(var(--foto) * 0.8); display: block; object-fit: cover; border-radius: 16px; }
+  /* O script repete as fotos: a fileira tem três voltas iguais e anda uma */
+  @keyframes passar { to { transform: translateX(calc(-100% / 3)); } }
+  .parado .fileira { animation-play-state: paused; }
+  .pausar {
+    position: absolute; right: 16px; bottom: 16px; width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 10px; background: rgba(26, 26, 46, 0.72); color: #fff; cursor: pointer;
+  }
+  .pausar:hover { background: var(--ink); }
+  .pausar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .pausar svg { width: 18px; height: 18px; }
+  .pausar .tocar, .parado .pausar .pausa { display: none; }
+  .parado .pausar .tocar { display: block; }
+  @media (prefers-reduced-motion: reduce) {
+    .fileira { animation: none; }
+    .pausar { display: none; }
+  }
 
   /* Botão Google Play */
   .play-btn {
@@ -157,8 +180,7 @@
   @media (max-width: 860px) {
     .hero { grid-template-columns: 1fr; min-height: 0; }
     .hero-texto { padding: 48px 20px; }
-    .hero-painel { padding: 40px 20px; }
-    .hero-painel img { width: min(56vw, 300px); }
+    .hero-painel { --vao: 12px; --foto: clamp(170px, 48vw, 300px); padding: 12px 0; }
     .footer-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 520px) {
@@ -224,7 +246,41 @@
         </button>
       </div>
     </div>
-    <div class="hero-painel"><img src="/cavalo-branco.svg" width="512" height="512" alt=""/></div>
+    <div class="hero-painel" id="fotos">
+      <ul class="fileira">
+        <li><img src="/animais/corgi.webp" width="640" height="800" alt="Corgi em pé, sorrindo"/></li>
+        <li><img src="/animais/cavalo.webp" width="640" height="800" alt="Cavalo marrom"/></li>
+        <li><img src="/animais/gato.webp" width="640" height="800" alt="Gato laranja de pelo longo"/></li>
+        <li><img src="/animais/potro.webp" width="640" height="800" alt="Potro no pasto"/></li>
+      </ul>
+      <ul class="fileira">
+        <li><img src="/animais/buldogue.webp" width="640" height="800" alt="Buldogue"/></li>
+        <li><img src="/animais/coelho.webp" width="640" height="800" alt="Coelho na grama"/></li>
+        <li><img src="/animais/arara.webp" width="640" height="800" alt="Arara-canindé"/></li>
+        <li><img src="/animais/gatinho.webp" width="640" height="800" alt="Filhote de gato"/></li>
+      </ul>
+      <button type="button" class="pausar" aria-label="Pausar as fotos">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="pausa" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="tocar" d="M7 4l13 8-13 8z"/></svg>
+      </button>
+    </div>
+    <script>
+      (function () {
+        var painel = document.getElementById('fotos'), botao = painel.querySelector('.pausar');
+        // Mais duas voltas das mesmas fotos, para a fileira não ter fim
+        painel.querySelectorAll('.fileira').forEach(function (ul) {
+          var fotos = Array.prototype.slice.call(ul.children);
+          for (var i = 0; i < 2; i++) fotos.forEach(function (li) {
+            var copia = li.cloneNode(true);
+            copia.setAttribute('aria-hidden', 'true');
+            copia.firstChild.alt = '';
+            ul.appendChild(copia);
+          });
+        });
+        botao.addEventListener('click', function () {
+          botao.setAttribute('aria-label', painel.classList.toggle('parado') ? 'Continuar as fotos' : 'Pausar as fotos');
+        });
+      })();
+    </script>
   </section>
 
   <section class="features" id="recursos">

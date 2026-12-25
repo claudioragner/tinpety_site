@@ -52,8 +52,6 @@
     padding: 9px 18px; border-radius: 10px;
   }
   .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
-  /* Telas muito estreitas: "Meus pets" é maior que "Entrar" e só cabe sozinho */
-  @media (max-width: 359px) { .nav-links li:first-child { display: none; } }
 
   /* Cartão de acesso (igual em /entrar/ e /cadastro/) */
   main.auth {
@@ -205,7 +203,6 @@
   <nav class="container nav">
     <a class="nav-logo" href="/"><img src="/logotipo.svg" alt="Tinpety"/></a>
     <ul class="nav-links">
-      <li><a href="/#recursos">Recursos</a></li>
       <li><a id="nav-conta" class="nav-cta" href="/entrar/" aria-current="page">Entrar</a></li>
     </ul>
   </nav>

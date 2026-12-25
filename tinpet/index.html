@@ -19,6 +19,8 @@
     --erro: #d32f2f;
     --sucesso: #2e7d32;
   }
+  /* Reserva o lugar da barra de rolagem: o logotipo fica no mesmo ponto em todas as telas */
+  html { scrollbar-gutter: stable; }
   body {
     font-family: 'Roboto', Arial, sans-serif;
     color: #212121;
@@ -44,7 +46,7 @@
   /* "Novo Animal" em destaque, como o "Entrar" da home; sempre à vista, inclusive no celular */
   .nav-novo {
     display: flex; margin-left: auto; align-items: center; gap: 7px; white-space: nowrap;
-    background: var(--brand); color: #fff; border: 0; padding: 9px 18px; border-radius: 10px;
+    background: var(--brand); color: #fff; border: 0; height: 35px; padding: 0 18px; border-radius: 10px;
     font-size: 14px; font-weight: 500; line-height: 1.15;
   }
   header .nav-novo { color: #fff; }
@@ -52,15 +54,16 @@
   .nav-novo svg { width: 17px; height: 17px; flex: none; }
   .nav-novo:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   @media (max-width: 420px) { .nav-novo svg { display: none; } }
-  @media (max-width: 379px) { .nav-novo { padding: 9px 12px; } }
-  .nav-novo + .btn-filtro { margin-left: 8px; }
+  @media (max-width: 379px) { .nav-novo { padding: 0 12px; } }
   /* Filtro no topo, como na barra do app: preenchido quando a busca está restrita */
   .btn-filtro {
-    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; margin-left: auto;
+    display: flex; align-items: center; gap: 7px; position: relative; height: 35px; padding: 0 12px; margin-left: auto;
     background: none; border: 0; border-radius: 10px; cursor: pointer; color: var(--brand); font: inherit; font-size: 14px; font-weight: 500;
   }
-  .btn-filtro svg { width: 20px; height: 20px; }
-  .btn-filtro:not([hidden]) + .nav-novo { margin-left: 4px; }
+  .btn-filtro svg { width: 18px; height: 18px; }
+  /* Mesma altura de "Novo Animal", com a área de toque maior */
+  .btn-filtro::after { content: ""; position: absolute; inset: -5px 0; }
+  .btn-filtro:not([hidden]) + .nav-novo { margin-left: 8px; }
   .btn-filtro .cheio, .btn-filtro.ativo .vazado { display: none; }
   .btn-filtro.ativo .cheio { display: block; }
 

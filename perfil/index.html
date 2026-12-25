@@ -111,11 +111,15 @@
     margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--ink); text-align: center;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .esqueleto .pet-foto, .esqueleto .pet-nome {
+  .esqueleto .pet-foto, .esqueleto .pet-nome, .esqueleto .busca, .esqueleto .ordenar {
     background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
     background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
   .esqueleto .pet-nome { height: 14px; width: 60%; margin: 10px auto 0; border-radius: 7px; }
+  /* Busca e ordenação: os próprios campos, sem o conteúdo, para nada mudar de lugar */
+  .esqueleto .busca { border-radius: 12px; }
+  .esqueleto .ordenar { border-color: transparent; }
+  .esqueleto .busca > *, .esqueleto .ordenar > * { visibility: hidden; }
   @keyframes brilho { to { background-position: -200% 0; } }
 
   .vazio { text-align: center; padding: 48px 16px; color: var(--text); }
@@ -256,7 +260,7 @@
     </div>
   </section>
 
-  <div class="ferramentas" id="ferramentas" hidden>
+  <div class="ferramentas esqueleto" id="ferramentas" inert>
     <label class="busca">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input type="search" id="busca" placeholder="Buscar nos meus pets" aria-label="Buscar nos meus pets" autocomplete="off"/>
@@ -348,7 +352,10 @@
   function desenhar() {
     if (!pets) return;
     document.getElementById('quantidade').textContent = textoQuantidade(pets.length);
-    document.getElementById('ferramentas').hidden = pets.length === 0;
+    const ferramentas = document.getElementById('ferramentas');
+    ferramentas.classList.remove('esqueleto');
+    ferramentas.inert = false;
+    ferramentas.hidden = pets.length === 0;
     document.getElementById('vazio').hidden = pets.length !== 0;
 
     const termo = normalizar(busca.value);

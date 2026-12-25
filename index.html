@@ -31,7 +31,7 @@
     line-height: 1.6;
   }
   a { color: inherit; text-decoration: none; }
-  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
 
   /* Cabeçalho e menu */
   header {
@@ -44,45 +44,38 @@
     height: 68px;
   }
   .nav-logo img { height: 34px; width: auto; display: block; }
-  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+  .nav-links { display: flex; align-items: center; gap: clamp(16px, 3vw, 28px); list-style: none; }
   .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
   .nav-links a:hover { color: var(--brand); }
   .nav-links .nav-cta {
-    background: var(--brand); color: #fff;
+    background: var(--brand); color: #fff; white-space: nowrap;
     padding: 9px 18px; border-radius: 10px;
   }
   .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
-  #menu-toggle { display: none; }
-  .menu-btn { display: none; cursor: pointer; padding: 8px; }
-  .menu-btn span {
-    display: block; width: 22px; height: 2px; margin: 5px 0;
-    background: var(--ink); border-radius: 2px;
-  }
+  /* Telas muito estreitas: "Meus pets" é maior que "Entrar" e só cabe sozinho */
+  @media (max-width: 359px) { .nav-links li:first-child { display: none; } }
 
-  /* Hero */
-  .hero { padding: 72px 0 80px; background: linear-gradient(180deg, var(--brand-soft) 0%, #ffffff 100%); }
-  .hero-grid {
-    display: grid; grid-template-columns: 1.15fr 1fr;
-    align-items: center; gap: 48px;
+  /* Hero: o texto começa na linha do logotipo e o painel roxo vai até a borda da tela */
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1fr) 44vw;
+    min-height: clamp(520px, calc(100vh - 68px), 820px);
+    background: var(--brand-soft);
   }
-  .eyebrow {
-    display: inline-block; font-size: 13px; font-weight: 600;
-    color: var(--brand); background: #ffffff;
-    border: 1px solid #ddd3ff; border-radius: 8px;
-    padding: 4px 14px; margin-bottom: 20px;
+  .hero-texto {
+    align-self: center;
+    padding: 56px 48px 64px max(20px, calc((100vw - 1280px) / 2 + 20px));
   }
   .hero h1 {
-    font-size: 46px; line-height: 1.12; color: var(--ink);
-    font-weight: 800; letter-spacing: -0.5px; margin-bottom: 18px;
+    font-size: clamp(44px, 5.8vw, 92px); line-height: 1.02; color: var(--ink);
+    font-weight: 800; letter-spacing: -0.03em; margin-bottom: 24px; text-wrap: balance;
   }
-  .hero h1 span { color: var(--brand); }
-  .hero p.lead { font-size: 18px; max-width: 480px; margin-bottom: 32px; }
-  .hero-visual { display: flex; justify-content: center; }
-  .app-icon {
-    width: 300px; height: 300px; display: block;
-    border-radius: 24%;
-    box-shadow: 0 24px 60px rgba(92, 38, 255, 0.28);
+  .hero h1 span { color: var(--brand); white-space: nowrap; }
+  .hero p.lead { font-size: clamp(18px, 1.5vw, 21px); max-width: 32em; margin-bottom: 36px; }
+  .hero-painel {
+    background: var(--brand); overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
   }
+  .hero-painel img { width: min(76%, 600px); height: auto; display: block; }
 
   /* Botão Google Play */
   .play-btn {
@@ -97,7 +90,6 @@
   .play-btn strong { display: block; font-size: 20px; font-weight: 500; line-height: 1.2; }
 
   .lojas { display: flex; flex-wrap: wrap; gap: 14px; }
-  .cta-box .lojas { justify-content: center; }
   /* iPhone: a versão ainda não existe, então o botão só avisa */
   .ios-btn { border: 0; background: #3a3a4a; font: inherit; line-height: 1.6; cursor: pointer; }
   .play-btn:focus-visible { outline: 3px solid #b9a3ff; outline-offset: 2px; }
@@ -118,34 +110,28 @@
   .aviso-ios form a { background: var(--brand); color: #fff; }
   .aviso-ios form a:hover { background: var(--brand-dark); }
 
-  /* Recursos */
-  section.features { padding: 80px 0; }
-  .section-title { text-align: center; margin-bottom: 48px; }
-  .section-title h2 { font-size: 32px; color: var(--ink); font-weight: 800; margin-bottom: 10px; }
-  .section-title p { font-size: 16px; color: var(--muted); }
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-  .card {
-    border: 1px solid var(--line); border-radius: 16px;
-    padding: 28px 22px; background: #ffffff;
+  /* Recursos: título à esquerda, itens à direita */
+  .features { padding: 112px 0; scroll-margin-top: 68px; }
+  .features .container { display: grid; grid-template-columns: 5fr 7fr; gap: 72px; align-items: start; }
+  .section-title { position: sticky; top: 116px; }
+  .section-title h2 {
+    font-size: clamp(32px, 3.6vw, 50px); line-height: 1.1; letter-spacing: -0.02em;
+    color: var(--ink); font-weight: 800; margin-bottom: 18px; text-wrap: balance;
   }
-  .card-icon {
-    width: 48px; height: 48px; border-radius: 12px;
-    background: var(--brand-soft); color: var(--brand);
-    display: flex; align-items: center; justify-content: center;
-    margin-bottom: 18px;
-  }
-  .card-icon svg { width: 24px; height: 24px; }
-  .card h3 { font-size: 17px; color: var(--ink); margin-bottom: 8px; }
-  .card p { font-size: 14px; }
+  .section-title p { font-size: 18px; max-width: 26em; }
+  .itens { display: grid; grid-template-columns: 1fr 1fr; gap: 56px 48px; }
+  .item { border-top: 2px solid var(--ink); padding-top: 24px; }
+  .item svg { width: 36px; height: 36px; color: var(--brand); display: block; margin-bottom: 20px; }
+  .item h3 { font-size: 22px; line-height: 1.25; color: var(--ink); margin-bottom: 8px; }
+  .item p { font-size: 16px; }
 
-  /* Faixa de chamada */
-  .cta-band { padding: 0 0 80px; }
-  .cta-box {
-    background: var(--brand); color: #ffffff;
-    border-radius: 24px; padding: 56px 40px; text-align: center;
-  }
-  .cta-box h2 { font-size: 30px; font-weight: 800; margin-bottom: 10px; }
-  .cta-box p { font-size: 16px; opacity: 0.9; margin-bottom: 28px; }
+  /* Faixa de chamada, de ponta a ponta */
+  .cta-band { background: var(--brand); color: #ffffff; padding: 72px 0; }
+  .cta-band .container { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+  .cta-band h2 { font-size: clamp(30px, 3.4vw, 46px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 800; margin-bottom: 12px; }
+  .cta-band p { font-size: 18px; }
+  .cta-band .lojas { flex: none; }
+  .cta-band .ios-btn { background: #2b2b3a; }
 
   /* Rodapé */
   footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; }
@@ -157,35 +143,30 @@
   .footer-grid a:hover { color: var(--brand); }
   .copyright {
     border-top: 1px solid var(--line); padding-top: 20px;
-    font-size: 12px; color: var(--muted); text-align: center;
+    font-size: 12px; color: var(--muted);
   }
 
+  /* Tela média: a faixa e os recursos empilham */
+  @media (max-width: 1020px) {
+    .features { padding: 80px 0; }
+    .features .container { grid-template-columns: 1fr; gap: 48px; }
+    .section-title { position: static; }
+    .cta-band .container { flex-direction: column; align-items: flex-start; gap: 28px; }
+  }
   /* Celular */
   @media (max-width: 860px) {
-    .menu-btn { display: block; }
-    .nav-links {
-      display: none; position: absolute; top: 68px; left: 0; right: 0;
-      flex-direction: column; align-items: stretch; gap: 0;
-      background: #ffffff; border-bottom: 1px solid var(--line);
-      padding: 8px 20px 16px;
-    }
-    .nav-links li a { display: block; padding: 12px 0; }
-    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
-    #menu-toggle:checked ~ .nav-links { display: flex; }
-    .hero { padding: 48px 0 56px; }
-    .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 40px; }
-    .hero h1 { font-size: 34px; }
-    .hero p.lead { margin-left: auto; margin-right: auto; }
-    .lojas { justify-content: center; }
-    .app-icon { width: 200px; height: 200px; }
-    .cards { grid-template-columns: 1fr 1fr; }
-    .footer-grid { grid-template-columns: 1fr; text-align: center; }
+    .hero { grid-template-columns: 1fr; min-height: 0; }
+    .hero-texto { padding: 48px 20px; }
+    .hero-painel { padding: 40px 20px; }
+    .hero-painel img { width: min(56vw, 300px); }
+    .footer-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 520px) {
-    .cards { grid-template-columns: 1fr; }
-    .lojas .play-btn { width: 222px; }
-    .section-title h2, .cta-box h2 { font-size: 26px; }
-    .cta-box { padding: 40px 20px; }
+    .features { padding: 64px 0; }
+    .itens { grid-template-columns: 1fr; gap: 36px; }
+    .lojas { align-self: stretch; }
+    .lojas .play-btn { flex: 1 1 100%; }
+    .cta-band { padding: 56px 0; }
   }
 </style>
 </head>
@@ -194,14 +175,9 @@
 <header>
   <nav class="container nav">
     <a class="nav-logo" href="/"><img src="/logotipo.svg" alt="Tinpety"/></a>
-    <input type="checkbox" id="menu-toggle"/>
-    <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
     <ul class="nav-links">
       <li><a href="#recursos">Recursos</a></li>
-      <li><a href="/privacidade/">Privacidade e Termos</a></li>
-      <li><a href="/seguranca-infantil/">Segurança Infantil</a></li>
-      <li><a id="nav-conta" href="/entrar/">Entrar</a></li>
-      <li><a class="nav-cta" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Baixar app</a></li>
+      <li><a id="nav-conta" class="nav-cta" href="/entrar/">Entrar</a></li>
     </ul>
   </nav>
 </header>
@@ -229,31 +205,26 @@
 
 <main>
   <section class="hero">
-    <div class="container hero-grid">
-      <div>
-        <span class="eyebrow">Disponível para Android</span>
-        <h1>A rede social do <span>seu pet</span></h1>
-        <p class="lead">Cadastre seus animais, encontre pets compatíveis, apoie a adoção responsável e conecte-se com outros donos e tutores.</p>
-        <div class="lojas">
-          <a class="play-btn" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#00d7fe" d="M3.6 1.8c-.3.3-.4.8-.4 1.4v17.6c0 .6.1 1.1.4 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z"/>
-              <path fill="#ffce00" d="M16.9 15.7l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1z"/>
-              <path fill="#ff3a44" d="M17 15.6L13.6 12.3 3.6 22.2c.4.4 1 .4 1.7.1L17 15.6"/>
-              <path fill="#00f076" d="M17 9L5.3 2.3c-.7-.4-1.3-.3-1.7.1l10 9.9L17 9z"/>
-            </svg>
-            <span><small>DISPONÍVEL NO</small><strong>Google Play</strong></span>
-          </a>
-          <button type="button" class="play-btn ios-btn">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
-            <span><small>EM DESENVOLVIMENTO</small><strong>App Store</strong></span>
-          </button>
-        </div>
-      </div>
-      <div class="hero-visual">
-        <img class="app-icon" src="/app-icon.png" alt="Ícone do app Tinpety"/>
+    <div class="hero-texto">
+      <h1>A rede social do <span>seu pet</span></h1>
+      <p class="lead">Cadastre seus animais, encontre pets compatíveis, apoie a adoção responsável e conecte-se com outros donos e tutores.</p>
+      <div class="lojas">
+        <a class="play-btn" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#00d7fe" d="M3.6 1.8c-.3.3-.4.8-.4 1.4v17.6c0 .6.1 1.1.4 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z"/>
+            <path fill="#ffce00" d="M16.9 15.7l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1z"/>
+            <path fill="#ff3a44" d="M17 15.6L13.6 12.3 3.6 22.2c.4.4 1 .4 1.7.1L17 15.6"/>
+            <path fill="#00f076" d="M17 9L5.3 2.3c-.7-.4-1.3-.3-1.7.1l10 9.9L17 9z"/>
+          </svg>
+          <span><small>DISPONÍVEL NO</small><strong>Google Play</strong></span>
+        </a>
+        <button type="button" class="play-btn ios-btn">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+          <span><small>EM DESENVOLVIMENTO</small><strong>App Store</strong></span>
+        </button>
       </div>
     </div>
+    <div class="hero-painel"><img src="/cavalo-branco.svg" width="512" height="512" alt=""/></div>
   </section>
 
   <section class="features" id="recursos">
@@ -262,32 +233,24 @@
         <h2>Tudo o que seu pet precisa em um só lugar</h2>
         <p>Uma plataforma feita para donos e tutores de animais domésticos.</p>
       </div>
-      <div class="cards">
-        <div class="card">
-          <div class="card-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 9h3M15 13h3M6 16c.6-1.3 1.7-2 3-2s2.4.7 3 2"/></svg>
-          </div>
+      <div class="itens">
+        <div class="item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 9h3M15 13h3M6 16c.6-1.3 1.7-2 3-2s2.4.7 3 2"/></svg>
           <h3>Perfil do pet</h3>
           <p>Cadastre seus animais com fotos, espécie, raça e tudo o que os torna especiais.</p>
         </div>
-        <div class="card">
-          <div class="card-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg>
-          </div>
+        <div class="item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg>
           <h3>Combinações</h3>
           <p>Encontre pets compatíveis com o seu e faça novas amizades por perto.</p>
         </div>
-        <div class="card">
-          <div class="card-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M12 17.5s-3-1.8-3-3.8a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 2-3 3.8-3 3.8z"/></svg>
-          </div>
+        <div class="item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M12 17.5s-3-1.8-3-3.8a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 2-3 3.8-3 3.8z"/></svg>
           <h3>Adoção responsável</h3>
           <p>Ajude animais a encontrarem um novo lar, com segurança e responsabilidade.</p>
         </div>
-        <div class="card">
-          <div class="card-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z"/></svg>
-          </div>
+        <div class="item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z"/></svg>
           <h3>Comunidade</h3>
           <p>Converse e troque informações com outros donos e tutores de pets.</p>
         </div>
@@ -297,24 +260,24 @@
 
   <section class="cta-band">
     <div class="container">
-      <div class="cta-box">
+      <div>
         <h2>Baixe o Tinpety agora</h2>
         <p>Disponível na Google Play. Crie o perfil do seu pet em poucos minutos.</p>
-        <div class="lojas">
-          <a class="play-btn" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#00d7fe" d="M3.6 1.8c-.3.3-.4.8-.4 1.4v17.6c0 .6.1 1.1.4 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z"/>
-              <path fill="#ffce00" d="M16.9 15.7l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1z"/>
-              <path fill="#ff3a44" d="M17 15.6L13.6 12.3 3.6 22.2c.4.4 1 .4 1.7.1L17 15.6"/>
-              <path fill="#00f076" d="M17 9L5.3 2.3c-.7-.4-1.3-.3-1.7.1l10 9.9L17 9z"/>
-            </svg>
-            <span><small>DISPONÍVEL NO</small><strong>Google Play</strong></span>
-          </a>
-          <button type="button" class="play-btn ios-btn">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
-            <span><small>EM DESENVOLVIMENTO</small><strong>App Store</strong></span>
-          </button>
-        </div>
+      </div>
+      <div class="lojas">
+        <a class="play-btn" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#00d7fe" d="M3.6 1.8c-.3.3-.4.8-.4 1.4v17.6c0 .6.1 1.1.4 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z"/>
+            <path fill="#ffce00" d="M16.9 15.7l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1z"/>
+            <path fill="#ff3a44" d="M17 15.6L13.6 12.3 3.6 22.2c.4.4 1 .4 1.7.1L17 15.6"/>
+            <path fill="#00f076" d="M17 9L5.3 2.3c-.7-.4-1.3-.3-1.7.1l10 9.9L17 9z"/>
+          </svg>
+          <span><small>DISPONÍVEL NO</small><strong>Google Play</strong></span>
+        </a>
+        <button type="button" class="play-btn ios-btn">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+          <span><small>EM DESENVOLVIMENTO</small><strong>App Store</strong></span>
+        </button>
       </div>
     </div>
   </section>

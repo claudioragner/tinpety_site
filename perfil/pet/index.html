@@ -25,7 +25,7 @@
     background: #ffffff;
   }
   header a { color: inherit; text-decoration: none; }
-  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
 
   /* Cabeçalho e menu (igual à home) */
   header {
@@ -40,12 +40,7 @@
   .nav-logo img { height: 34px; width: auto; display: block; }
   .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
   .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
-  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--brand); }
-  .nav-links .nav-cta {
-    background: var(--brand); color: #fff;
-    padding: 9px 18px; border-radius: 10px;
-  }
-  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
+  .nav-links a:hover { color: var(--brand); }
   /* Menu do usuário conectado, com as opções e os ícones do app */
   .nav-links button {
     display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
@@ -53,6 +48,14 @@
   }
   .nav-links button:hover { color: var(--brand); }
   .nav-links button svg { width: 17px; height: 17px; flex: none; }
+  /* A opção principal em destaque, como o "Entrar" da home */
+  .nav-links .nav-cta {
+    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
+    background: var(--brand); color: #fff; border: 0; padding: 9px 18px; border-radius: 10px;
+    line-height: 1.15;
+  }
+  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
+  .nav-links .nav-cta svg { width: 17px; height: 17px; flex: none; }
   .nav-links li[hidden] { display: none; }
   .nav-links { gap: 20px; }
   #menu-toggle { display: none; }
@@ -63,7 +66,7 @@
   }
 
   /* Página do pet (espelha a PerfilPetActivity do app) */
-  main.pet-pagina { max-width: 1080px; margin: 0 auto; padding: 24px 20px 56px; min-height: calc(100vh - 69px); }
+  main.pet-pagina { max-width: 1280px; margin: 0 auto; padding: 24px 20px 56px; min-height: calc(100vh - 69px); }
   .cabecalho { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
   .foto-quadrada {
     position: relative; overflow: hidden; flex: none;
@@ -106,7 +109,7 @@
   .abas button[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
   .abas button:hover { color: var(--brand); }
 
-  .grade-fotos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; list-style: none; }
+  .grade-fotos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; list-style: none; }
   .grade-fotos button { display: block; width: 100%; aspect-ratio: 1 / 1; border: 0; padding: 0; cursor: zoom-in; border-radius: 0; }
   .grade-fotos .foto-quadrada { width: 100%; height: 100%; border-radius: 0; }
 
@@ -261,7 +264,7 @@
   .toast-info { background: var(--ink); }
 
   /* Celular */
-  @media (max-width: 1020px) {
+  @media (max-width: 1060px) {
     .menu-btn { display: block; }
     .nav-links {
       display: none; position: absolute; top: 68px; left: 0; right: 0;
@@ -271,10 +274,15 @@
     }
     .nav-links li a { display: block; padding: 12px 0; }
     .nav-links button { width: 100%; padding: 12px 0; }
-    .nav-links .nav-cta { text-align: center; margin-top: 8px; }
+    .nav-links .nav-cta { justify-content: center; margin-top: 8px; padding: 12px 18px; }
+    /* Quem não é dono só tem "Baixar app", que fica à vista, sem o menu */
+    .nav.visitante .menu-btn { display: none; }
+    .nav.visitante .nav-links { display: flex; position: static; border: 0; padding: 0; }
+    .nav.visitante .nav-links .nav-cta { margin: 0; padding: 9px 18px; }
     #menu-toggle:checked ~ .nav-links { display: flex; }
   }
-  @media (max-width: 860px) {
+  @media (max-width: 1100px) {
+    .grade-fotos { grid-template-columns: repeat(5, 1fr); }
   }
   @media (max-width: 860px) {
     .grade-fotos { grid-template-columns: repeat(4, 1fr); }
@@ -308,11 +316,11 @@
     <input type="checkbox" id="menu-toggle"/>
     <label class="menu-btn" for="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
     <ul class="nav-links">
-      <li data-dono hidden><button type="button" id="menu-foto"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,21c0,0.553 -0.448,1 -1,1h-6c-2.757,0 -5,-2.243 -5,-5L0,5C0,2.243 2.243,0 5,0h12c2.757,0 5,2.243 5,5v6c0,0.553 -0.448,1 -1,1s-1,-0.447 -1,-1v-6c0,-1.654 -1.346,-3 -3,-3L5,2c-1.654,0 -3,1.346 -3,3v6.959l2.808,-2.808c1.532,-1.533 4.025,-1.533 5.558,0l5.341,5.341c0.391,0.391 0.391,1.023 0,1.414 -0.195,0.195 -0.451,0.293 -0.707,0.293s-0.512,-0.098 -0.707,-0.293l-5.341,-5.341c-0.752,-0.751 -1.976,-0.752 -2.73,0l-4.222,4.222v2.213c0,1.654 1.346,3 3,3h6c0.552,0 1,0.447 1,1ZM15,3.5c1.654,0 3,1.346 3,3s-1.346,3 -3,3 -3,-1.346 -3,-3 1.346,-3 3,-3ZM15,5.5c-0.551,0 -1,0.448 -1,1s0.449,1 1,1 1,-0.448 1,-1 -0.449,-1 -1,-1ZM23,18h-3v-3c0,-0.553 -0.448,-1 -1,-1s-1,0.447 -1,1v3h-3c-0.552,0 -1,0.447 -1,1s0.448,1 1,1h3v3c0,0.553 0.448,1 1,1s1,-0.447 1,-1v-3h3c0.552,0 1,-0.447 1,-1s-0.448,-1 -1,-1Z"/></svg>Nova Foto</button></li>
       <li data-dono hidden><button type="button" id="menu-editar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.656,0.93 L6.464,13.122A4.966,4.966 0,0 0,5 16.657L5,18a1,1 0,0 0,1 1L7.343,19a4.966,4.966 0,0 0,3.535 -1.464L23.07,5.344a3.125,3.125 0,0 0,0 -4.414A3.194,3.194 0,0 0,18.656 0.93ZM21.656,3.93L9.464,16.122A3.02,3.02 0,0 1,7.343 17L7,17v-0.343a3.02,3.02 0,0 1,0.878 -2.121L20.07,2.344a1.148,1.148 0,0 1,1.586 0A1.123,1.123 0,0 1,21.656 3.93Z"/><path d="M23,8.979a1,1 0,0 0,-1 1V15H18a3,3 0,0 0,-3 3v4H5a3,3 0,0 1,-3 -3V5A3,3 0,0 1,5 2h9.042a1,1 0,0 0,0 -2H5A5.006,5.006 0,0 0,0 5V19a5.006,5.006 0,0 0,5 5H16.343a4.968,4.968 0,0 0,3.536 -1.464l2.656,-2.658A4.968,4.968 0,0 0,24 16.343V9.979A1,1 0,0 0,23 8.979ZM18.465,21.122a2.975,2.975 0,0 1,-1.465 0.8V18a1,1 0,0 1,1 -1h3.925a3.016,3.016 0,0 1,-0.8 1.464Z"/></svg>Editar Informações</button></li>
       <li data-dono hidden><button type="button" id="menu-arvore"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.736,16.4A5.009,5.009 0,0 0,17 13L13,13L13,11.916a6,6 0,1 0,-2 0L11,13L7,13a5.009,5.009 0,0 0,-4.736 3.4,4 4,0 1,0 2.447,-0.334A3,3 0,0 1,7 15h4v1.127a4,4 0,1 0,2 0L13,15h4a3,3 0,0 1,2.289 1.063,4 4,0 1,0 2.447,0.334ZM8,6a4,4 0,1 1,4 4A4,4 0,0 1,8 6ZM6,20a2,2 0,1 1,-2 -2A2,2 0,0 1,6 20ZM14,20a2,2 0,1 1,-2 -2A2,2 0,0 1,14 20ZM20,22a2,2 0,1 1,2 -2A2,2 0,0 1,20 22Z"/></svg>Árvore Genealógica</button></li>
       <li data-dono hidden><button type="button" id="menu-transferir"><svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="M82,370C75,338 78,302 88,272C96,252 108,232 122,216C125,213 127,209 130,206C131,205 133,204 134,202C147,190 162,180 177,173C197,162 213,183 201,200C196,204 190,206 184,210C181,212 177,214 174,217C157,229 143,244 133,262C120,284 114,309 114,335C115,366 127,399 147,423C158,436 171,447 187,456C204,465 222,471 241,473C243,473 246,473 248,474C254,475 259,475 265,474C267,473 269,473 271,473C280,472 288,471 297,468C336,457 368,429 385,392C395,370 400,347 398,324C397,305 391,282 382,265C371,244 350,222 329,210C329,209 329,208 327,207C326,208 327,207 326,208C318,204 311,202 308,193C305,183 311,173 321,170C328,168 334,172 340,175C343,177 347,179 350,181C363,188 376,200 386,210C448,275 451,380 392,447C391,450 389,452 387,454C363,479 332,497 298,505C293,507 289,507 284,508C251,513 217,509 186,496C172,490 159,482 148,473C116,449 93,414 83,375C83,374 83,373 83,372C83,371 83,371 84,370C83,369 83,369 83,368C83,368 83,369 82,370Z"/><path d="M274,49L274,283L274,333C274,339 275,360 274,364C272,368 268,372 264,374C259,376 255,376 250,374C246,373 240,367 239,362C238,359 238,349 238,345L238,306L238,126C238,120 239,52 238,50C237,50 233,55 232,56L216,71L178,110L166,122C159,129 150,140 139,136C128,133 123,123 126,113C126,111 127,109 128,108C133,103 137,99 142,94L167,69L202,34C207,29 214,21 220,16C223,14 226,11 229,9C243,2 257,0 272,5C287,9 295,19 306,29L335,58L368,91C372,95 383,105 385,109C386,111 387,112 387,114C388,116 387,122 387,125C385,130 382,133 377,135L377,135L377,134C376,134 375,135 374,135C372,135 371,135 369,135C368,136 366,135 364,135C364,135 364,135 363,135C357,132 355,130 350,125L339,114L296,70L283,57C280,55 277,51 274,49Z"/><path d="M363,135C364,135 364,135 364,135C366,135 368,136 369,135C371,135 372,135 374,135C375,135 376,134 377,134L377,135L377,135C373,137 369,137 364,136C364,136 363,136 363,135Z"/><path d="M326,208C327,207 326,208 327,207C329,208 329,209 329,210C328,209 327,209 326,208Z"/><path d="M82,370C83,369 83,368 83,368C83,369 83,369 84,370C83,371 83,371 83,372C82,371 82,370 82,370Z"/></svg>Transferir Animal</button></li>
       <li data-dono hidden><button type="button" id="menu-excluir"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m15.707,11.707l-2.293,2.293 2.293,2.293c0.391,0.391 0.391,1.023 0,1.414 -0.195,0.195 -0.451,0.293 -0.707,0.293s-0.512,-0.098 -0.707,-0.293l-2.293,-2.293 -2.293,2.293c-0.195,0.195 -0.451,0.293 -0.707,0.293s-0.512,-0.098 -0.707,-0.293c-0.391,-0.391 -0.391,-1.023 0,-1.414l2.293,-2.293 -2.293,-2.293c-0.391,-0.391 -0.391,-1.023 0,-1.414s1.023,-0.391 1.414,0l2.293,2.293 2.293,-2.293c0.391,-0.391 1.023,-0.391 1.414,0s0.391,1.023 0,1.414ZM23,5c0,0.553 -0.448,1 -1,1h-0.885l-1.276,13.472c-0.245,2.581 -2.385,4.528 -4.978,4.528h-5.727c-2.589,0 -4.729,-1.943 -4.977,-4.521l-1.296,-13.479h-0.86c-0.552,0 -1,-0.447 -1,-1s0.448,-1 1,-1h4.101c0.465,-2.279 2.485,-4 4.899,-4h2c2.414,0 4.435,1.721 4.899,4h4.101c0.552,0 1,0.447 1,1ZM8.172,4h7.656c-0.413,-1.164 -1.524,-2 -2.828,-2h-2c-1.304,0 -2.415,0.836 -2.828,2ZM19.106,6L4.87,6l1.278,13.287c0.148,1.547 1.432,2.713 2.986,2.713h5.727c1.556,0 2.84,-1.168 2.987,-2.718l1.258,-13.282Z"/></svg>Excluir Animal</button></li>
+      <li data-dono hidden><button type="button" class="nav-cta" id="menu-foto"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,21c0,0.553 -0.448,1 -1,1h-6c-2.757,0 -5,-2.243 -5,-5L0,5C0,2.243 2.243,0 5,0h12c2.757,0 5,2.243 5,5v6c0,0.553 -0.448,1 -1,1s-1,-0.447 -1,-1v-6c0,-1.654 -1.346,-3 -3,-3L5,2c-1.654,0 -3,1.346 -3,3v6.959l2.808,-2.808c1.532,-1.533 4.025,-1.533 5.558,0l5.341,5.341c0.391,0.391 0.391,1.023 0,1.414 -0.195,0.195 -0.451,0.293 -0.707,0.293s-0.512,-0.098 -0.707,-0.293l-5.341,-5.341c-0.752,-0.751 -1.976,-0.752 -2.73,0l-4.222,4.222v2.213c0,1.654 1.346,3 3,3h6c0.552,0 1,0.447 1,1ZM15,3.5c1.654,0 3,1.346 3,3s-1.346,3 -3,3 -3,-1.346 -3,-3 1.346,-3 3,-3ZM15,5.5c-0.551,0 -1,0.448 -1,1s0.449,1 1,1 1,-0.448 1,-1 -0.449,-1 -1,-1ZM23,18h-3v-3c0,-0.553 -0.448,-1 -1,-1s-1,0.447 -1,1v3h-3c-0.552,0 -1,0.447 -1,1s0.448,1 1,1h3v3c0,0.553 0.448,1 1,1s1,-0.447 1,-1v-3h3c0.552,0 1,-0.447 1,-1s-0.448,-1 -1,-1Z"/></svg>Nova Foto</button></li>
       <li data-visitante hidden><a class="nav-cta" href="https://play.google.com/store/apps/details?id=app.tinpety" target="_blank" rel="noopener">Baixar app</a></li>
     </ul>
   </nav>
@@ -517,6 +525,7 @@
     const dono = Boolean(sessao && pet && pet.userId === sessao.uid);
     document.querySelectorAll('.nav-links [data-dono]').forEach((li) => { li.hidden = !dono; });
     document.querySelectorAll('.nav-links [data-visitante]').forEach((li) => { li.hidden = dono; });
+    document.querySelector('.nav').classList.toggle('visitante', !dono);
   }
   // Nova Foto (FotosPetFragment.mostrarDialogoEscolhaImagem)
   $('menu-foto').addEventListener('click', criarEnquadrador({

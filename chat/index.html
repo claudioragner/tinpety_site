@@ -92,10 +92,25 @@
   .resumo strong { flex: 1; min-width: 0; font-size: 13px; color: var(--ink); }
   .resumo strong, .resumo p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .resumo time { flex: none; font-size: 12px; }
-  .esqueleto { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
-  .esqueleto .foto, .esqueleto i { background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%); background-size: 200% 100%; animation: brilho 1.2s infinite linear; }
-  .esqueleto div + div { flex: 1; }
-  .esqueleto i { display: block; height: 12px; width: 70%; border-radius: 6px; margin: 8px 0; }
+  /* Esqueleto enquanto carrega, como em perfil/: cada peça no tamanho e no lugar finais */
+  .esqueleto .foto, .esqueleto i, .esqueleto h2, .busca.esqueleto, #escolha.esqueleto, .mensagens li.esqueleto,
+  #conteudo.esqueleto :is(.quem p, textarea, #enviar) {
+    background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
+    background-size: 200% 100%; animation: brilho 1.2s infinite linear;
+  }
+  .busca.esqueleto { border-radius: 12px; }
+  .busca.esqueleto > *, #conteudo.esqueleto :is(#btn-opcoes, #enviar) svg { visibility: hidden; }
+  .esqueleto h2, #conteudo.esqueleto .quem p, #escolha.esqueleto { color: transparent; clip-path: inset(1px 0 round 7px); }
+  .lado .esqueleto h2 { width: 100px; margin-inline: auto; }
+  .esqueleto .linha { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+  .esqueleto .linha div + div { flex: 1; }
+  .esqueleto i { display: block; height: 12px; border-radius: 6px; }
+  .esqueleto i + i { margin-top: 8px; }
+  #conteudo.esqueleto .quem h2 { width: 130px; max-width: 100%; }
+  #conteudo.esqueleto .quem p { width: 100px; max-width: 80%; }
+  #conteudo.esqueleto :is(textarea, #enviar) { border-color: transparent; opacity: 1; }
+  #conteudo.esqueleto textarea::placeholder { color: transparent; }
+  .mensagens li.esqueleto { height: 55px; }
   @keyframes brilho { to { background-position: -200% 0; } }
 
   .vazio { text-align: center; padding: 24px; color: var(--text); font-size: 15px; line-height: 1.6; }
@@ -231,7 +246,7 @@
 <main>
   <h1>Chat</h1>
   <div class="lado" id="lado">
-    <label class="busca" id="caixa-busca" hidden>
+    <label class="busca esqueleto" id="caixa-busca" inert>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input type="search" id="busca" placeholder="Buscar pelo nome do pet" aria-label="Buscar conversas pelo nome do pet" autocomplete="off"/>
     </label>
@@ -257,7 +272,7 @@
   </div>
 
   <section class="conversa nenhuma" id="conversa" aria-label="Conversa">
-    <p id="escolha">Escolha uma conversa ao lado.</p>
+    <p id="escolha" class="esqueleto">Escolha uma conversa ao lado.</p>
     <div id="conteudo" hidden>
       <div class="topo">
         <button type="button" class="icone" id="voltar" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>
@@ -412,15 +427,48 @@
     $('caixa-busca').hidden = !visiveis.length;
     const nada = visiveis.length && !lista.length ? `Nenhum pet encontrado para “${$('busca').value.trim()}”.` : '';
     if ($('sem-resultado').textContent !== nada) $('sem-resultado').textContent = nada;
-    $('esqueleto').hidden = true;
+    encerrarEsqueleto();
     $('falha').hidden = true;
     if (focado) document.querySelector(`#lado a[data-chave="${CSS.escape(focado)}"]`)?.focus();
+  }
+
+  /** A lista chegou (ou falhou): a busca e o aviso ao lado deixam de ser esqueleto. */
+  function encerrarEsqueleto() {
+    $('esqueleto').hidden = true;
+    $('caixa-busca').classList.remove('esqueleto');
+    $('caixa-busca').inert = false;
+    $('escolha').classList.remove('esqueleto');
   }
 
   $('busca').addEventListener('input', () => { if (todas) desenharListas(); });
 
   // ── Conversa aberta ──────────────────────────────────────────────────
+  const balao = (largura, minha) => {
+    const li = criar('li', 'esqueleto');
+    li.style.width = `${largura}%`;
+    if (minha) li.style.alignSelf = 'flex-end';
+    li.setAttribute('aria-hidden', 'true');
+    return li;
+  };
+  const baloes = () => [balao(55), balao(38), balao(48, true), balao(62), balao(34, true)];
+  /** Página aberta direto numa conversa: ela aparece como esqueleto até a lista chegar. */
+  function esqueletoConversa(sim) {
+    $('conteudo').classList.toggle('esqueleto', sim);
+    for (const id of ['btn-opcoes', 'rolagem', 'envio']) $(id).inert = sim;   // "Voltar" continua valendo
+    if (!sim) return;
+    document.body.classList.add('aberta');
+    $('conversa').classList.remove('nenhuma');
+    $('escolha').hidden = true;
+    $('conteudo').hidden = false;
+    delete $('fotos').dataset.de;
+    $('fotos').replaceChildren(...Array.from({ length: new URLSearchParams(location.search).get('match') ? 2 : 1 }, () => criar('div', 'foto')));
+    $('titulo').textContent = $('subtitulo').textContent = '\u00a0';
+    $('mensagens').replaceChildren(...baloes());
+    ajustarCampo();
+  }
   function abrir(c) {
+    abrindo++;   // o que ainda estava abrindo pelo endereço perde a vez
+    esqueletoConversa(false);
     guardarRascunho();
     atual = c;
     quantas = PAGINA;
@@ -429,7 +477,7 @@
     $('conversa').classList.remove('nenhuma');
     $('escolha').hidden = true;
     $('conteudo').hidden = false;
-    $('mensagens').replaceChildren();
+    $('mensagens').replaceChildren(...baloes());
     $('mais').hidden = $('inicio').hidden = true;
     $('texto').value = rascunhos.get(chaveDe(c)) || '';
     ajustarCampo();
@@ -440,6 +488,7 @@
     if (matchMedia('(hover: hover)').matches) $('texto').focus();
   }
   function fechar() {
+    esqueletoConversa(false);
     guardarRascunho();
     atual = null;
     pararMensagens?.();
@@ -454,7 +503,7 @@
   /** Sai da conversa e volta à lista, sem deixar o endereço dela para trás. */
   function sairDaConversa() {
     if (history.state?.interna) history.back();
-    else { history.replaceState(null, '', '/chat/'); fechar(); }
+    else { abrindo++; history.replaceState(null, '', '/chat/'); fechar(); }
   }
   function guardarRascunho() { if (atual) rascunhos.set(chaveDe(atual), $('texto').value); }
   function mostrarCabecalho() {
@@ -480,6 +529,7 @@
     const c = atual;
     pararMensagens = ouvirMensagens(sessao.uid, c, quantas, (l, temMais) => { if (atual === c || chaveDe(atual || c) === chaveDe(c)) mostrarMensagens(l, temMais); }, (e) => {
       console.error(e);
+      $('mensagens').querySelectorAll('.esqueleto').forEach((li) => li.remove());
       toast('Erro ao carregar mensagens');
     });
   }
@@ -630,11 +680,11 @@
   const conversaDoPet = (petId, tutorId) => todas.find((c) => c.tipo === 'adocao' && !c.souTutor && c.pet.id === petId && (!tutorId || c.tutorId === tutorId));
   let abrindo = 0;
   async function abrirDoEndereco() {
-    if (!todas) return;
     const minha = ++abrindo;
     const q = new URLSearchParams(location.search);
     const tipo = ['adocao', 'match', 'pet'].find((t) => q.get(t));
-    if (!tipo) { document.title = 'Chat — Tinpety'; if (atual) fechar(); return; }
+    if (!todas) { if (tipo) esqueletoConversa(true); else fechar(); return; }
+    if (!tipo) { document.title = 'Chat — Tinpety'; fechar(); return; }
     const id = q.get(tipo);
     let c = null;
     if (tipo === 'pet') {
@@ -646,7 +696,7 @@
     } else c = todas.find((x) => x.tipo === tipo && x.id === id && !x.oculta) || null;
     if (!c || bloqueados.has(c.outroId)) {
       history.replaceState(null, '', '/chat/');
-      if (atual) fechar();
+      fechar();
       toast(tipo === 'pet' ? 'Este animal não está mais disponível para adoção.' : 'Esta conversa não está mais disponível.', 'info');
       return;
     }
@@ -670,7 +720,8 @@
   }
 
   // ── Início ───────────────────────────────────────────────────────────
-  $('esqueleto').innerHTML = '<div class="esqueleto"><div class="foto"></div><div><i></i><i style="width:45%"></i></div></div>'.repeat(5);
+  $('esqueleto').innerHTML = `<div class="esqueleto"><h2>&nbsp;</h2>${'<div class="linha"><div class="foto"></div><div><i style="width:35%"></i><i style="width:75%"></i><i style="width:55%"></i></div></div>'.repeat(6)}</div>`;
+  abrirDoEndereco();
   $('tentar').addEventListener('click', () => location.reload());
   let parar = null;
   observarSessao(async (s) => {
@@ -696,7 +747,9 @@
     }, (e) => {
       console.error(e);
       if (todas) return;
-      $('esqueleto').hidden = true;
+      fechar();
+      encerrarEsqueleto();
+      $('caixa-busca').hidden = true;
       $('falha').hidden = false;
     });
   });

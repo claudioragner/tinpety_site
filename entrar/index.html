@@ -43,7 +43,8 @@
     display: flex; align-items: center; justify-content: space-between;
     height: 68px;
   }
-  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-logo img { height: 42px; width: auto; display: block; }
+  @media (max-width: 520px) { .nav-logo img { height: 38px; } }
   .nav-links { display: flex; align-items: center; gap: clamp(16px, 3vw, 28px); list-style: none; }
   .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
   .nav-links a:hover { color: var(--brand); }
@@ -174,7 +175,7 @@
   /* Rodapé (igual à home) */
   footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
   .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 32px; }
-  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
+  .footer-grid img { height: 38px; width: auto; margin-bottom: 12px; }
   .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
   .footer-grid ul { list-style: none; }
   .footer-grid li { margin-bottom: 8px; }
@@ -201,7 +202,7 @@
 
 <header>
   <nav class="container nav">
-    <a class="nav-logo" href="/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <a class="nav-logo" href="/"><img src="/logo.svg" alt="Tinpety"/></a>
     <ul class="nav-links">
       <li><a id="nav-conta" class="nav-cta" href="/entrar/" aria-current="page">Entrar</a></li>
     </ul>
@@ -295,7 +296,7 @@
   <div class="container">
     <div class="footer-grid">
       <div>
-        <img src="/logotipo.svg" alt="Tinpety"/>
+        <img src="/logo.svg" alt="Tinpety"/>
         <p>A rede social do seu pet.</p>
       </div>
       <div>

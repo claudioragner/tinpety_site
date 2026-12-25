@@ -37,7 +37,8 @@
     display: flex; align-items: center; justify-content: space-between;
     height: 68px;
   }
-  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-logo img { height: 42px; width: auto; display: block; }
+  @media (max-width: 520px) { .nav-logo img { height: 38px; } }
 
   /* Cadastro de pet (espelha o AddPetFragment do app) */
   main.editar { max-width: 720px; margin: 0 auto; padding: 28px 20px 56px; min-height: calc(100vh - 69px); }
@@ -143,7 +144,7 @@
 
 <header>
   <nav class="container nav">
-    <a class="nav-logo" href="/tinpet/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <a class="nav-logo" href="/tinpet/"><img src="/logo.svg" alt="Tinpety"/></a>
   </nav>
 </header>
 

@@ -37,7 +37,8 @@
     display: flex; align-items: center; justify-content: space-between;
     height: 68px;
   }
-  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-logo img { height: 42px; width: auto; display: block; }
+  @media (max-width: 520px) { .nav-logo img { height: 38px; } }
   /* "Novo Animal" em destaque, como o "Entrar" da home; sempre à vista, inclusive no celular */
   .nav-novo {
     display: flex; margin-left: auto; align-items: center; gap: 7px; white-space: nowrap;
@@ -48,7 +49,8 @@
   .nav-novo:hover { background: var(--brand-dark); }
   .nav-novo svg { width: 17px; height: 17px; flex: none; }
   .nav-novo:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-  @media (max-width: 379px) { .nav-novo { padding: 9px 12px; } .nav-novo svg { display: none; } }
+  @media (max-width: 420px) { .nav-novo svg { display: none; } }
+  @media (max-width: 379px) { .nav-novo { padding: 9px 12px; } }
 
   /* Chat (espelha o ChatFragment e as telas de conversa do app) */
   h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -219,7 +221,7 @@
 
 <header>
   <div class="container nav">
-    <a class="nav-logo" href="/tinpet/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <a class="nav-logo" href="/tinpet/"><img src="/logo.svg" alt="Tinpety"/></a>
     <a class="nav-novo" href="/perfil/novo/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</a>
   </div>
 </header>

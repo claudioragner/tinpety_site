@@ -37,7 +37,8 @@
     display: flex; align-items: center; justify-content: space-between;
     height: 68px;
   }
-  .nav-logo img { height: 34px; width: auto; display: block; }
+  .nav-logo img { height: 42px; width: auto; display: block; }
+  @media (max-width: 520px) { .nav-logo img { height: 38px; } }
   .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
   .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
   .nav-links a:hover { color: var(--brand); }
@@ -49,6 +50,7 @@
   }
   .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
   .nav-links .nav-cta svg { width: 17px; height: 17px; flex: none; }
+  @media (max-width: 420px) { .nav-links .nav-cta svg { display: none; } }
   .nav-links li[hidden] { display: none; }
 
   /* Configurações (espelha o ConfiguracoesFragment do app) */
@@ -170,7 +172,7 @@
   /* Rodapé (igual à home) */
   footer { border-top: 1px solid var(--line); padding: 48px 0 32px; font-size: 14px; line-height: 1.6; color: var(--text); }
   .footer-grid { display: grid; grid-template-columns: 3fr 1fr; gap: 32px; margin-bottom: 32px; }
-  .footer-grid img { height: 30px; width: auto; margin-bottom: 12px; }
+  .footer-grid img { height: 38px; width: auto; margin-bottom: 12px; }
   .footer-grid h4 { font-size: 14px; color: var(--ink); margin-bottom: 12px; }
   .footer-grid ul { list-style: none; }
   .footer-grid li { margin-bottom: 8px; }
@@ -195,7 +197,7 @@
 
 <header>
   <nav class="container nav">
-    <a class="nav-logo" href="/tinpet/"><img src="/logotipo.svg" alt="Tinpety"/></a>
+    <a class="nav-logo" href="/tinpet/"><img src="/logo.svg" alt="Tinpety"/></a>
     <ul class="nav-links">
       <li><a class="nav-cta" href="/perfil/novo/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</a></li>
     </ul>
@@ -345,7 +347,7 @@
   <div class="container">
     <div class="footer-grid">
       <div>
-        <img src="/logotipo.svg" alt="Tinpety"/>
+        <img src="/logo.svg" alt="Tinpety"/>
         <p>A rede social do seu pet.</p>
       </div>
       <div>

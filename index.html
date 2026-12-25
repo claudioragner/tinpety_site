@@ -75,8 +75,12 @@
   .hero-painel {
     --vao: 16px;
     --foto: calc((clamp(520px, 100vh - 68px, 820px) - 3 * var(--vao)) / 2);
-    position: relative; background: var(--brand); overflow: hidden;
+    position: relative; overflow: hidden;
     display: flex; flex-direction: column; justify-content: center; gap: var(--vao);
+  }
+  /* No computador as fotos somem aos poucos do lado do texto */
+  @media (min-width: 861px) {
+    .hero-painel { -webkit-mask-image: linear-gradient(to right, transparent, #000 96px); mask-image: linear-gradient(to right, transparent, #000 96px); }
   }
   .fileira { display: flex; width: max-content; list-style: none; animation: passar 60s linear infinite; }
   .fileira + .fileira { animation-direction: reverse; animation-duration: 72s; }
@@ -91,7 +95,7 @@
     border: 0; border-radius: 10px; background: rgba(26, 26, 46, 0.72); color: #fff; cursor: pointer;
   }
   .pausar:hover { background: var(--ink); }
-  .pausar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .pausar:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
   .pausar svg { width: 18px; height: 18px; }
   .pausar .tocar, .parado .pausar .pausa { display: none; }
   .parado .pausar .tocar { display: block; }

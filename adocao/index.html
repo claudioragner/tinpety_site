@@ -97,11 +97,17 @@
   .lista li { min-width: 0; display: flex; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 10px 6px 10px 10px; }
   .lista a.pet { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
   .lista .foto { width: 96px; height: 96px; }
-  .esqueleto .foto, .esqueleto .texto i {
+  /* Esqueleto enquanto carrega, como em perfil/: cada peça no tamanho e no lugar finais */
+  .esqueleto .foto, .esqueleto .texto i, .esqueleto .icone::before, .local.esqueleto::after, .btn-filtro.esqueleto, h2.esqueleto {
     background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
     background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
-  .esqueleto { gap: 12px; }
+  .lista .esqueleto { gap: 12px; }
+  .esqueleto .icone::before { content: ""; width: 24px; height: 24px; border-radius: 8px; }
+  .local.esqueleto { position: relative; }
+  .local.esqueleto > *, .btn-filtro.esqueleto > * { visibility: hidden; }
+  .local.esqueleto::after { content: ""; position: absolute; top: 50%; left: 50%; width: 240px; max-width: 80%; height: 14px; border-radius: 7px; transform: translate(-50%, -50%); }
+  h2.esqueleto { width: 170px; margin-inline: auto; color: transparent; clip-path: inset(2px 0 round 7px); }
   .esqueleto .texto i { display: block; height: 12px; width: 70%; border-radius: 6px; margin: 8px 0; }
   .esqueleto .texto i + i { width: 45%; }
   @keyframes brilho { to { background-position: -200% 0; } }
@@ -325,6 +331,8 @@
   let pets = null;             // null enquanto carrega
   let falhou = false;
   let perdidos = [];
+  let perdidosProntos = false;   // a lista espera por eles para não ser empurrada depois
+  let vemLocal = false;          // há um local guardado ou o GPS está buscando
   let conversas = new Set();
   let bloqueados = new Set();
 
@@ -481,14 +489,25 @@
     catch { toast('Não foi possível copiar o link.'); }
   }
 
-  const ESQUELETO = '<li class="esqueleto"><div class="foto"></div><div class="texto"><i></i><i></i></div></li>'.repeat(6);
+  const ESQUELETO = '<li class="esqueleto"><div class="foto"></div><div class="texto"><i></i><i></i></div><span class="icone"></span></li>'.repeat(6);
   function desenhar() {
     atualizarFiltro();
     const escolhendo = !$('escolher-local').hidden;
-    $('local').hidden = $('btn-filtro').hidden = escolhendo || !local;
-    if (escolhendo || !local) {   // sem local e sem o painel = ainda buscando o GPS: fica o esqueleto
+    const pronto = falhou || Boolean(local && pets && perdidosProntos);
+    $('local').hidden = $('btn-filtro').hidden = escolhendo || !(local || vemLocal);
+    for (const id of ['local', 'btn-filtro', 'titulo-adocao']) {
+      $(id).classList.toggle('esqueleto', !pronto);
+      $(id).inert = !pronto;
+    }
+    if (escolhendo) {
+      $('secao-perdidos').hidden = $('secao-adocao').hidden = $('vazio').hidden = true;
+      return;
+    }
+    if (!pronto) {   // buscando o GPS ou os animais
+      if (!$('lista').hasAttribute('aria-busy')) $('lista').innerHTML = ESQUELETO;
+      $('lista').setAttribute('aria-busy', 'true');
       $('secao-perdidos').hidden = $('vazio').hidden = true;
-      $('secao-adocao').hidden = escolhendo;
+      $('secao-adocao').hidden = false;
       return;
     }
     $('local-texto').textContent = `${local.rotulo} · ${filtros.distancia >= SEM_LIMITE ? 'sem limite de distância' : `até ${filtros.distancia} km`}`;
@@ -498,12 +517,6 @@
     $('perdidos').replaceChildren(...achados.map(cartaoPerdido));
     $('secao-perdidos').hidden = !achados.length;
 
-    if (!pets && !falhou) {
-      $('lista').innerHTML = ESQUELETO;
-      $('lista').setAttribute('aria-busy', 'true');
-      $('secao-adocao').hidden = false; $('vazio').hidden = true;
-      return;
-    }
     $('lista').removeAttribute('aria-busy');
     const todos = visiveis();
     // Mais perto primeiro, com até 50 km de sorte para a ordem variar (AdocaoViewModel)
@@ -575,6 +588,7 @@
     const meu = ++pedidoLocal;
     const b = $('usar-gps');
     b.disabled = true; b.textContent = 'Buscando sua localização…';
+    vemLocal = true; desenhar();
     try {
       const p = await pedirPosicao();
       // Só guarda que a pessoa prefere o GPS, nunca as coordenadas
@@ -606,8 +620,8 @@
   const paraEncerrar = [];
   const mudarLocal = location.hash === '#local';   // vindo das Configurações
   if (mudarLocal) history.replaceState(null, '', location.pathname);
-  $('secao-adocao').hidden = false;
-  $('lista').innerHTML = ESQUELETO;
+  vemLocal = !mudarLocal && Boolean(ler(localStorage, 'tinpety_local'));
+  desenhar();
   observarSessao(async (s) => {
     paraEncerrar.splice(0).forEach((f) => f());
     if (!s) {
@@ -617,7 +631,8 @@
     sessao = s;
     const aviso = (e) => console.warn('Escuta encerrada', e);   // não impedem a lista
     paraEncerrar.push(ouvirConversasAdocao(s.uid, (ids) => { conversas = ids; desenhar(); }, aviso));
-    paraEncerrar.push(ouvirPerdidos(s.uid, (l) => { perdidos = l; desenhar(); }, aviso));
+    paraEncerrar.push(ouvirPerdidos(s.uid, (l) => { perdidos = l; perdidosProntos = true; desenhar(); },
+      (e) => { aviso(e); perdidosProntos = true; desenhar(); }));
 
     const g = ler(localStorage, 'tinpety_local');
     if (g && typeof g.latitude === 'number' && typeof g.longitude === 'number' && g.rotulo) {

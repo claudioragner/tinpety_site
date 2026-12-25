@@ -61,39 +61,41 @@
       var PLAY_STORE = "https://play.google.com/store/apps/details?id=app.tinpety";
       var APP_STORE  = PLAY_STORE; // (sem versão iOS por enquanto)
 
-      // Extrai o id do pet do caminho: /pet/{petId}
-      var m = location.pathname.match(/\/pet\/([^\/?#]+)/);
-      var petId = m ? m[1] : "";
+      // Extrai o id do caminho: /pet/{petId} ou /foto/{fotoId}
+      var m = location.pathname.match(/\/(pet|foto)\/([^\/?#]+)/);
+      var tipo = m ? m[1] : "pet";
+      var id = m ? m[2] : "";
       // Ids do Firestore só têm letras, números, _ e -; qualquer outra coisa é descartada
-      if (!/^[A-Za-z0-9_-]+$/.test(petId)) petId = "";
+      if (!/^[A-Za-z0-9_-]+$/.test(id)) id = "";
+      var convite = "Baixe o Tinpety para ver " + (tipo === "foto" ? "esta foto." : "este pet.");
 
       var ua = navigator.userAgent || "";
       var isAndroid = /android/i.test(ua);
       var isIOS = /iphone|ipad|ipod/i.test(ua);
 
-      if (isAndroid && petId) {
+      if (isAndroid && id) {
         // intent:// → abre o app se instalado; senão usa o browser_fallback_url (Play Store)
         var intentUrl =
-          "intent://tinpety.com/pet/" + petId +
+          "intent://tinpety.com/" + tipo + "/" + id +
           "#Intent;scheme=https;package=app.tinpety;" +
           "S.browser_fallback_url=" + encodeURIComponent(PLAY_STORE) + ";end";
         window.location.replace(intentUrl);
       } else if (isIOS) {
-        document.getElementById("msg").textContent =
-          "Baixe o Tinpety para ver este pet.";
+        document.getElementById("msg").textContent = convite;
         document.getElementById("playBtn").setAttribute("href", APP_STORE);
       } else {
         // Desktop ou caminho desconhecido: mostra a opção de download
-        document.getElementById("msg").textContent =
-          "Baixe o Tinpety para ver este pet.";
+        document.getElementById("msg").textContent = convite;
       }
 
-      // Fora do Android, o pet também pode ser visto no site (exige login)
-      if (petId && !isAndroid) {
+      // Fora do Android, o pet também pode ser visto no site (exige login); a foto, só no app
+      if (tipo === "pet" && id && !isAndroid) {
         var site = document.getElementById("siteBtn");
-        site.setAttribute("href", "/perfil/pet/?id=" + petId);
+        site.setAttribute("href", "/perfil/pet/?id=" + id);
         site.hidden = false;
         document.querySelector(".small").textContent = "No site, entre com a sua conta Tinpety para ver o perfil.";
+      } else if (tipo === "foto" && !isAndroid) {
+        document.querySelector(".small").hidden = true;
       }
     })();
   </script>

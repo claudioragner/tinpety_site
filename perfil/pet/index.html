@@ -137,12 +137,24 @@
   .conector { color: #c9bdfb; font-size: 14px; margin: 8px 0; text-align: center; }
 
   .vazio-aba { text-align: center; color: var(--muted); font-size: 15px; padding: 40px 16px; }
-  .carregando-aba { text-align: center; padding: 40px 0; }
-  .carregando-aba::after {
-    content: ""; display: inline-block; width: 28px; height: 28px;
-    border: 3px solid var(--brand-light); border-top-color: var(--brand); border-radius: 50%;
-    animation: girar .8s linear infinite;
+  /* Esqueleto enquanto carrega, como em perfil/: cada peça no tamanho e no lugar finais */
+  .cabecalho-info .esqueleto, .btn-compartilhar.esqueleto, .abas.esqueleto button::after,
+  .esqueleto .foto-quadrada, .esqueleto .faixa {
+    background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
+    background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
+  .cabecalho-info .esqueleto { width: 130px; max-width: 100%; clip-path: inset(1px 0 round 7px); }
+  .cabecalho-info .arroba.esqueleto { width: 80px; }
+  .btn-compartilhar.esqueleto { color: transparent; border-color: transparent; }
+  .abas.esqueleto button { position: relative; color: transparent; border-bottom-color: transparent; }
+  .btn-compartilhar.esqueleto svg, .abas.esqueleto svg { visibility: hidden; }
+  .abas.esqueleto button::after { content: ""; position: absolute; top: 50%; left: 50%; width: min(110px, 70%); height: 14px; border-radius: 7px; transform: translate(-50%, -50%); }
+  .esqueleto .faixa { display: block; height: 14px; border-radius: 7px; }
+  .esqueleto .grade-fotos li { aspect-ratio: 1 / 1; }
+  .esqueleto .secao .faixa { margin: 6px 0 14px; }
+  .esqueleto .geracao h2 .faixa { width: 90px; margin: 0 auto; }
+  .esqueleto .fileira .faixa { width: 60%; margin: 8px auto 0; }
+  @keyframes brilho { to { background-position: -200% 0; } }
   @keyframes girar { to { transform: rotate(360deg); } }
   .aviso-pagina { text-align: center; padding: 64px 16px; color: var(--text); font-size: 15px; }
   .aviso-pagina a { color: var(--brand); }
@@ -331,17 +343,16 @@
 </header>
 
 <main class="pet-pagina">
-  <div id="carregando" class="carregando-aba"></div>
   <p id="nao-encontrado" class="aviso-pagina" hidden>Não encontramos este pet. Ele pode ter sido removido. <a href="/perfil/">Voltar para Meus pets</a></p>
 
-  <div id="conteudo" hidden>
+  <div id="conteudo" inert>
     <section class="cabecalho">
       <div class="foto-quadrada" id="pet-foto" aria-hidden="true"></div>
       <div class="cabecalho-info">
-        <h1 id="pet-nome"></h1>
-        <p class="arroba" id="pet-arroba"></p>
+        <h1 id="pet-nome" class="esqueleto">&nbsp;</h1>
+        <p class="arroba esqueleto" id="pet-arroba">&nbsp;</p>
       </div>
-      <button type="button" class="btn-compartilhar" id="btn-compartilhar">
+      <button type="button" class="btn-compartilhar esqueleto" id="btn-compartilhar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
         Compartilhar
       </button>
@@ -352,7 +363,7 @@
       <a id="contato-perdido" href="#" target="_blank" rel="noopener" hidden>Falar com o tutor</a>
     </div>
 
-    <div class="abas" role="tablist" aria-label="Seções do pet">
+    <div class="abas esqueleto" role="tablist" aria-label="Seções do pet">
       <button type="button" role="tab" id="aba-fotos" aria-controls="painel-fotos" aria-selected="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
         Fotos
@@ -722,7 +733,16 @@
     abrirAba(prox); $('aba-' + prox).focus();
   });
 
-  function carregandoNo(painel) { painel.innerHTML = '<div class="carregando-aba" role="status" aria-label="Carregando"></div>'; }
+  // Esqueleto de cada aba enquanto ela carrega
+  const faixa = (largura) => `<span class="faixa" style="width:${largura}%"></span>`;
+  const ESQUELETOS = {
+    'painel-fotos': `<ul class="grade-fotos">${'<li><div class="foto-quadrada"></div></li>'.repeat(6)}</ul>`,
+    'painel-info': `<div class="secao">${[30, 65, 50, 72, 58].map(faixa).join('')}</div>`.repeat(2),
+    'painel-arvore': `<div class="geracao"><h2><span class="faixa"></span></h2><ul class="fileira">${'<li><div class="foto-quadrada"></div><span class="faixa"></span></li>'.repeat(3)}</ul></div>`,
+  };
+  function carregandoNo(painel) {
+    painel.innerHTML = `<div class="esqueleto" role="status" aria-label="Carregando">${ESQUELETOS[painel.id]}</div>`;
+  }
   function vazioNo(painel, texto) {
     const p = document.createElement('p'); p.className = 'vazio-aba'; p.textContent = texto; painel.replaceChildren(p);
   }
@@ -1039,6 +1059,8 @@
     caixa.className = nova.className;
     caixa.replaceChildren(...nova.childNodes);
     if (!pet.imageUrl) caixa.textContent = nova.textContent;
+    document.querySelectorAll('#conteudo > .esqueleto, .cabecalho .esqueleto').forEach((e) => e.classList.remove('esqueleto'));
+    $('conteudo').inert = false;
   }
   async function verificarPerdido() {
     try { perdido = await buscarPerdido(petId); } catch { perdido = null; }
@@ -1076,10 +1098,15 @@
 
   // ── Início ────────────────────────────────────────────────────────────
   function naoEncontrado() {
-    $('carregando').hidden = true; $('conteudo').hidden = true; $('nao-encontrado').hidden = false;
+    $('conteudo').hidden = true; $('nao-encontrado').hidden = false;
   }
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(petId)) naoEncontrado();
-  else observarSessao((s) => {
+  else {
+    abrirAba(location.hash.slice(1), { atualizarEndereco: false });
+    carregandoNo(document.querySelector('[role="tabpanel"]:not([hidden])'));
+    observarSessao(iniciar);
+  }
+  function iniciar(s) {
     if (!s) {
       location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname + location.search + location.hash));
       return;
@@ -1093,7 +1120,7 @@
       if (!p) { naoEncontrado(); return; }
       if (eraMeu && p.userId !== s.uid) avisarTransferido(p.nome);
       mostrarCabecalho();
-      $('carregando').hidden = true; $('nao-encontrado').hidden = true; $('conteudo').hidden = false;
+      $('nao-encontrado').hidden = true; $('conteudo').hidden = false;
       if (primeira) {
         primeira = false;
         verificarPerdido();
@@ -1105,7 +1132,7 @@
         abrirAba(aberta, { atualizarEndereco: false });
       }
     }, (e) => { console.error(e); toast(MSG.erroRede); });
-  });
+  }
 </script>
 
 </body>

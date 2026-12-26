@@ -304,7 +304,8 @@
     .grade-fotos { grid-template-columns: repeat(5, 1fr); }
   }
   @media (max-width: 860px) {
-    .grade-fotos { grid-template-columns: repeat(4, 1fr); }
+    /* A 1px das bordas da tela, como no app: desconta os 20px do main.pet-pagina */
+    .grade-fotos { grid-template-columns: repeat(4, 1fr); margin: 0 -19px; }
   }
   /* Celular: 3 colunas de fotos, como no app */
   @media (max-width: 560px) {
@@ -316,7 +317,7 @@
     .dlg-botoes { flex-wrap: wrap-reverse; }
     .dlg-botoes .btn { flex: 1; white-space: nowrap; }
     .abas button { font-size: 13px; flex-direction: column; gap: 4px; padding: 10px 4px; }
-    .grade-fotos { grid-template-columns: repeat(3, 1fr); }
+    .grade-fotos { grid-template-columns: repeat(3, 1fr); margin: 0 -11px; }   /* aqui são 12px */
     .secao { padding: 14px 16px; }
     .secao dl { grid-template-columns: 1fr; gap: 0; }
     .secao dd { margin-bottom: 8px; }

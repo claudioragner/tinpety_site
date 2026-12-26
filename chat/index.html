@@ -132,7 +132,7 @@
   .opcoes button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 14px; background: none; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 15px; color: var(--ink); text-align: left; }
   .opcoes svg { width: 18px; height: 18px; color: var(--brand); }
 
-  /* Lembrete de segurança abaixo do topo; o "x" o fecha só nesta conversa */
+  /* Lembrete de segurança abaixo do topo; some em 10 s, e o "x" o fecha em todas as conversas */
   .lembrete { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; background: var(--brand-light); color: #3a12b8; font-size: 13px; line-height: 1.45; }
   .lembrete > svg { flex: none; width: 20px; height: 20px; }
   .lembrete p { flex: 1; min-width: 0; padding: 6px 0; }
@@ -368,19 +368,32 @@
   const linkDe = (c) => (c.id ? `/chat/?${c.tipo}=${encodeURIComponent(c.id)}` : `/chat/?pet=${encodeURIComponent(c.pet.id)}`);
 
   // ── Lembrete de segurança ────────────────────────────────────────────
-  // Conversas em que ele foi fechado, neste navegador (as 300 mais recentes)
-  const LEMBRETES = 'tinpety_lembretes_chat';
-  let lembretesFechados = [];
-  try { const l = JSON.parse(localStorage.getItem(LEMBRETES)); if (Array.isArray(l)) lembretesFechados = l; } catch { /* armazenamento bloqueado */ }
-  function mostrarLembrete(chave) { $('lembrete').hidden = lembretesFechados.includes(chave); }
-  function fecharLembrete(chave) {
-    lembretesFechados = [...lembretesFechados.filter((x) => x !== chave), chave].slice(-300);
-    try { localStorage.setItem(LEMBRETES, JSON.stringify(lembretesFechados)); } catch { /* armazenamento bloqueado */ }
+  // Some sozinho em 10 s; o "x" o fecha em todas as conversas até o próximo acesso (sessionStorage)
+  const LEMBRETE = 'tinpety_lembrete_chat';
+  let lembreteFechado = false;
+  let relogioLembrete = 0;
+  try { lembreteFechado = sessionStorage.getItem(LEMBRETE) === 'fechado'; } catch { /* armazenamento bloqueado */ }
+  function mostrarLembrete() { clearTimeout(relogioLembrete); $('lembrete').hidden = lembreteFechado; }
+  function esconderLembrete() {
+    clearTimeout(relogioLembrete);
+    const altura = $('lembrete').offsetHeight;
+    const antes = $('rolagem').scrollTop;
+    $('lembrete').hidden = true;
+    $('rolagem').scrollTop = antes - altura;   // as mensagens não saem do lugar
+  }
+  function contarLembrete(ms = 10000) {
+    clearTimeout(relogioLembrete);
+    if ($('lembrete').hidden) return;
+    // Espera se a pessoa está com o mouse ou o foco nele, ou em outra aba
+    relogioLembrete = setTimeout(() => {
+      if (document.hidden || $('lembrete').matches(':hover, :focus-within')) contarLembrete(2000);
+      else esconderLembrete();
+    }, ms);
   }
   $('fechar-lembrete').addEventListener('click', () => {
-    if (!atual) return;
-    fecharLembrete(chaveDe(atual));
-    $('lembrete').hidden = true;
+    lembreteFechado = true;
+    try { sessionStorage.setItem(LEMBRETE, 'fechado'); } catch { /* armazenamento bloqueado */ }
+    esconderLembrete();
     if (matchMedia('(hover: hover)').matches) $('texto').focus();   // no celular abriria o teclado
   });
 
@@ -493,9 +506,7 @@
     delete $('fotos').dataset.de;
     $('fotos').replaceChildren(...Array.from({ length: new URLSearchParams(location.search).get('match') ? 2 : 1 }, () => criar('div', 'foto')));
     $('titulo').textContent = $('subtitulo').textContent = '\u00a0';
-    const q = new URLSearchParams(location.search);
-    const tipo = ['adocao', 'match', 'pet'].find((t) => q.get(t));
-    mostrarLembrete(`${tipo}:${q.get(tipo)}`);
+    mostrarLembrete();
     $('mensagens').replaceChildren(...baloes());
     ajustarCampo();
   }
@@ -515,7 +526,8 @@
     $('texto').value = rascunhos.get(chaveDe(c)) || '';
     ajustarCampo();
     mostrarCabecalho();
-    mostrarLembrete(chaveDe(c));
+    mostrarLembrete();
+    contarLembrete();
     definirDisponivel(true);
     if (todas) desenharListas();
     escutar();
@@ -523,6 +535,7 @@
   }
   function fechar() {
     esqueletoConversa(false);
+    clearTimeout(relogioLembrete);
     guardarRascunho();
     atual = null;
     pararMensagens?.();
@@ -623,9 +636,7 @@
       try {
         const id = conversaDoPet(c.pet.id, c.tutorId)?.id || await criarConversaAdocao(sessao, c);
         rascunhos.delete(chaveDe(c));
-        const fechado = lembretesFechados.includes(chaveDe(c));
         c.id = id;
-        if (fechado) fecharLembrete(chaveDe(c));   // a conversa ganhou outra chave ao ser criada
       } catch (erro) { console.error(erro); criando = false; devolver(); return; }
       criando = false;
       if (atual === c) {

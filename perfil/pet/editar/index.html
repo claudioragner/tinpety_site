@@ -61,7 +61,7 @@
   [hidden] { display: none !important; }
   .cabecalho { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; text-align: center; }
   .cabecalho > div:last-child { max-width: 100%; }
-  .cabecalho h1 { font-size: 22px; color: var(--ink); overflow-wrap: anywhere; }
+  .cabecalho h1 { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
   .cabecalho p { font-size: 14px; color: var(--muted); margin-top: 2px; }
   .foto-quadrada {
     position: relative; overflow: hidden; flex: none;
@@ -71,10 +71,10 @@
   .foto-quadrada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .foto-quadrada img.recortada { inset: auto; max-width: none; object-fit: fill; }
   .falecido img { filter: grayscale(1); }
-  .cabecalho .foto-quadrada { width: 72px; height: 72px; font-size: 28px; }
+  .cabecalho .foto-quadrada { width: 56px; height: 56px; font-size: 22px; }
   #tudo { border: 0; min-width: 0; }
   .secao { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 6px; margin-bottom: 14px; scroll-margin-top: 84px; }
-  .secao h2 { font-size: 17px; color: var(--ink); margin-bottom: 14px; }
+  .secao h2 { font-size: 14px; color: var(--ink); text-align: center; text-transform: uppercase; margin-bottom: 14px; }
   .campo { margin-bottom: 14px; min-width: 0; }
   .campo label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
   .campo-input { position: relative; }
@@ -130,7 +130,7 @@
     background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
   form.esqueleto :is(h1, h2, .cabecalho p, .campo > label, .campo-ajuda) { width: fit-content; clip-path: inset(1px 0 round 7px); }
-  form.esqueleto .cabecalho :is(h1, p) { margin-inline: auto; }
+  form.esqueleto :is(h1, h2, .cabecalho p) { margin-inline: auto; }
   form.esqueleto .escolha label { clip-path: inset(7px 0 round 7px); }
   form.esqueleto .escolha legend { clip-path: inset(1px 0 round 7px); }
   form.esqueleto :is(.icone, .sufixo, .escolha input) { visibility: hidden; }

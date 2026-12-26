@@ -110,6 +110,8 @@
     padding: 12px 8px; font: inherit; font-size: 15px; font-weight: 500; color: var(--muted); cursor: pointer;
   }
   .abas button svg { width: 20px; height: 20px; flex: none; }
+  /* Ícones do app: preenchido na aba aberta, vazado nas outras */
+  .abas [aria-selected="true"] .vazado, .abas [aria-selected="false"] .cheio { display: none; }
   .abas button[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
   .abas button:hover { color: var(--brand); }
 
@@ -369,15 +371,15 @@
 
     <div class="abas esqueleto" role="tablist" aria-label="Seções do pet">
       <button type="button" role="tab" id="aba-fotos" aria-controls="painel-fotos" aria-selected="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <svg class="vazado" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,0H5A5.006,5.006 0,0 0,0 5V19a5.006,5.006 0,0 0,5 5H19a5.006,5.006 0,0 0,5 -5V5A5.006,5.006 0,0 0,19 0ZM5,2H19a3,3 0,0 1,3 3V19a2.951,2.951 0,0 1,-0.3 1.285l-9.163,-9.163a5,5 0,0 0,-7.072 0L2,14.586V5A3,3 0,0 1,5 2ZM5,22a3,3 0,0 1,-3 -3V17.414l4.878,-4.878a3,3 0,0 1,4.244 0L20.285,21.7A2.951,2.951 0,0 1,19 22Z"/><path d="M16,10.5A3.5,3.5 0,1 0,12.5 7,3.5 3.5,0 0,0 16,10.5ZM16,5.5A1.5,1.5 0,1 1,14.5 7,1.5 1.5,0 0,1 16,5.5Z"/></svg><svg class="cheio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.122,12.536a3,3 0,0 0,-4.244 0l-6.84,6.84A4.991,4.991 0,0 0,5 24H19a4.969,4.969 0,0 0,2.753 -0.833Z"/><path d="M18,6m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0"/><path d="M19,0H5A5.006,5.006 0,0 0,0 5V16.586l5.464,-5.464a5,5 0,0 1,7.072 0L23.167,21.753A4.969,4.969 0,0 0,24 19V5A5.006,5.006 0,0 0,19 0ZM18,10a4,4 0,1 1,4 -4A4,4 0,0 1,18 10Z"/></svg>
         Fotos
       </button>
       <button type="button" role="tab" id="aba-info" aria-controls="painel-info" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+        <svg class="vazado" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m17,14a1,1 0,0 1,-1 1h-8a1,1 0,0 1,0 -2h8a1,1 0,0 1,1 1zM13,17h-5a1,1 0,0 0,0 2h5a1,1 0,0 0,0 -2zM22,10.485v8.515a5.006,5.006 0,0 1,-5 5h-10a5.006,5.006 0,0 1,-5 -5v-14a5.006,5.006 0,0 1,5 -5h4.515a6.958,6.958 0,0 1,4.95 2.05l3.484,3.486a6.951,6.951 0,0 1,2.051 4.949zM15.051,3.464a5.01,5.01 0,0 0,-1.051 -0.78v4.316a1,1 0,0 0,1 1h4.316a4.983,4.983 0,0 0,-0.781 -1.05zM20,10.485c0,-0.165 -0.032,-0.323 -0.047,-0.485h-4.953a3,3 0,0 1,-3 -3v-4.953c-0.162,-0.015 -0.321,-0.047 -0.485,-0.047h-4.515a3,3 0,0 0,-3 3v14a3,3 0,0 0,3 3h10a3,3 0,0 0,3 -3z"/></svg><svg class="cheio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,7v-6.54a6.977,6.977 0,0 1,2.465 1.59l3.484,3.486a6.954,6.954 0,0 1,1.591 2.464h-6.54a1,1 0,0 1,-1 -1zM22,10.485v8.515a5.006,5.006 0,0 1,-5 5h-10a5.006,5.006 0,0 1,-5 -5v-14a5.006,5.006 0,0 1,5 -5h4.515c0.163,0 0.324,0.013 0.485,0.024v6.976a3,3 0,0 0,3 3h6.976c0.011,0.161 0.024,0.322 0.024,0.485zM14,19a1,1 0,0 0,-1 -1h-5a1,1 0,0 0,0 2h5a1,1 0,0 0,1 -1zM17,15a1,1 0,0 0,-1 -1h-8a1,1 0,0 0,0 2h8a1,1 0,0 0,1 -1z"/></svg>
         Informações
       </button>
       <button type="button" role="tab" id="aba-arvore" aria-controls="painel-arvore" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/></svg>
+        <svg class="vazado" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.736,16.4A5.009,5.009 0,0 0,17 13L13,13L13,11.916a6,6 0,1 0,-2 0L11,13L7,13a5.009,5.009 0,0 0,-4.736 3.4,4 4,0 1,0 2.447,-0.334A3,3 0,0 1,7 15h4v1.127a4,4 0,1 0,2 0L13,15h4a3,3 0,0 1,2.289 1.063,4 4,0 1,0 2.447,0.334ZM8,6a4,4 0,1 1,4 4A4,4 0,0 1,8 6ZM6,20a2,2 0,1 1,-2 -2A2,2 0,0 1,6 20ZM14,20a2,2 0,1 1,-2 -2A2,2 0,0 1,14 20ZM20,22a2,2 0,1 1,2 -2A2,2 0,0 1,20 22Z"/></svg><svg class="cheio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22,18.184V18a5.006,5.006 0,0 0,-5 -5H13V11.91a6,6 0,1 0,-2 0V13H7a5.006,5.006 0,0 0,-5 5v0.184a3,3 0,1 0,2 0V18a3,3 0,0 1,3 -3h4v3.184a3,3 0,1 0,2 0V15h4a3,3 0,0 1,3 3v0.184a3,3 0,1 0,2 0Z"/></svg>
         Árvore genealógica
       </button>
     </div>

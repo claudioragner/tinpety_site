@@ -120,8 +120,8 @@
   .grade-fotos .foto-quadrada { width: 100%; height: 100%; border-radius: 0; }
 
   .secao { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; }
-  .secao h2 { font-size: 17px; color: var(--ink); margin-bottom: 4px; }
-  .secao h3 { font-size: 13px; font-weight: 600; color: var(--brand); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 6px; }
+  .secao h2 { font-size: 14px; color: var(--ink); text-align: center; text-transform: uppercase; margin-bottom: 4px; }
+  .secao h3 { font-size: 14px; font-weight: 600; color: var(--brand); letter-spacing: .04em; margin: 14px 0 6px; }
   .secao dl { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 16px; font-size: 14px; line-height: 1.5; }
   .secao dt { color: var(--muted); }
   .secao dd { color: var(--ink); overflow-wrap: anywhere; }
@@ -154,6 +154,7 @@
   .esqueleto .faixa { display: block; height: 14px; border-radius: 7px; }
   .esqueleto .grade-fotos li { aspect-ratio: 1 / 1; }
   .esqueleto .secao .faixa { margin: 6px 0 14px; }
+  .esqueleto .secao .faixa:first-child { margin-inline: auto; }
   .esqueleto .geracao h2 .faixa { width: 90px; margin: 0 auto; }
   .esqueleto .fileira .faixa { width: 60%; margin: 8px auto 0; }
   @keyframes brilho { to { background-position: -200% 0; } }

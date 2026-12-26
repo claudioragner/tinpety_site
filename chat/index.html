@@ -132,6 +132,14 @@
   .opcoes button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 14px; background: none; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 15px; color: var(--ink); text-align: left; }
   .opcoes svg { width: 18px; height: 18px; color: var(--brand); }
 
+  /* Lembrete de segurança abaixo do topo; o "x" o fecha só nesta conversa */
+  .lembrete { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; background: var(--brand-light); color: #3a12b8; font-size: 13px; line-height: 1.45; }
+  .lembrete > svg { flex: none; width: 20px; height: 20px; }
+  .lembrete p { flex: 1; min-width: 0; padding: 6px 0; }
+  .lembrete .icone { color: inherit; }
+  .lembrete .icone svg { width: 18px; height: 18px; }
+  @media (hover: hover) { .lembrete .icone:hover { background: rgba(92, 38, 255, .12); } }
+
   .rolagem { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px; display: flex; flex-direction: column; }
   .mensagens { list-style: none; margin-top: auto; display: flex; flex-direction: column; gap: 3px; }
   .mensagens li { max-width: min(78%, 460px); padding: 9px 11px; border-radius: 8px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; align-self: flex-start; background: #ededf3; color: var(--ink); }
@@ -284,6 +292,11 @@
           <button type="button" id="op-denunciar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m21,18.126v-5.126c0,-4.963 -4.037,-9 -9,-9S3,8.037 3,13v5.126c-1.724,0.445 -3,2.013 -3,3.874 0,1.103 0.897,2 2,2h20c1.103,0 2,-0.897 2,-2 0,-1.861 -1.276,-3.429 -3,-3.874ZM12,6c3.859,0 7,3.141 7,7v5L5,18v-5c0,-3.859 3.141,-7 7,-7ZM2,22c0,-1.103 0.897,-2 2,-2h16c1.103,0 2,0.897 2,2L2,22ZM20.797,6.211c-0.393,-0.389 -0.396,-1.021 -0.008,-1.414l1.5,-1.517c0.388,-0.393 1.021,-0.396 1.414,-0.008 0.393,0.389 0.396,1.021 0.008,1.414l-1.5,1.517c-0.195,0.198 -0.453,0.297 -0.711,0.297 -0.254,0 -0.508,-0.097 -0.703,-0.289ZM16.612,2.04l0.777,-1.5c0.254,-0.492 0.859,-0.682 1.348,-0.428 0.49,0.254 0.682,0.857 0.428,1.348l-0.777,1.5c-0.178,0.344 -0.527,0.54 -0.889,0.54 -0.155,0 -0.312,-0.036 -0.459,-0.112 -0.49,-0.254 -0.682,-0.857 -0.428,-1.348ZM0.289,4.687c-0.389,-0.393 -0.385,-1.025 0.008,-1.414 0.392,-0.389 1.027,-0.385 1.414,0.008l1.5,1.517c0.389,0.393 0.385,1.025 -0.008,1.414 -0.194,0.192 -0.449,0.289 -0.703,0.289 -0.258,0 -0.516,-0.099 -0.711,-0.297l-1.5,-1.517ZM4.835,1.46c-0.254,-0.49 -0.062,-1.094 0.428,-1.348 0.487,-0.254 1.093,-0.064 1.348,0.428l0.777,1.5c0.254,0.49 0.062,1.094 -0.428,1.348 -0.146,0.076 -0.304,0.112 -0.459,0.112 -0.361,0 -0.711,-0.196 -0.889,-0.54l-0.777,-1.5ZM8,13c0,-2.206 1.794,-4 4,-4 0.553,0 1,0.447 1,1s-0.447,1 -1,1c-1.103,0 -2,0.897 -2,2 0,0.553 -0.447,1 -1,1s-1,-0.447 -1,-1Z"/></svg>Denunciar usuário</button>
         </div>
       </div>
+      <div class="lembrete" id="lembrete" role="note" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z"/><path d="M12 8v4.5M12 16v.01"/></svg>
+        <p>Lembre-se: do outro lado há uma pessoa. Não passe senhas, documentos, endereço ou dados bancários.</p>
+        <button type="button" class="icone" id="fechar-lembrete" aria-label="Fechar lembrete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
       <div class="rolagem" id="rolagem">
         <button type="button" class="btn btn-texto mais" id="mais" hidden>Mensagens anteriores</button>
         <p class="inicio" id="inicio" hidden></p>
@@ -353,6 +366,23 @@
   }
   const chaveDe = (c) => (c.id ? `${c.tipo}:${c.id}` : `pet:${c.pet.id}`);
   const linkDe = (c) => (c.id ? `/chat/?${c.tipo}=${encodeURIComponent(c.id)}` : `/chat/?pet=${encodeURIComponent(c.pet.id)}`);
+
+  // ── Lembrete de segurança ────────────────────────────────────────────
+  // Conversas em que ele foi fechado, neste navegador (as 300 mais recentes)
+  const LEMBRETES = 'tinpety_lembretes_chat';
+  let lembretesFechados = [];
+  try { const l = JSON.parse(localStorage.getItem(LEMBRETES)); if (Array.isArray(l)) lembretesFechados = l; } catch { /* armazenamento bloqueado */ }
+  function mostrarLembrete(chave) { $('lembrete').hidden = lembretesFechados.includes(chave); }
+  function fecharLembrete(chave) {
+    lembretesFechados = [...lembretesFechados.filter((x) => x !== chave), chave].slice(-300);
+    try { localStorage.setItem(LEMBRETES, JSON.stringify(lembretesFechados)); } catch { /* armazenamento bloqueado */ }
+  }
+  $('fechar-lembrete').addEventListener('click', () => {
+    if (!atual) return;
+    fecharLembrete(chaveDe(atual));
+    $('lembrete').hidden = true;
+    if (matchMedia('(hover: hover)').matches) $('texto').focus();   // no celular abriria o teclado
+  });
 
   // ── Datas ────────────────────────────────────────────────────────────
   const diasAtras = (d) => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
@@ -454,7 +484,7 @@
   /** Página aberta direto numa conversa: ela aparece como esqueleto até a lista chegar. */
   function esqueletoConversa(sim) {
     $('conteudo').classList.toggle('esqueleto', sim);
-    for (const id of ['btn-opcoes', 'rolagem', 'envio']) $(id).inert = sim;   // "Voltar" continua valendo
+    for (const id of ['btn-opcoes', 'lembrete', 'rolagem', 'envio']) $(id).inert = sim;   // "Voltar" continua valendo
     if (!sim) return;
     document.body.classList.add('aberta');
     $('conversa').classList.remove('nenhuma');
@@ -463,6 +493,9 @@
     delete $('fotos').dataset.de;
     $('fotos').replaceChildren(...Array.from({ length: new URLSearchParams(location.search).get('match') ? 2 : 1 }, () => criar('div', 'foto')));
     $('titulo').textContent = $('subtitulo').textContent = '\u00a0';
+    const q = new URLSearchParams(location.search);
+    const tipo = ['adocao', 'match', 'pet'].find((t) => q.get(t));
+    mostrarLembrete(`${tipo}:${q.get(tipo)}`);
     $('mensagens').replaceChildren(...baloes());
     ajustarCampo();
   }
@@ -482,6 +515,7 @@
     $('texto').value = rascunhos.get(chaveDe(c)) || '';
     ajustarCampo();
     mostrarCabecalho();
+    mostrarLembrete(chaveDe(c));
     definirDisponivel(true);
     if (todas) desenharListas();
     escutar();
@@ -589,7 +623,9 @@
       try {
         const id = conversaDoPet(c.pet.id, c.tutorId)?.id || await criarConversaAdocao(sessao, c);
         rascunhos.delete(chaveDe(c));
+        const fechado = lembretesFechados.includes(chaveDe(c));
         c.id = id;
+        if (fechado) fecharLembrete(chaveDe(c));   // a conversa ganhou outra chave ao ser criada
       } catch (erro) { console.error(erro); criando = false; devolver(); return; }
       criando = false;
       if (atual === c) {

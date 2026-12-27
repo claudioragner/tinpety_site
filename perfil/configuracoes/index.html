@@ -41,19 +41,6 @@
   }
   .nav-logo img { height: 42px; width: auto; display: block; }
   @media (max-width: 520px) { .nav-logo img { height: 38px; } }
-  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
-  .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
-  .nav-links a:hover { color: var(--brand); }
-  /* A opção principal em destaque, como o "Entrar" da home */
-  .nav-links .nav-cta {
-    display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer;
-    background: var(--brand); color: #fff; border: 0; padding: 9px 18px; border-radius: 10px;
-    line-height: 1.15;
-  }
-  .nav-links .nav-cta:hover { background: var(--brand-dark); color: #fff; }
-  .nav-links .nav-cta svg { width: 17px; height: 17px; flex: none; }
-  @media (max-width: 420px) { .nav-links .nav-cta svg { display: none; } }
-  .nav-links li[hidden] { display: none; }
 
   /* Configurações (espelha o ConfiguracoesFragment do app) */
   main { max-width: 640px; margin: 0 auto; padding: 28px 20px 56px; min-height: calc(100vh - 69px); }
@@ -198,12 +185,9 @@
 <body>
 
 <header>
-  <nav class="container nav">
+  <div class="container nav">
     <a class="nav-logo" href="/tinpet/"><img src="/logo.svg" alt="Tinpety"/></a>
-    <ul class="nav-links">
-      <li><a class="nav-cta" href="/perfil/novo/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12,24a4,4 0,0 1,-4 -4v-4h-4a4,4 0,0 1,0 -8h4v-4a4,4 0,0 1,8 0v4h4a4,4 0,0 1,0 8h-4v4a4,4 0,0 1,-4 4zM4,10a2,2 0,0 0,0 4h5a1,1 0,0 1,1 1v5a2,2 0,0 0,4 0v-5a1,1 0,0 1,1 -1h5a2,2 0,0 0,0 -4h-5a1,1 0,0 1,-1 -1v-5a2,2 0,0 0,-4 0v5a1,1 0,0 1,-1 1z"/></svg>Novo Animal</a></li>
-    </ul>
-  </nav>
+  </div>
 </header>
 
 <main>

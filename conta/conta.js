@@ -439,18 +439,20 @@ export function ouvirPerfil(uid, cb, aoErro) {
 
 /**
  * Escuta os pets do usuário em tempo real (pets onde userId == uid).
- * Como no app, pets sem foto principal (imageUrl) ficam de fora.
+ * Pets sem foto principal (imageUrl) ficam de fora, como no app, menos os que a
+ * perderam na verificação (fotoReprovada): sem isso, sumiriam para o próprio dono.
  */
 export function ouvirPets(uid, cb, aoErro) {
   return onSnapshot(query(collection(db, 'pets'), where('userId', '==', uid)), (snaps) => {
     const pets = [];
     for (const s of snaps.docs) {
       const d = s.data();
-      if (!d.imageUrl || !String(d.imageUrl).trim()) continue;
+      const imageUrl = String(d.imageUrl || '').trim();
+      if (!imageUrl && !d.fotoReprovada) continue;
       pets.push({
         id: s.id,
         nome: d.nomePet || '',
-        imageUrl: d.imageUrl,
+        imageUrl,
         recorte: lerRecorte(d),
         falecido: Boolean(d.dataFalecimento && String(d.dataFalecimento).trim()),
       });

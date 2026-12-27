@@ -103,6 +103,7 @@
     position: relative; overflow: hidden; aspect-ratio: 1 / 1;
     border-radius: 16px; background: var(--brand-light);
   }
+  .pet-foto .inicial { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; font-weight: 700; color: var(--brand); }
   .pet-foto img, .tutor-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .pet-foto img.recortada, .tutor-foto img.recortada { inset: auto; max-width: none; object-fit: fill; }
   .pet.falecido img { filter: grayscale(1); }
@@ -322,7 +323,7 @@
   import {
     observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, toast, MSG,
     dialogo, ouvirTransferencias, responderTransferencia,
-  } from '/conta/conta.js?v=16';
+  } from '/conta/conta.js?v=17';
   import { pedirPosicao } from '/conta/locais.js?v=1';
 
   const grade = document.getElementById('grade');
@@ -380,15 +381,24 @@
       li.className = 'pet' + (p.falecido ? ' falecido' : '');
       const foto = document.createElement('div');
       foto.className = 'pet-foto';
-      const img = document.createElement('img');
-      img.alt = p.falecido ? `${p.nome} (falecido)` : p.nome;
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.referrerPolicy = 'no-referrer';
-      img.src = p.imageUrl;
-      img.addEventListener('error', () => img.remove(), { once: true });
-      aplicarRecorte(img, p.recorte);
-      foto.appendChild(img);
+      if (p.imageUrl) {
+        const img = document.createElement('img');
+        img.alt = p.falecido ? `${p.nome} (falecido)` : p.nome;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        img.src = p.imageUrl;
+        img.addEventListener('error', () => img.remove(), { once: true });
+        aplicarRecorte(img, p.recorte);
+        foto.appendChild(img);
+      } else {
+        // Foto reprovada na verificação: a inicial do nome, como na página do pet
+        const inicial = document.createElement('span');
+        inicial.className = 'inicial';
+        inicial.setAttribute('aria-hidden', 'true');
+        inicial.textContent = (p.nome || '?').trim().charAt(0).toUpperCase();
+        foto.appendChild(inicial);
+      }
       if (pendentes.has(p.id)) foto.appendChild(seloPendente());
       const nome = document.createElement('p');
       nome.className = 'pet-nome';

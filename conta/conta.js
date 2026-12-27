@@ -13,7 +13,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField,
-  collection, query, where, getDocs, writeBatch, onSnapshot, documentId, limit, limitToLast, orderBy,
+  collection, query, where, getDocs, writeBatch, onSnapshot, deleteDoc, documentId, limit, limitToLast, orderBy,
   startAfter, arrayUnion, arrayRemove, runTransaction, connectFirestoreEmulator,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
@@ -994,6 +994,34 @@ export function ouvirTransferencias(uid, campo, cb, aoErro) {
     }).sort((a, b) => (b.quando || 0) - (a.quando || 0)));
   }, aoErro);
 }
+
+// Motivos gravados por verificarFotoSite (functions/verificacaoFotos.js)
+const MOTIVOS_FOTO = {
+  outro_animal: 'não parece ser o mesmo animal',
+  sem_animal: 'não aparece nenhum animal',
+  sexual: 'imagem imprópria por cena sexual ou nudez',
+  violencia: 'imagem imprópria por violência',
+  sangue: 'imagem imprópria por sangue ou ferimentos',
+  crueldade: 'imagem imprópria por maus-tratos a animais',
+  improprio: 'imagem imprópria',
+};
+
+/** Avisos de foto reprovada do usuário, do mais novo ao mais antigo: { id, petId, texto }. */
+export function ouvirAvisosFotos(uid, cb, aoErro) {
+  return onSnapshot(query(collection(db, 'avisosFotos'), where('userId', '==', uid)), (snaps) => {
+    cb(snaps.docs.map((s) => {
+      const d = s.data({ serverTimestamps: 'estimate' });
+      const foto = d.tipo === 'perfil' ? 'A foto de perfil' : 'Uma foto do álbum';
+      const animal = d.nomePet ? `do seu animal ${d.nomePet}` : 'do seu animal';
+      return {
+        id: s.id, petId: d.petId, quando: instante(d.criadoEm),
+        texto: `${foto} ${animal} não foi aprovada. Motivo: ${MOTIVOS_FOTO[d.motivo] || MOTIVOS_FOTO.improprio}.`,
+      };
+    }).sort((a, b) => (b.quando || 0) - (a.quando || 0)));
+  }, aoErro);
+}
+
+export const fecharAvisoFoto = (id) => deleteDoc(doc(db, 'avisosFotos', id));
 
 /** Geohash de 10 caracteres, igual ao GeoHashHelper do app. */
 function geohash(latitude, longitude) {

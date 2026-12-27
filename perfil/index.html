@@ -135,6 +135,15 @@
   .vazio a:hover { background: var(--brand-dark); }
   [hidden] { display: none !important; }
 
+  /* Avisos de foto reprovada */
+  .avisos { list-style: none; display: grid; gap: 10px; max-width: 640px; margin: 28px auto 0; }
+  .avisos li { display: flex; align-items: center; gap: 4px; background: var(--brand-light); border-radius: 12px; padding: 4px 4px 4px 16px; }
+  .avisos a { flex: 1; min-width: 0; padding: 10px 0; font-size: 14px; line-height: 1.5; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+  .avisos a:hover { text-decoration: underline; }
+  .avisos button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--brand); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .avisos button:hover { background: rgba(92, 38, 255, .1); }
+  .avisos svg { width: 14px; height: 14px; }
+
   /* Transferências pendentes (item_transferencia_pendente e _enviada) */
   .transferencias { max-width: 640px; margin: 32px auto 0; scroll-margin-top: 88px; }
   .transferencias h2 { font-size: 16px; color: var(--ink); text-align: center; margin-bottom: 14px; }
@@ -283,6 +292,8 @@
     <p>Nenhum pet encontrado com esse nome.</p>
   </div>
 
+  <ul class="avisos" id="avisos" aria-label="Fotos não aprovadas" aria-live="polite" hidden></ul>
+
   <div id="transferencias">
     <section class="transferencias" id="recebidas" aria-labelledby="t-recebidas" hidden>
       <h2 id="t-recebidas">Transferências recebidas</h2>
@@ -322,8 +333,8 @@
 <script type="module">
   import {
     observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, toast, MSG,
-    dialogo, ouvirTransferencias, responderTransferencia,
-  } from '/conta/conta.js?v=17';
+    dialogo, ouvirTransferencias, responderTransferencia, ouvirAvisosFotos, fecharAvisoFoto,
+  } from '/conta/conta.js?v=18';
   import { pedirPosicao } from '/conta/locais.js?v=1';
 
   const grade = document.getElementById('grade');
@@ -513,6 +524,24 @@
     sucesso: `Transferência de "${t.nomePet}" cancelada.`, falha: 'Erro ao cancelar transferência',
   });
 
+  function mostrarAvisos(lista) {
+    const ul = document.getElementById('avisos');
+    ul.replaceChildren(...lista.map((a) => {
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = `/perfil/pet/?id=${encodeURIComponent(a.petId)}`;
+      link.textContent = a.texto;
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Fechar aviso');
+      x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M21 3L3 21"/></svg>';
+      x.addEventListener('click', () => fecharAvisoFoto(a.id).catch(erro));
+      li.append(link, x);
+      return li;
+    }));
+    ul.hidden = !lista.length;
+  }
+
   let rolarAte = location.hash === '#transferencias';
   function mostrarTransferencias(id, cartoes) {
     const secao = document.getElementById(id);
@@ -583,6 +612,8 @@
       mostrarTransferencias('enviadas', lista.map((t) => cartaoTransferencia(t, `Destinatário: ${t.recebedorNome || '—'}`, [['Cancelar', 'btn-recusar', cancelar]])));
       desenhar();
     }, erro));
+    // Um erro aqui não atrapalha o resto da página
+    paraEncerrar.push(ouvirAvisosFotos(sessao.uid, mostrarAvisos, (e) => console.error('Avisos de fotos', e)));
     paraEncerrar.push(ouvirPerfil(sessao.uid, (perfil) => perfil && mostrarTutor(perfil), erro));
     paraEncerrar.push(ouvirPets(sessao.uid, (lista) => {
       const primeiraVez = pets === null;

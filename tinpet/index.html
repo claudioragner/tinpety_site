@@ -126,10 +126,16 @@
   @media (min-width: 1100px) {
     .local { padding-left: 268px; }
     .local.esqueleto::after { left: 268px; }
+    .lado > * { flex: none; }
     .lado { display: flex; flex-direction: column; gap: 28px; flex: none; width: 240px; max-height: var(--alto); margin-right: 28px; overflow-y: auto; }
   }
   .lado h2 { font-size: 14px; color: var(--ink); margin-bottom: 10px; overflow-wrap: anywhere; }
   .lado ul { list-style: none; }
+  /* Rolagem sem barra; o fim esmaecido avisa que há mais abaixo */
+  .lado, .meus ul { scrollbar-width: none; }
+  .lado::-webkit-scrollbar, .meus ul::-webkit-scrollbar { display: none; }
+  .meus ul { max-height: max(182px, min(338px, var(--alto) / 2)); overflow-y: auto; }
+  .tem-mais { -webkit-mask-image: linear-gradient(#000 calc(100% - 48px), transparent); mask-image: linear-gradient(#000 calc(100% - 48px), transparent); }
   .lado .foto, .fotos-lado .foto { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .lado .foto img, .fotos-lado .foto img { -webkit-user-drag: none; }
   .meus button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 8px; background: none; border: 0; border-radius: 12px; cursor: pointer; font: inherit; font-size: 14px; color: var(--ink); text-align: left; }
@@ -137,6 +143,9 @@
   .meus .foto { width: 40px; height: 40px; font-size: 16px; }
   .meus .foto svg { width: 20px; height: 20px; }
   .meus span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meus small { display: block; font-size: 12px; font-weight: 400; color: #6b6b7b; }
+  .meus .sem-par .foto { opacity: .5; }
+  .meus .sem-par:not([aria-pressed="true"]) { color: #6b6b7b; }
   .combos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
   .combos a { display: block; color: var(--ink); text-decoration: none; font-size: 13px; text-align: center; border-radius: 12px; }
   .combos .foto { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; }
@@ -536,6 +545,17 @@
     return promessa;
   }
 
+  /**
+   * Pets do usuário sem nenhum par na busca: só os das espécies já percorridas até
+   * o fim. Calculado ao carregar, para a lista não mudar de ordem a cada resposta.
+   */
+  let semPar = new Set();
+  function marcarSemPar() {
+    const comPar = new Set(fila.map((x) => x.meu.id));
+    const abertas = new Set(busca.filter((g) => !g.fim).flatMap((g) => g.especies));
+    semPar = new Set(base.meus.filter((p) => !comPar.has(p.id) && !abertas.has(p.nomeCientifico.trim())).map((p) => p.id));
+  }
+
   async function carregar({ usarGuardada = false } = {}) {
     const minha = ++vez;
     buscando = null;
@@ -555,6 +575,7 @@
       } else busca = iniciarBuscaTinpet(base.meus);
       if (!daVez().length) await buscarMais();
       if (minha !== vez) return;
+      marcarSemPar();
       situacao = 'pronto';
     } catch (e) {
       if (minha !== vez) return;
@@ -572,7 +593,7 @@
     const minha = vez;
     situacao = 'carregando';
     desenhar();
-    try { await buscarMais(); if (minha === vez) situacao = 'pronto'; }
+    try { await buscarMais(); if (minha === vez) { marcarSemPar(); situacao = 'pronto'; } }
     catch (e) { console.error(e); if (minha === vez) situacao = 'falhou'; }
     if (minha === vez) desenhar();
   }
@@ -694,6 +715,10 @@
       (e) => { console.warn('Combinações', e); conversas ||= []; desenharLado(); });
   }
   const esqueleto = (n, classe) => Array.from({ length: n }, () => criar('i', classe));
+  const sombrear = (el) => el.classList.toggle('tem-mais', el.scrollHeight - el.clientHeight - el.scrollTop > 4);
+  const sombrearLado = () => [$('lado'), $('lado').querySelector('.meus ul')].forEach((el) => el && sombrear(el));
+  $('lado').addEventListener('scroll', sombrearLado, { passive: true, capture: true });
+  window.addEventListener('resize', sombrearLado);
   let ladoAtual = '';
   function desenharLado() {
     ouvirCombinacoes();
@@ -705,11 +730,12 @@
     const combos = pronto ? conversas.filter((c) => !base.bloqueados.has(c.outroId)) : [];
     const atual = meuEscolhido()?.id || '';
     // Só refaz quando algo mudou: não perde a rolagem nem o foco a cada resposta
-    const chave = JSON.stringify([!!pronto, atual, pronto && base.meus.map((p) => [p.id, p.nome, p.imageUrl]), combos.map((c) => [c.id, c.iniciada, c.pet, c.meuPet.nome])]);
+    const chave = JSON.stringify([!!pronto, atual, pronto && base.meus.map((p) => [p.id, p.nome, p.imageUrl, semPar.has(p.id)]), combos.map((c) => [c.id, c.iniciada, c.pet, c.meuPet.nome])]);
     if (chave === ladoAtual) return;
     ladoAtual = chave;
     if (!pronto) { lado.replaceChildren(criar('section')); lado.firstChild.append(...esqueleto(1), ...esqueleto(4, 'q')); return; }
     const focado = lado.contains(document.activeElement) ? document.activeElement.dataset.id : undefined;
+    const rolagem = lado.querySelector('.meus ul')?.scrollTop;
     const secoes = [];
     if (base.meus.length > 1) {
       const s = criar('section', 'meus');
@@ -718,14 +744,17 @@
         const b = criar('button');
         b.type = 'button'; b.dataset.id = id;
         b.setAttribute('aria-pressed', String(id === atual));
-        b.append(caixa, criar('span', '', nome));
+        const texto = criar('span', '', nome);
+        if (semPar.has(id)) { b.className = 'sem-par'; texto.append(criar('small', '', 'Sem par agora')); }
+        b.append(caixa, texto);
         b.addEventListener('click', () => escolherMeu(id));
         const li = criar('li'); li.append(b); ul.append(li);
       };
       const todos = criar('div', 'foto');
       todos.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
       opcao('', 'Todos', todos);
-      for (const p of base.meus) opcao(p.id, p.nome, foto(p));
+      // Os sem par vão para o fim
+      for (const p of [...base.meus].sort((a, b) => semPar.has(a.id) - semPar.has(b.id))) opcao(p.id, p.nome, foto(p));
       s.append(criar('h2', '', 'Procurar par para'), ul);
       secoes.push(s);
     }
@@ -747,7 +776,14 @@
     } else s.append(criar('p', '', 'Quando um animal curtir o seu de volta, ele aparece aqui. Curta um para começar.'));
     secoes.push(s);
     lado.replaceChildren(...secoes);
-    if (focado !== undefined) [...lado.querySelectorAll('[data-id]')].find((e) => e.dataset.id === focado)?.focus();
+    const ul = lado.querySelector('.meus ul');
+    if (ul && rolagem !== undefined) ul.scrollTop = rolagem;
+    else if (ul) {   // ao abrir, o escolhido fica à vista
+      const b = ul.querySelector('[aria-pressed="true"]').getBoundingClientRect();
+      ul.scrollTop = Math.max(0, b.bottom - ul.getBoundingClientRect().bottom + 48);
+    }
+    sombrearLado();
+    if (focado !== undefined) [...lado.querySelectorAll('[data-id]')].find((e) => e.dataset.id === focado)?.focus({ preventScroll: true });
   }
   function escolherMeu(id) {
     if (ocupado || (meuEscolhido()?.id || '') === id) return;
@@ -832,8 +868,6 @@
     let porte = '';
     let arvore = null;
     const montar = () => {
-      const perfil = criar('a', 'mais', 'Ver perfil completo');
-      perfil.href = linkPet(pet.id);
       ficha.replaceChildren(...[
         secaoHTML('Dados do Pet', [
           ['Informações Básicas', [['Distância', pet.longe], ['Raça', pet.raca], ['Idade', idadeEntre(pet.dataNascimento)], ['Data de Nascimento', pet.dataNascimento], ['Sexo', formatarSexo(pet.sexoPet)]]],
@@ -845,7 +879,7 @@
         ]),
         secaoHTML('Localização', [['Endereço', [['Cidade de nascimento', pet.cidade], ['Cidade de moradia', pet.cidadeMoradia]]]]),
         arvore,
-      ].filter(Boolean), perfil);
+      ].filter(Boolean));
     };
     montar();
     ficha.scrollTop = 0;

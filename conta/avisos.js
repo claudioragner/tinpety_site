@@ -12,7 +12,10 @@ const CSS = `
     width: min(480px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(26, 26, 46, 0.25);
   }
   .dlg-avisos::backdrop { background: rgba(26, 26, 46, 0.45); }
-  .dlg-avisos h2 { font-size: 18px; margin-bottom: 14px; }
+  /* Como o topo do filtro de tinpet/ e adocao/ */
+  .dlg-avisos .topo-avisos { display: flex; align-items: center; justify-content: space-between; margin: -10px -10px 8px 0; }
+  .dlg-avisos .topo-avisos h2 { margin: 0; font-size: 18px; color: var(--ink); }
+  .dlg-avisos .topo-avisos button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--brand); font-size: 26px; line-height: 1; cursor: pointer; }
   .dlg-avisos > p { font-size: 14px; color: var(--text); line-height: 1.55; }
   .dlg-avisos ul { list-style: none; display: grid; gap: 10px; max-height: 60vh; overflow-y: auto; }
   .dlg-avisos [hidden] { display: none !important; }
@@ -22,12 +25,8 @@ const CSS = `
   .dlg-avisos li a strong { display: block; margin-top: 2px; font-weight: 600; color: var(--brand); }
   .dlg-avisos li button { flex: none; width: 44px; height: 44px; margin-right: 4px; border: 0; border-radius: 10px; background: none; color: var(--brand); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .dlg-avisos li svg { width: 14px; height: 14px; }
-  .dlg-avisos .fim { display: flex; justify-content: flex-end; margin-top: 18px; }
-  .dlg-avisos .fim button { height: 42px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-  .dlg-avisos .fim button:hover { background: var(--brand-dark); }
   .dlg-avisos :is(a, button):focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 10px; }
-  .dlg-avisos .fim button:focus-visible { outline-offset: 2px; }
-  @media (hover: hover) { .dlg-avisos li a:hover { text-decoration: underline; } .dlg-avisos li button:hover { background: rgba(92, 38, 255, .1); } }
+  @media (hover: hover) { .dlg-avisos li a:hover { text-decoration: underline; } .dlg-avisos li button:hover { background: rgba(92, 38, 255, .1); } .dlg-avisos .topo-avisos button:hover { background: var(--brand-light); } }
 `;
 
 const sino = document.getElementById('sino');
@@ -35,12 +34,12 @@ const numero = sino.querySelector('b');
 const dlg = document.createElement('dialog');
 dlg.className = 'dlg-avisos';
 dlg.setAttribute('aria-labelledby', 'titulo-avisos');
-dlg.innerHTML = '<h2 id="titulo-avisos">Avisos</h2><p></p><ul></ul><div class="fim"><button type="button" autofocus>Fechar</button></div>';
+dlg.innerHTML = '<div class="topo-avisos"><h2 id="titulo-avisos">Avisos</h2><button type="button" aria-label="Fechar" autofocus>×</button></div><p></p><ul></ul>';
 const estilo = document.createElement('style');
 estilo.textContent = CSS;
 document.head.appendChild(estilo);
 document.body.appendChild(dlg);
-const [mensagem, lista, btnFechar] = ['p', 'ul', '.fim button'].map((s) => dlg.querySelector(s));
+const [mensagem, lista, btnFechar] = ['p', 'ul', '.topo-avisos button'].map((s) => dlg.querySelector(s));
 
 let encerrar = [];
 let fotos = null;          // null enquanto não chega a resposta

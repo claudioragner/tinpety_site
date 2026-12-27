@@ -70,8 +70,6 @@
   main { max-width: 1280px; margin: 0 auto; padding: 20px 20px 56px; min-height: calc(100vh - 126px); }
   h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   h2 { font-size: 16px; color: var(--brand); text-align: center; margin: 0 0 14px; }
-  .local { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 6px; margin-bottom: 20px; font-size: 14px; color: var(--text); text-align: center; }
-  .local button { background: none; border: 0; padding: 8px 6px; cursor: pointer; font: inherit; font-weight: 600; color: var(--brand); text-decoration: underline; }
   .secao { margin-bottom: 32px; }
 
   .foto { position: relative; overflow: hidden; flex: none; border-radius: 12px; background: var(--brand-light); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; text-decoration: none; }
@@ -97,15 +95,12 @@
   .lista a.pet { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
   .lista .foto { width: 96px; height: 96px; }
   /* Esqueleto enquanto carrega, como em perfil/: cada peça no tamanho e no lugar finais */
-  .esqueleto .foto, .esqueleto .texto i, .esqueleto .icone::before, .local.esqueleto::after, h2.esqueleto {
+  .esqueleto .foto, .esqueleto .texto i, .esqueleto .icone::before, h2.esqueleto {
     background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
     background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
   .lista .esqueleto { gap: 12px; }
   .esqueleto .icone::before { content: ""; width: 24px; height: 24px; border-radius: 8px; }
-  .local.esqueleto { position: relative; }
-  .local.esqueleto > * { visibility: hidden; }
-  .local.esqueleto::after { content: ""; position: absolute; top: 50%; left: 50%; width: 240px; max-width: 80%; height: 14px; border-radius: 7px; transform: translate(-50%, -50%); }
   h2.esqueleto { width: 170px; margin-inline: auto; color: transparent; clip-path: inset(2px 0 round 7px); }
   .esqueleto .texto i { display: block; height: 12px; width: 70%; border-radius: 6px; margin: 8px 0; }
   .esqueleto .texto i + i { width: 45%; }
@@ -141,6 +136,10 @@
   .topo-filtro { display: flex; align-items: center; justify-content: space-between; margin: -8px -10px 12px 0; }
   .topo-filtro h2 { margin: 0; font-size: 18px; color: var(--ink); }
   .topo-filtro button { font-size: 26px; line-height: 1; }
+  .usar-gps { min-height: 40px; padding: 0 2px; background: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: var(--brand); text-decoration: underline; }
+  .usar-gps:disabled { cursor: default; text-decoration: none; }
+  .usar-gps:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 10px; }
+  .aviso-local { font-size: 13px; line-height: 1.5; color: #6b6b7b; }
   .bloco { border: 0; margin-bottom: 20px; min-width: 0; }
   .sexos { display: flex; gap: 8px; }
   .sexos label { flex: 1; cursor: pointer; }
@@ -156,7 +155,7 @@
   .botoes-filtro .btn { flex: 1; }
 
   .btn-filtro:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-  .icone:focus-visible, .btn:focus-visible, .local button:focus-visible, .lista a.pet:focus-visible, a.foto:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .icone:focus-visible, .btn:focus-visible, .lista a.pet:focus-visible, a.foto:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   @media (hover: hover) {
     .btn-filtro:hover, .icone:hover, .btn.claro:hover { background: var(--brand-light); }
     .btn:not(.claro):not(:disabled):hover { background: var(--brand-dark); }
@@ -218,8 +217,6 @@
 <main>
   <h1>Adoção</h1>
 
-  <p class="local" id="local" hidden><span id="local-texto"></span><button type="button" id="local-mudar">Mudar local</button></p>
-
   <section class="painel" id="escolher-local" hidden>
     <img src="/adocao/animalcare.png" alt=""/>
     <p id="motivo-local">A localização é necessária para mostrar pets próximos de você. Use a sua ou escolha uma cidade.</p>
@@ -230,7 +227,6 @@
       <input type="text" id="cidade" placeholder="Digite e escolha na lista" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cidade-lista"/>
     </div>
     <p class="nota">Sua localização é usada só neste aparelho para calcular a distância.</p>
-    <button type="button" class="btn claro" id="local-cancelar" hidden>Cancelar</button>
   </section>
 
   <section class="secao" id="secao-perdidos" aria-labelledby="titulo-perdidos" hidden>
@@ -260,6 +256,14 @@
       <h2 id="filtros-titulo">Filtrar Animais</h2>
       <button type="button" class="icone" id="filtros-fechar" aria-label="Fechar">×</button>
     </div>
+    <div class="bloco" id="bloco-local">
+      <div class="campo">
+        <label for="filtro-cidade">Localização</label>
+        <input type="text" id="filtro-cidade" placeholder="Digite e escolha na lista" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="filtro-cidade-lista"/>
+      </div>
+      <button type="button" class="usar-gps" id="filtro-gps">Usar minha localização</button>
+      <p class="aviso-local" id="filtro-local-aviso" role="status"></p>
+    </div>
     <fieldset class="bloco">
       <legend class="rotulo">Sexo</legend>
       <div class="sexos">
@@ -279,7 +283,7 @@
     </div>
     <div class="botoes-filtro">
       <button type="button" class="btn claro" id="filtros-limpar">Limpar</button>
-      <button type="submit" class="btn">Aplicar</button>
+      <button type="submit" class="btn" id="filtros-aplicar">Aplicar</button>
     </div>
   </form>
 </dialog>
@@ -332,7 +336,6 @@
   let falhou = false;
   let perdidos = [];
   let perdidosProntos = false;   // a lista espera por eles para não ser empurrada depois
-  let vemLocal = false;          // há um local guardado ou o GPS está buscando
   let conversas = new Set();
   let bloqueados = new Set();
 
@@ -372,6 +375,9 @@
     $('form-filtros').elements.sexo.value = filtros.sexo;
     $('distancia').value = filtros.distancia;
     $('distancia-valor').textContent = textoDistancia(filtros.distancia);
+    novoLocal = null; pedidoFiltro++;
+    $('bloco-local').hidden = !local;   // sem local, quem pede é o painel da página
+    mostrarLocalFiltro();
     $('filtros').showModal();
   }
   function aplicarFiltros(novos) {
@@ -379,15 +385,57 @@
     // Guarda junto o que outra página tiver gravado (o Tinpet usará as mesmas preferências)
     gravar(localStorage, 'tinpety_filtros', { ...ler(localStorage, 'tinpety_filtros'), ...filtros });
     $('filtros').close();
+    if (novoLocal) { local = novoLocal.local; gravar(localStorage, 'tinpety_local', novoLocal.guardar); }
     desenhar();
   }
+  // Local escolhido no filtro: só vale ao tocar em "Aplicar", como o resto
+  let novoLocal = null;        // { local, guardar }
+  let pedidoFiltro = 0;
+  function mostrarLocalFiltro(aviso = '', buscando = false) {
+    $('filtro-cidade').value = (novoLocal?.local || local)?.rotulo || '';
+    $('filtro-local-aviso').textContent = aviso;
+    $('filtro-gps').disabled = $('filtros-aplicar').disabled = buscando;
+    $('filtro-gps').textContent = buscando ? 'Buscando sua localização…' : 'Usar minha localização';
+  }
+  $('filtro-gps').addEventListener('click', async () => {
+    const meu = ++pedidoFiltro;
+    mostrarLocalFiltro('', true);
+    let aviso = '';
+    try {
+      const p = await pedirPosicao();
+      if (meu !== pedidoFiltro) return;
+      novoLocal = { local: { ...p, rotulo: 'Perto de você' }, guardar: { gps: true } };
+    } catch (e) {
+      console.warn('Sem localização', e);
+      aviso = e.code === 1 ? 'O navegador não tem permissão para usar sua localização. Libere nas configurações do navegador ou escolha uma cidade.'
+        : 'Não foi possível obter sua localização. Tente de novo ou escolha uma cidade.';
+    }
+    if (meu === pedidoFiltro) mostrarLocalFiltro(aviso);
+  });
+  $('filtro-cidade').addEventListener('focus', () => $('filtro-cidade').select());
+  comSugestoes($('filtro-cidade'), {
+    minimo: 2, espera: 150, semResultado: 'Nenhuma cidade com esse nome.', aoFalhar: () => { $('filtro-local-aviso').textContent = MSG.erroRede; },
+    buscar: buscarCidades,
+    escolher: ({ latitude, longitude, rotulo }) => {
+      pedidoFiltro++;
+      const c = { latitude, longitude, rotulo };
+      novoLocal = { local: c, guardar: c };
+      mostrarLocalFiltro();
+    },
+  });
   $('btn-filtro').addEventListener('click', abrirFiltros);
   $('vazio-filtro').addEventListener('click', abrirFiltros);
   $('filtros-fechar').addEventListener('click', () => $('filtros').close());
   $('distancia').addEventListener('input', () => { $('distancia-valor').textContent = textoDistancia(+$('distancia').value); });
-  $('filtros-limpar').addEventListener('click', () => aplicarFiltros({ sexo: 'todos', distancia: DISTANCIA_PADRAO, racaAdocao: '' }));
+  $('filtros-limpar').addEventListener('click', () => { novoLocal = null; aplicarFiltros({ sexo: 'todos', distancia: DISTANCIA_PADRAO, racaAdocao: '' }); });
   $('form-filtros').addEventListener('submit', (e) => {
     e.preventDefault();
+    const cidade = $('filtro-cidade').value.trim();
+    if (local && cidade && cidade !== (novoLocal?.local || local).rotulo) {   // digitou sem escolher
+      $('filtro-local-aviso').textContent = 'Escolha a cidade na lista.';
+      $('filtro-cidade').focus();
+      return;
+    }
     aplicarFiltros({ sexo: $('form-filtros').elements.sexo.value, distancia: +$('distancia').value, racaAdocao: $('raca').value });
   });
 
@@ -495,11 +543,7 @@
     atualizarFiltro();
     const escolhendo = !$('escolher-local').hidden;
     const pronto = falhou || Boolean(local && pets && perdidosProntos);
-    $('local').hidden = escolhendo || !(local || vemLocal);
-    for (const id of ['local', 'titulo-adocao']) {
-      $(id).classList.toggle('esqueleto', !pronto);
-      $(id).inert = !pronto;
-    }
+    $('titulo-adocao').classList.toggle('esqueleto', !pronto);
     if (escolhendo) {
       $('secao-perdidos').hidden = $('secao-adocao').hidden = $('vazio').hidden = true;
       return;
@@ -511,7 +555,6 @@
       $('secao-adocao').hidden = false;
       return;
     }
-    $('local-texto').textContent = `${local.rotulo} · ${filtros.distancia >= SEM_LIMITE ? 'sem limite de distância' : `até ${filtros.distancia} km`}`;
     const perto = (x) => filtros.distancia >= SEM_LIMITE || distanciaKm(local, x) <= filtros.distancia;
 
     const achados = perdidos.filter((a) => perto(a) && !bloqueados.has(a.userId));
@@ -575,12 +618,11 @@
     gravar(localStorage, 'tinpety_local', guardar);
     $('escolher-local').hidden = true;
     desenhar();
-    carregar({ usarGuardada: !recarregou });
+    return carregar({ usarGuardada: !recarregou });
   }
   function escolherLocal(motivo) {
     $('motivo-local').textContent = motivo || 'A localização é necessária para mostrar pets próximos de você. Use a sua ou escolha uma cidade.';
     $('cidade').value = '';
-    $('local-cancelar').hidden = !local;
     $('escolher-local').hidden = false;
     desenhar();
   }
@@ -589,11 +631,11 @@
     const meu = ++pedidoLocal;
     const b = $('usar-gps');
     b.disabled = true; b.textContent = 'Buscando sua localização…';
-    vemLocal = true; desenhar();
+    desenhar();
     try {
       const p = await pedirPosicao();
       // Só guarda que a pessoa prefere o GPS, nunca as coordenadas
-      if (meu === pedidoLocal) definirLocal({ ...p, rotulo: 'Perto de você' }, { gps: true });
+      if (meu === pedidoLocal) await definirLocal({ ...p, rotulo: 'Perto de você' }, { gps: true });
     } catch (e) {
       console.warn('Sem localização', e);
       if (meu === pedidoLocal) {
@@ -605,8 +647,6 @@
     b.disabled = false; b.textContent = 'Usar minha localização';
   }
   $('usar-gps').addEventListener('click', usarGps);
-  $('local-mudar').addEventListener('click', () => { escolherLocal(); scrollTo(0, 0); });
-  $('local-cancelar').addEventListener('click', () => { pedidoLocal++; $('escolher-local').hidden = true; desenhar(); });
   comSugestoes($('cidade'), {
     minimo: 2, espera: 150, semResultado: 'Nenhuma cidade com esse nome.', aoFalhar: () => toast(MSG.erroRede),
     buscar: buscarCidades,
@@ -619,9 +659,12 @@
 
   // ── Início ───────────────────────────────────────────────────────────
   const paraEncerrar = [];
-  const mudarLocal = location.hash === '#local';   // vindo das Configurações
+  let mudarLocal = location.hash === '#local';   // vindo das Configurações: abre o filtro uma vez
   if (mudarLocal) history.replaceState(null, '', location.pathname);
-  vemLocal = !mudarLocal && Boolean(ler(localStorage, 'tinpety_local'));
+  const abrirSePedido = () => {
+    if (mudarLocal && local && !$('filtros').open) abrirFiltros();
+    mudarLocal = false;
+  };
   desenhar();
   observarSessao(async (s) => {
     ligarSino(s?.uid);
@@ -638,15 +681,15 @@
 
     const g = ler(localStorage, 'tinpety_local');
     if (g && typeof g.latitude === 'number' && typeof g.longitude === 'number' && g.rotulo) {
-      definirLocal(g, g);
-      if (mudarLocal) escolherLocal();
+      await definirLocal(g, g);
+      abrirSePedido();
       return;
     }
-    if (mudarLocal) { escolherLocal(); return; }
     let liberado = false;
     try { liberado = (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'; } catch { /* navegador sem suporte */ }
     if (!liberado) escolherLocal();
-    if (liberado || (g && g.gps)) usarGps();
+    if (liberado || (g && g.gps)) await usarGps();
+    abrirSePedido();
   });
 </script>
 

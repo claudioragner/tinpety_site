@@ -41,9 +41,22 @@
   }
   .nav-logo img { height: 42px; width: auto; display: block; }
   @media (max-width: 520px) { .nav-logo img { height: 38px; } }
+  /* Sino dos avisos (conta/avisos.js); a área de toque passa da margem para o ícone ficar alinhado */
+  .sino {
+    position: relative; flex: none; width: 44px; height: 44px; margin-right: -12px; border: 0; border-radius: 10px;
+    background: none; color: var(--brand); cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .sino svg { width: 20px; height: 20px; }
+  .sino b {
+    position: absolute; top: 3px; right: 3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 6px;
+    background: #d81b60; color: #fff; font-size: 11px; line-height: 18px; text-align: center;
+  }
+  .sino:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  @media (hover: hover) { .sino:hover { background: var(--brand-light); } }
+  .sino b[hidden] { display: none; }
   /* Telas muito estreitas: só o cavalo, para caber o resto */
   @media (max-width: 359px) { .nav-logo img { width: 38px; object-fit: cover; object-position: left; } }
-  .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+  .nav-links { display: flex; align-items: center; margin: 0 12px 0 auto; list-style: none; }
   .nav-links a { font-size: 14px; font-weight: 500; color: var(--ink); }
   .nav-links a:hover { color: var(--brand); }
   /* Menu do usuário conectado, com as opções e os ícones do app */
@@ -126,15 +139,6 @@
   }
   .vazio a:hover { background: var(--brand-dark); }
   [hidden] { display: none !important; }
-
-  /* Avisos de foto reprovada */
-  .avisos { list-style: none; display: grid; gap: 10px; max-width: 640px; margin: 28px auto 0; }
-  .avisos li { display: flex; align-items: center; gap: 4px; background: var(--brand-light); border-radius: 12px; padding: 4px 4px 4px 16px; }
-  .avisos a { flex: 1; min-width: 0; padding: 10px 0; font-size: 14px; line-height: 1.5; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
-  .avisos a:hover { text-decoration: underline; }
-  .avisos button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--brand); cursor: pointer; display: flex; align-items: center; justify-content: center; }
-  .avisos button:hover { background: rgba(92, 38, 255, .1); }
-  .avisos svg { width: 14px; height: 14px; }
 
   /* Transferências pendentes (item_transferencia_pendente e _enviada) */
   .transferencias { max-width: 640px; margin: 32px auto 0; scroll-margin-top: 88px; }
@@ -235,8 +239,8 @@
     main.perfil { padding: 20px 12px 96px; }
     .toast { bottom: 145px; } /* acima do botão flutuante */
     /* "Configurações" fica só com o ícone */
-    .nav-links { gap: 4px; }
-    #menu-config { padding: 0; margin-right: -12px; width: 44px; height: 44px; justify-content: center; color: var(--brand); }
+    .nav-links { margin-right: 0; }
+    #menu-config { padding: 0; width: 44px; height: 44px; justify-content: center; color: var(--brand); }
     #menu-config svg { width: 20px; height: 20px; }
     #menu-config span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .tutor { gap: 14px; margin-bottom: 20px; }
@@ -260,6 +264,7 @@
     <ul class="nav-links">
       <li><button type="button" id="menu-config"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12,8a4,4 0,1 0,4 4A4,4 0,0 0,12 8ZM12,14a2,2 0,1 1,2 -2A2,2 0,0 1,12 14Z"/><path d="M21.294,13.9l-0.444,-0.256a9.1,9.1 0,0 0,0 -3.29l0.444,-0.256a3,3 0,1 0,-3 -5.2l-0.445,0.257A8.977,8.977 0,0 0,15 3.513L15,3A3,3 0,0 0,9 3v0.513A8.977,8.977 0,0 0,6.152 5.159L5.705,4.9a3,3 0,0 0,-3 5.2l0.444,0.256a9.1,9.1 0,0 0,0 3.29l-0.444,0.256a3,3 0,1 0,3 5.2l0.445,-0.257A8.977,8.977 0,0 0,9 20.487L9,21a3,3 0,0 0,6 0v-0.513a8.977,8.977 0,0 0,2.848 -1.646l0.447,0.258a3,3 0,0 0,3 -5.2ZM18.746,10.124a7.048,7.048 0,0 1,0 3.75,1 1,0 0,0 0.464,1.133l1.084,0.626a1,1 0,0 1,-1 1.733l-1.086,-0.628a1,1 0,0 0,-1.215 0.165,6.984 6.984,0 0,1 -3.243,1.875 1,1 0,0 0,-0.751 0.969L12.999,21a1,1 0,0 1,-2 0L10.999,19.748a1,1 0,0 0,-0.751 -0.969A6.984,6.984 0,0 1,7.006 16.9a1,1 0,0 0,-1.215 -0.165l-1.084,0.627a1,1 0,1 1,-1 -1.732l1.084,-0.626a1,1 0,0 0,0.464 -1.133,7.048 7.048,0 0,1 0,-3.75A1,1 0,0 0,4.79 8.992L3.706,8.366a1,1 0,0 1,1 -1.733l1.086,0.628A1,1 0,0 0,7.006 7.1a6.984,6.984 0,0 1,3.243 -1.875A1,1 0,0 0,11 4.252L11,3a1,1 0,0 1,2 0L13,4.252a1,1 0,0 0,0.751 0.969A6.984,6.984 0,0 1,16.994 7.1a1,1 0,0 0,1.215 0.165l1.084,-0.627a1,1 0,1 1,1 1.732l-1.084,0.626A1,1 0,0 0,18.746 10.125Z"/></svg><span>Configurações</span></button></li>
     </ul>
+    <button type="button" class="sino" id="sino" aria-label="Avisos" title="Avisos" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.259,16.2l-2.6,-9.371A9.321,9.321 0,0 0,2.576 7.3L0.565,16.35A3,3 0,0 0,3.493 20L7.1,20a5,5 0,0 0,9.8 0h3.47a3,3 0,0 0,2.89 -3.8ZM12,22a3,3 0,0 1,-2.816 -2h5.632A3,3 0,0 1,12 22ZM21.165,17.605a0.993,0.993 0,0 1,-0.8 0.395L3.493,18a1,1 0,0 1,-0.976 -1.217l2.011,-9.05a7.321,7.321 0,0 1,14.2 -0.372l2.6,9.371A0.993,0.993 0,0 1,21.165 17.605Z"/></svg><b hidden></b></button>
   </nav>
 </header>
 
@@ -292,8 +297,6 @@
   <div class="vazio" id="sem-resultado" hidden>
     <p>Nenhum pet encontrado com esse nome.</p>
   </div>
-
-  <ul class="avisos" id="avisos" aria-label="Fotos não aprovadas" aria-live="polite" hidden></ul>
 
   <div id="transferencias">
     <section class="transferencias" id="recebidas" aria-labelledby="t-recebidas" hidden>
@@ -336,8 +339,9 @@
 <script type="module">
   import {
     observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, toast, MSG,
-    dialogo, ouvirTransferencias, responderTransferencia, ouvirAvisosFotos, fecharAvisoFoto,
+    dialogo, ouvirTransferencias, responderTransferencia,
   } from '/conta/conta.js?v=18';
+  import { ligarSino } from '/conta/avisos.js?v=1';
   import { pedirPosicao } from '/conta/locais.js?v=1';
 
   const grade = document.getElementById('grade');
@@ -527,24 +531,6 @@
     sucesso: `Transferência de "${t.nomePet}" cancelada.`, falha: 'Erro ao cancelar transferência',
   });
 
-  function mostrarAvisos(lista) {
-    const ul = document.getElementById('avisos');
-    ul.replaceChildren(...lista.map((a) => {
-      const li = document.createElement('li');
-      const link = document.createElement('a');
-      link.href = `/perfil/pet/?id=${encodeURIComponent(a.petId)}`;
-      link.textContent = a.texto;
-      const x = document.createElement('button');
-      x.type = 'button';
-      x.setAttribute('aria-label', 'Fechar aviso');
-      x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M21 3L3 21"/></svg>';
-      x.addEventListener('click', () => fecharAvisoFoto(a.id).catch(erro));
-      li.append(link, x);
-      return li;
-    }));
-    ul.hidden = !lista.length;
-  }
-
   let rolarAte = location.hash === '#transferencias';
   function mostrarTransferencias(id, cartoes) {
     const secao = document.getElementById(id);
@@ -601,6 +587,7 @@
   } catch { /* sem aviso */ }
 
   observarSessao((sessao) => {
+    ligarSino(sessao?.uid);
     paraEncerrar.splice(0).forEach((f) => f());
     if (!sessao) {
       location.replace('/entrar/?voltar=' + encodeURIComponent(location.pathname + location.search));
@@ -615,8 +602,6 @@
       mostrarTransferencias('enviadas', lista.map((t) => cartaoTransferencia(t, `Destinatário: ${t.recebedorNome || '—'}`, [['Cancelar', 'btn-recusar', cancelar]])));
       desenhar();
     }, erro));
-    // Um erro aqui não atrapalha o resto da página
-    paraEncerrar.push(ouvirAvisosFotos(sessao.uid, mostrarAvisos, (e) => console.error('Avisos de fotos', e)));
     paraEncerrar.push(ouvirPerfil(sessao.uid, (perfil) => perfil && mostrarTutor(perfil), erro));
     paraEncerrar.push(ouvirPets(sessao.uid, (lista) => {
       const primeiraVez = pets === null;

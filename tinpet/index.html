@@ -787,20 +787,20 @@
         return a;
       }));
     });
-    // Os títulos e a ordem são os da aba Informações; a raça e o porte sobem para o primeiro cartão
+    // Os títulos e a ordem são os da aba Informações; a distância, a raça e o porte ficam no primeiro cartão
     const montar = (porte) => {
       const perfil = criar('a', 'mais', 'Ver perfil completo');
       perfil.href = linkPet(pet.id);
       ficha.replaceChildren(...[
         secaoHTML('Dados do Pet', [
-          ['Informações Básicas', [['Raça', pet.raca], ['Idade', idadeEntre(pet.dataNascimento)], ['Data de Nascimento', pet.dataNascimento], ['Sexo', formatarSexo(pet.sexoPet)]]],
+          ['Informações Básicas', [['Distância', pet.longe], ['Raça', pet.raca], ['Idade', idadeEntre(pet.dataNascimento)], ['Data de Nascimento', pet.dataNascimento], ['Sexo', formatarSexo(pet.sexoPet)]]],
           ['Características Físicas', [['Peso', formatarPeso(pet.peso)], ['Altura', formatarAltura(pet.altura)], ['Cor', pet.cor], ['Porte da raça', porte]]],
         ]),
         secaoHTML('Saúde e Bem-estar', [
           ['Comportamento', [['Temperamento', pet.temperamento]]],
           ['Condições de Saúde', [['Alergias', pet.alergia], ['Doenças/Condições', pet.doenca], ['Vacinação', pet.vacina]]],
         ]),
-        secaoHTML('Localização', [['Endereço', [['Distância', pet.longe], ['Cidade de nascimento', pet.cidade], ['Cidade de moradia', pet.cidadeMoradia]]]]),
+        secaoHTML('Localização', [['Endereço', [['Cidade de nascimento', pet.cidade], ['Cidade de moradia', pet.cidadeMoradia]]]]),
       ].filter(Boolean), perfil);
     };
     montar();

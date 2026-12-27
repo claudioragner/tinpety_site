@@ -162,7 +162,15 @@
   .secao dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 16px; font-size: 14px; line-height: 1.5; }
   .secao dt { color: #6b6b7b; }
   .secao dd { color: var(--ink); overflow-wrap: anywhere; }
+  /* Atalho no canto do cartão para a aba correspondente do perfil */
+  .secao { position: relative; }
+  .atalho { position: absolute; top: 5px; right: 6px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--brand); }
+  .atalho svg { width: 20px; height: 20px; }
+  .atalho:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  @media (hover: hover) { .atalho:hover { background: var(--brand-light); } }
   @container (max-width: 300px) {
+    .atalho { top: 1px; right: 2px; }
+    .secao h2:has(+ .atalho) { text-align: left; padding-right: 30px; }
     .secao { padding: 14px 16px; }
     .secao dl { grid-template-columns: 1fr; gap: 0; }
     .secao dd { margin-bottom: 8px; }
@@ -812,9 +820,22 @@
     const avos = await buscarPetsPorIds([...new Set(pais.flatMap((p) => [p.paiId, p.maeId]).filter(Boolean))]);
     return [['Avós', avos], ['Pais', pais], ['Irmãos', irmaos], ['Filhos', filhos]].filter(([, l]) => l.length);
   });
+  // Os ícones das abas Informações e Árvore Genealógica de perfil/pet/
+  const ICONES = {
+    info: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m17,14a1,1 0,0 1,-1 1h-8a1,1 0,0 1,0 -2h8a1,1 0,0 1,1 1zM13,17h-5a1,1 0,0 0,0 2h5a1,1 0,0 0,0 -2zM22,10.485v8.515a5.006,5.006 0,0 1,-5 5h-10a5.006,5.006 0,0 1,-5 -5v-14a5.006,5.006 0,0 1,5 -5h4.515a6.958,6.958 0,0 1,4.95 2.05l3.484,3.486a6.951,6.951 0,0 1,2.051 4.949zM15.051,3.464a5.01,5.01 0,0 0,-1.051 -0.78v4.316a1,1 0,0 0,1 1h4.316a4.983,4.983 0,0 0,-0.781 -1.05zM20,10.485c0,-0.165 -0.032,-0.323 -0.047,-0.485h-4.953a3,3 0,0 1,-3 -3v-4.953c-0.162,-0.015 -0.321,-0.047 -0.485,-0.047h-4.515a3,3 0,0 0,-3 3v14a3,3 0,0 0,3 3h10a3,3 0,0 0,3 -3z"/></svg>',
+    arvore: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.736,16.4A5.009,5.009 0,0 0,17 13L13,13L13,11.916a6,6 0,1 0,-2 0L11,13L7,13a5.009,5.009 0,0 0,-4.736 3.4,4 4,0 1,0 2.447,-0.334A3,3 0,0 1,7 15h4v1.127a4,4 0,1 0,2 0L13,15h4a3,3 0,0 1,2.289 1.063,4 4,0 1,0 2.447,0.334ZM8,6a4,4 0,1 1,4 4A4,4 0,0 1,8 6ZM6,20a2,2 0,1 1,-2 -2A2,2 0,0 1,6 20ZM14,20a2,2 0,1 1,-2 -2A2,2 0,0 1,14 20ZM20,22a2,2 0,1 1,2 -2A2,2 0,0 1,20 22Z"/></svg>',
+  };
+  function atalho(pet, aba, texto) {
+    const a = criar('a', 'atalho');
+    a.href = `${linkPet(pet.id)}#${aba}`;
+    a.title = texto;
+    a.setAttribute('aria-label', `${texto} de ${pet.nome}`);
+    a.innerHTML = ICONES[aba];
+    return a;
+  }
   function cartaoArvore(pet, geracoes) {
     const s = criar('section', 'secao arvore');
-    s.append(criar('h2', '', 'Árvore Genealógica'));
+    s.append(criar('h2', '', 'Árvore Genealógica'), atalho(pet, 'arvore', 'Árvore Genealógica'));
     geracoes.forEach(([titulo, pets], i) => {
       if (i) { const c = criar('div', 'conector', '▼'); c.setAttribute('aria-hidden', 'true'); s.append(c); }
       const ul = criar('ul');
@@ -880,6 +901,8 @@
         secaoHTML('Localização', [['Endereço', [['Cidade de nascimento', pet.cidade], ['Cidade de moradia', pet.cidadeMoradia]]]]),
         arvore,
       ].filter(Boolean));
+      // "Dados do Pet" existe sempre: sexo e espécie são obrigatórios no Tinpet
+      ficha.querySelector('.secao h2').after(atalho(pet, 'info', 'Informações'));
     };
     montar();
     ficha.scrollTop = 0;

@@ -335,8 +335,8 @@
   import {
     observarSessao, ouvirConversas, ouvirMensagens, criarConversaAdocao, enviarMensagem, excluirConversa, denunciarEBloquear,
     prepararConversaAdocao, buscarBloqueados, aplicarRecorte, normalizar, dialogo, toast,
-  } from '/conta/conta.js?v=18';
-  import { ligarSino } from '/conta/avisos.js?v=2';
+  } from '/conta/conta.js?v=19';
+  import { ligarSino } from '/conta/avisos.js?v=3';
 
   const $ = (id) => document.getElementById(id);
   const PAGINA = 100;          // mensagens carregadas por vez
@@ -459,7 +459,7 @@
       const linha = criar('div', 'titulo');
       linha.append(criar('strong', '', c.meuPet ? `${c.pet.nome} e ${c.meuPet.nome}` : c.pet.nome), criar('time', '', quandoCurto(c.quando)));
       // O tutor vê quem está interessado; os demais, o tipo da conversa
-      resumo.append(criar('span', 'etiqueta', c.meuPet ? 'Combinação' : (c.souTutor && c.outroNome) || 'Adoção'), linha, criar('p', '', c.ultima));
+      resumo.append(criar('span', 'etiqueta', c.meuPet ? 'Combinação' : (c.souTutor && c.outroNome) || (c.perdido ? 'Perdido' : 'Adoção')), linha, criar('p', '', c.ultima));
       a.append(foto('div', c.pet));
       if (c.meuPet) a.append(foto('div', c.meuPet));
       a.append(resumo);
@@ -747,7 +747,7 @@
     if (!c || bloqueados.has(c.outroId)) {
       history.replaceState(null, '', '/chat/');
       fechar();
-      toast(tipo === 'pet' ? 'Este animal não está mais disponível para adoção.' : 'Esta conversa não está mais disponível.', 'info');
+      toast(tipo === 'pet' ? 'Não é mais possível conversar sobre este animal.' : 'Esta conversa não está mais disponível.', 'info');
       return;
     }
     if (tipo === 'pet' && c.id) history.replaceState(history.state, '', linkDe(c));

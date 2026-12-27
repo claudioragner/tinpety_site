@@ -1151,7 +1151,7 @@ export function ouvirConversas(uid, cb, aoErro) {
         tipo: 'adocao', id, outroId, outroNome: nome(outroId) || (outroId === d.interessadoId ? d.interessadoNome : '') || '',
         tutorId: d.tutorId, interessadoId: d.interessadoId, souTutor: d.tutorId === uid, meuPet: null,
         pet: p ? petCurto(p) : { id: d.petId, nome: d.petNome || 'Pet', imageUrl: d.petImageUrl || '', recorte: null },
-        ultima: d.ultimaMensagem || '', quando: instante(d.ultimaMensagemTime), iniciada: Boolean(d.ultimaMensagem),
+        perdido: d.perdido === true, ultima: d.ultimaMensagem || '', quando: instante(d.ultimaMensagemTime), iniciada: Boolean(d.ultimaMensagem),
         oculta: Array.isArray(d.deletadaPor) && d.deletadaPor.includes(uid),
       });
     }
@@ -1198,7 +1198,7 @@ export function ouvirMensagens(uid, conversa, n, cb, aoErro) {
   }, aoErro);
 }
 
-/** Cria a conversa sobre um pet em adoção (só na primeira mensagem) e devolve o id. */
+/** Cria a conversa sobre um pet em adoção ou perdido (`perdido` é só do site, para a etiqueta; só na primeira mensagem) e devolve o id. */
 export async function criarConversaAdocao(sessao, conversa) {
   const ref = doc(collection(db, 'adocaoConversas'));
   await comPrazo(() => setDoc(ref, {
@@ -1206,6 +1206,7 @@ export async function criarConversaAdocao(sessao, conversa) {
     interessadoId: sessao.uid, interessadoNome: sessao.nome || '',
     petNome: conversa.pet.nome, petImageUrl: conversa.pet.imageUrl,
     criadoEm: serverTimestamp(), ultimaMensagem: '', ultimaMensagemTime: serverTimestamp(),
+    ...(conversa.perdido ? { perdido: true } : {}),
   }));
   return ref.id;
 }
@@ -1266,16 +1267,17 @@ export function denunciarEBloquear(uid, conversa, motivo, descricao) {
   return comPrazo(() => lote.commit());
 }
 
-/** Dados para começar a conversa sobre um pet em adoção, ou null se não for possível. */
+/** Dados para começar a conversa com o tutor de um pet em adoção ou perdido, ou null se não for possível. */
 export async function prepararConversaAdocao(sessao, petId) {
-  const [p] = await buscarPetsPorIds([petId]);
-  if (!p || p.adocaoPet !== true || p.ativo === false || p.falecido || !p.userId || p.userId === sessao.uid) return null;
+  const [[p], alerta] = await Promise.all([buscarPetsPorIds([petId]), getDoc(doc(db, 'animaisPerdidos', petId))]);
+  const perdido = alerta.exists() && alerta.get('animalPerdido') !== false;
+  if (!p || (p.adocaoPet !== true && !perdido) || p.ativo === false || p.falecido || !p.userId || p.userId === sessao.uid) return null;
   const tutor = await getDoc(doc(db, 'usuarios', p.userId));
   if (!tutor.exists() || tutor.get('ativo') === false) return null;
   return {
     tipo: 'adocao', id: null, outroId: p.userId, outroNome: tutor.get('nome') || '', tutorId: p.userId, interessadoId: sessao.uid,
     souTutor: false, meuPet: null, pet: { id: p.id, nome: p.nome || 'Pet', imageUrl: p.imageUrl || '', recorte: p.recorte },
-    ultima: '', quando: null, iniciada: false, oculta: false,
+    perdido, ultima: '', quando: null, iniciada: false, oculta: false,
   };
 }
 

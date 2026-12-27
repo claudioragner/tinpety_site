@@ -4,7 +4,7 @@
  * aprovadas, que se fecham aqui, e as transferências recebidas, que se
  * respondem no Perfil. O botão e o CSS dele ficam em cada página.
  */
-import { ouvirAvisosFotos, fecharAvisoFoto, ouvirTransferencias, toast } from '/conta/conta.js?v=18';
+import { ouvirAvisosFotos, fecharAvisoFoto, ouvirTransferencias, toast } from '/conta/conta.js?v=19';
 
 const CSS = `
   .dlg-avisos {

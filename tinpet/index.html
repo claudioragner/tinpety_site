@@ -131,11 +131,10 @@
   }
   .lado h2 { font-size: 14px; color: var(--ink); margin-bottom: 10px; overflow-wrap: anywhere; }
   .lado ul { list-style: none; }
-  /* Rolagem sem barra; o fim esmaecido avisa que há mais abaixo */
+  /* Rolagem sem barra */
   .lado, .meus ul { scrollbar-width: none; }
   .lado::-webkit-scrollbar, .meus ul::-webkit-scrollbar { display: none; }
   .meus ul { max-height: max(182px, min(338px, var(--alto) / 2)); overflow-y: auto; }
-  .tem-mais { -webkit-mask-image: linear-gradient(#000 calc(100% - 48px), transparent); mask-image: linear-gradient(#000 calc(100% - 48px), transparent); }
   .lado .foto, .fotos-lado .foto { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .lado .foto img, .fotos-lado .foto img { -webkit-user-drag: none; }
   .meus button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 8px; background: none; border: 0; border-radius: 12px; cursor: pointer; font: inherit; font-size: 14px; color: var(--ink); text-align: left; }
@@ -153,7 +152,7 @@
   .combos .nova span { color: var(--brand); font-weight: 600; }
   .combos .nova .foto::after { content: "Nova"; position: absolute; left: 4px; bottom: 4px; padding: 2px 6px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 600; }
   .lado p { font-size: 14px; line-height: 1.5; color: var(--text); }
-  .lado .mais, .ficha .mais { display: inline-block; margin-top: 12px; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--brand); }
+  .lado .mais { display: inline-block; margin-top: 12px; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--brand); }
   /* Cartões como os da aba Informações de perfil/pet/ */
   .ficha { container-type: inline-size; }
   .secao { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; }
@@ -723,10 +722,6 @@
       (e) => { console.warn('Combinações', e); conversas ||= []; desenharLado(); });
   }
   const esqueleto = (n, classe) => Array.from({ length: n }, () => criar('i', classe));
-  const sombrear = (el) => el.classList.toggle('tem-mais', el.scrollHeight - el.clientHeight - el.scrollTop > 4);
-  const sombrearLado = () => [$('lado'), $('lado').querySelector('.meus ul')].forEach((el) => el && sombrear(el));
-  $('lado').addEventListener('scroll', sombrearLado, { passive: true, capture: true });
-  window.addEventListener('resize', sombrearLado);
   let ladoAtual = '';
   function desenharLado() {
     ouvirCombinacoes();
@@ -788,9 +783,8 @@
     if (ul && rolagem !== undefined) ul.scrollTop = rolagem;
     else if (ul) {   // ao abrir, o escolhido fica à vista
       const b = ul.querySelector('[aria-pressed="true"]').getBoundingClientRect();
-      ul.scrollTop = Math.max(0, b.bottom - ul.getBoundingClientRect().bottom + 48);
+      ul.scrollTop = Math.max(0, b.bottom - ul.getBoundingClientRect().bottom + 8);
     }
-    sombrearLado();
     if (focado !== undefined) [...lado.querySelectorAll('[data-id]')].find((e) => e.dataset.id === focado)?.focus({ preventScroll: true });
   }
   function escolherMeu(id) {
@@ -850,9 +844,6 @@
       }
       s.append(criar('h3', '', titulo), ul);
     });
-    const tudo = criar('a', 'mais', 'Ver árvore completa');
-    tudo.href = linkPet(pet.id) + '#arvore';
-    s.append(tudo);
     return s;
   }
   let fichaDe = null;

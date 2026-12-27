@@ -552,7 +552,7 @@
   }
   // Nova Foto (FotosPetFragment.mostrarDialogoEscolhaImagem)
   $('menu-foto').addEventListener('click', criarEnquadrador({
-    titulo: 'Nova Foto', textoBotao: 'Publicar foto', textoOcupado: 'Enviando e verificando…', aoErro: toast,
+    titulo: 'Nova Foto', textoBotao: 'Publicar foto', textoOcupado: 'Enviando…', aoErro: toast,
     aoConfirmar: async (jpeg, recorte) => {
       const r = await publicarFoto(petId, jpeg, recorte);
       if (!r.publicada) return r.motivo;

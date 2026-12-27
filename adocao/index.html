@@ -79,6 +79,8 @@
   .icone { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: none; border: 0; border-radius: 12px; cursor: pointer; color: var(--brand); }
   .icone svg { width: 22px; height: 22px; }
   .icone.zap { color: #25d366; }
+  /* O balão, quase quadrado, parece maior que os outros com a mesma medida */
+  :is(.lista, .perdidos) .icone[href^="/chat/"] svg { width: 20px; height: 20px; }
 
   .perdidos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; list-style: none; }
   .perdidos li { min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 10px 6px 10px 10px; border: 1px solid var(--line); border-radius: 16px; }

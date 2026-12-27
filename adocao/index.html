@@ -261,12 +261,19 @@
 
 
   /* Celular */
-  @media (max-width: 899px) { .lista { grid-template-columns: repeat(2, 1fr); } }
+  /* Celular: os perdidos em lista vertical, iguais aos da adoção */
+  @media (max-width: 899px) {
+    .lista, .perdidos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .perdidos { display: grid; gap: 14px; overflow: visible; padding: 0; }
+    .perdidos li { width: auto; max-width: none; min-width: 0; gap: 12px; cursor: pointer; }
+    .perdidos .foto { width: 96px; height: 96px; }
+    .perdidos .acoes { margin-right: 3px; }   /* o chat na mesma coluna do da adoção */
+  }
   @media (max-width: 640px) {
     main { padding: 12px 12px 40px; }
-    .lista { grid-template-columns: 1fr; gap: 6px; }
-    .lista li { border: 0; padding: 4px 0; }
-    .lista .foto { width: 80px; height: 80px; }
+    .lista, .perdidos { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .lista li, .perdidos li { border: 0; padding: 4px 0; }
+    .lista .foto, .perdidos .foto { width: 80px; height: 80px; }
   }
 </style>
 </head>
@@ -611,6 +618,8 @@
     acoes.append(chat);
     topo.append(criar('strong', '', nome), acoes);
     li.append(f, texto);
+    // No celular a linha toda abre o perfil, como na adoção
+    li.addEventListener('click', (e) => { if (!telaLarga.matches && !e.target.closest('a, button')) f.click(); });
     return li;
   }
   async function compartilhar(a, nome, lugar) {

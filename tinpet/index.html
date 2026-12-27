@@ -70,11 +70,8 @@
   /* Tinpet (espelha o TinpetFragment do app) */
   main { padding: 12px 20px 0; min-height: calc(100vh - 126px); overflow-x: hidden; overflow-x: clip; }
   h1, .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .local { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 6px; margin-bottom: 20px; font-size: 14px; color: var(--text); text-align: center; }
-  .local button { background: none; border: 0; padding: 8px 6px; cursor: pointer; font: inherit; font-weight: 600; color: var(--brand); text-decoration: underline; }
 
-  .local { margin-bottom: 4px; }
-  .palco { display: flex; flex-direction: column; max-width: 460px; height: calc(100vh - 186px); height: calc(100dvh - 186px); min-height: 380px; margin: 0 auto; }
+  .palco { display: flex; flex-direction: column; max-width: 460px; height: calc(100vh - 150px); height: calc(100dvh - 150px); min-height: 380px; margin: 0 auto; }
   .pilha { position: relative; flex: 1; min-height: 0; }
   .cartao { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; background: var(--brand-light); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 72px; font-weight: 700; text-decoration: none; touch-action: pan-y; cursor: grab; z-index: 2; }
   .cartao, .cartao img, .meu .foto { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
@@ -96,14 +93,12 @@
   #passar { width: 48px; height: 48px; background: #e91e63; }
   #curtir { width: 60px; height: 60px; border-radius: 14px; background: #4caf50; }
   /* Esqueleto enquanto carrega, como em perfil/: cada peça no tamanho e no lugar finais */
-  .local.esqueleto::after, .palco.carregando .meu::after,
+  .palco.carregando .meu::after,
   .palco.carregando :is(.pilha, .rodape .foto, #passar, #curtir), .lado i, .ficha i, .fotos-lado .espera {
     background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
     background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
-  .local.esqueleto { position: relative; }
-  .local.esqueleto > *, .palco.carregando .acao svg { visibility: hidden; }
-  .local.esqueleto::after { content: ""; position: absolute; top: 50%; left: 50%; width: 240px; max-width: 80%; height: 14px; border-radius: 7px; transform: translate(-50%, -50%); }
+  .palco.carregando .acao svg { visibility: hidden; }
   .palco.carregando .pilha { border-radius: 12px; }
   .palco.carregando .pilha::after { content: ""; position: absolute; left: 50%; bottom: 12px; width: 110px; height: 30px; border-radius: 8px; background: rgba(255, 255, 255, .75); transform: translateX(-50%); }
   .palco.carregando .meu::after { content: ""; width: 110px; height: 14px; border-radius: 7px; }
@@ -112,10 +107,8 @@
   /* Computador: seus animais e combinações | cartão | últimas fotos | informações. No celular só o cartão */
   .lado, .fotos-lado, .ficha { display: none; }
   @media (min-width: 900px) {
-    .local, .mesa { max-width: 1240px; margin-left: auto; margin-right: auto; }
-    .local { justify-content: flex-start; }
-    .local.esqueleto::after { left: 0; transform: translateY(-50%); }
-    .mesa { --alto: max(380px, 100vh - 186px); --alto: max(380px, 100dvh - 186px); display: flex; align-items: flex-start; }
+    .mesa { max-width: 1240px; margin-left: auto; margin-right: auto; }
+    .mesa { --alto: max(380px, 100vh - 150px); --alto: max(380px, 100dvh - 150px); display: flex; align-items: flex-start; }
     .mesa .painel { flex: 1; }
     .palco { flex: none; width: 460px; margin: 0; position: relative; z-index: 2; }
     /* Quatro quadrados na altura do cartão (o rodapé tem 92px e há três vãos de 8px) */
@@ -124,8 +117,6 @@
     .ficha { display: block; flex: 1; min-width: 0; max-height: var(--alto); margin-left: 28px; overflow-y: auto; }
   }
   @media (min-width: 1100px) {
-    .local { padding-left: 268px; }
-    .local.esqueleto::after { left: 268px; }
     .lado > * { flex: none; }
     .lado { display: flex; flex-direction: column; gap: 28px; flex: none; width: 240px; max-height: var(--alto); margin-right: 28px; overflow-y: auto; }
   }
@@ -220,6 +211,10 @@
   .topo-filtro { display: flex; align-items: center; justify-content: space-between; margin: -8px -10px 12px 0; }
   .topo-filtro h2 { margin: 0; font-size: 18px; color: var(--ink); }
   .topo-filtro button { font-size: 26px; line-height: 1; }
+  .usar-gps { min-height: 40px; padding: 0 2px; background: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: var(--brand); text-decoration: underline; }
+  .usar-gps:disabled { cursor: default; text-decoration: none; }
+  .usar-gps:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 10px; }
+  .aviso-local { font-size: 13px; line-height: 1.5; color: #6b6b7b; }
   .bloco { border: 0; margin-bottom: 20px; min-width: 0; }
   .sexos { display: flex; gap: 8px; }
   .sexos label { flex: 1; cursor: pointer; }
@@ -251,7 +246,7 @@
 
 
   .btn-filtro:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-  .icone:focus-visible, .btn:focus-visible, .local button:focus-visible, .cartao:focus-visible, .meu:focus-visible, .acao:focus-visible, .mais:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .icone:focus-visible, .btn:focus-visible, .cartao:focus-visible, .meu:focus-visible, .acao:focus-visible, .mais:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .meus button:focus-visible, .combos a:focus-visible, .arvore li a:focus-visible, .fotos-lado a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 12px; }
   .fotos-lado a { display: block; }
   @media (hover: hover) {
@@ -299,8 +294,8 @@
 
   /* Celular */
   @media (max-width: 640px) {
-    main { padding: 4px 10px 0; }
-    .palco { height: calc(100vh - 174px); height: calc(100dvh - 174px); }
+    main { padding: 10px 10px 0; }
+    .palco { height: calc(100vh - 144px); height: calc(100dvh - 144px); }
   }
 </style>
 </head>
@@ -317,8 +312,6 @@
 <main>
   <h1>Tinpet</h1>
 
-  <p class="local" id="local" hidden><span id="local-texto"></span><button type="button" id="local-mudar">Mudar local</button></p>
-
   <section class="painel" id="escolher-local" hidden>
     <img src="/tinpet/pinguim.png" alt=""/>
     <p id="motivo-local">A localização é necessária para mostrar pets próximos de você e começar a combinar. Use a sua ou escolha uma cidade.</p>
@@ -329,7 +322,6 @@
       <input type="text" id="cidade" placeholder="Digite e escolha na lista" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cidade-lista"/>
     </div>
     <p class="nota">Sua localização é usada só neste aparelho para calcular a distância.</p>
-    <button type="button" class="btn claro" id="local-cancelar" hidden>Cancelar</button>
   </section>
 
   <div class="mesa" id="mesa">
@@ -366,6 +358,14 @@
       <h2 id="filtros-titulo">Filtrar Animais</h2>
       <button type="button" class="icone" id="filtros-fechar" aria-label="Fechar">×</button>
     </div>
+    <div class="bloco" id="bloco-local">
+      <div class="campo">
+        <label for="filtro-cidade">Localização</label>
+        <input type="text" id="filtro-cidade" placeholder="Digite e escolha na lista" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="filtro-cidade-lista"/>
+      </div>
+      <button type="button" class="usar-gps" id="filtro-gps">Usar minha localização</button>
+      <p class="aviso-local" id="filtro-local-aviso" role="status"></p>
+    </div>
     <fieldset class="bloco">
       <legend class="rotulo">Sexo</legend>
       <div class="sexos">
@@ -385,7 +385,7 @@
     </div>
     <div class="botoes-filtro">
       <button type="button" class="btn claro" id="filtros-limpar">Limpar</button>
-      <button type="submit" class="btn">Aplicar</button>
+      <button type="submit" class="btn" id="filtros-aplicar">Aplicar</button>
     </div>
   </form>
 </dialog>
@@ -438,7 +438,6 @@
   let candidatos = [];         // pets já buscados, na ordem de exibição
   let fila = [];               // pares { meu, outro } ainda não respondidos
   let situacao = 'carregando'; // carregando | pronto | falhou
-  let vemLocal = false;        // há um local guardado ou o GPS está buscando
   let escolhido = ler(sessionStorage, 'tinpety_meu');   // pet do usuário escolhido na coluna da esquerda; null = todos
   const telaMesa = matchMedia('(min-width: 900px)');    // cabem as fotos e as informações
   const telaLado = matchMedia('(min-width: 1100px)');   // cabe também a coluna da esquerda
@@ -480,22 +479,67 @@
     $('form-filtros').elements.sexo.value = filtros.sexo;
     $('distancia').value = filtros.distancia;
     $('distancia-valor').textContent = textoDistancia(filtros.distancia);
+    novoLocal = null; pedidoFiltro++;
+    $('bloco-local').hidden = !local;   // sem local, quem pede é o painel da página
+    mostrarLocalFiltro();
     $('filtros').showModal();
   }
   function aplicarFiltros(novos) {
     Object.assign(filtros, novos);
     gravar(localStorage, 'tinpety_filtros', { ...ler(localStorage, 'tinpety_filtros'), ...filtros });
     $('filtros').close();
+    if (novoLocal) { local = novoLocal.local; gravar(localStorage, 'tinpety_local', novoLocal.guardar); }
     if (local) carregar();   // outro conjunto de resultados: recomeça a busca, como no app
     else atualizarFiltro();
   }
+  // Local escolhido no filtro: só vale ao tocar em "Aplicar", como o resto
+  let novoLocal = null;        // { local, guardar }
+  let pedidoFiltro = 0;
+  function mostrarLocalFiltro(aviso = '', buscando = false) {
+    $('filtro-cidade').value = (novoLocal?.local || local)?.rotulo || '';
+    $('filtro-local-aviso').textContent = aviso;
+    $('filtro-gps').disabled = $('filtros-aplicar').disabled = buscando;
+    $('filtro-gps').textContent = buscando ? 'Buscando sua localização…' : 'Usar minha localização';
+  }
+  $('filtro-gps').addEventListener('click', async () => {
+    const meu = ++pedidoFiltro;
+    mostrarLocalFiltro('', true);
+    let aviso = '';
+    try {
+      const p = await pedirPosicao();
+      if (meu !== pedidoFiltro) return;
+      novoLocal = { local: { ...p, rotulo: 'Perto de você' }, guardar: { gps: true } };
+    } catch (e) {
+      console.warn('Sem localização', e);
+      aviso = e.code === 1 ? 'O navegador não tem permissão para usar sua localização. Libere nas configurações do navegador ou escolha uma cidade.'
+        : 'Não foi possível obter sua localização. Tente de novo ou escolha uma cidade.';
+    }
+    if (meu === pedidoFiltro) mostrarLocalFiltro(aviso);
+  });
+  $('filtro-cidade').addEventListener('focus', () => $('filtro-cidade').select());
+  comSugestoes($('filtro-cidade'), {
+    minimo: 2, espera: 150, semResultado: 'Nenhuma cidade com esse nome.', aoFalhar: () => { $('filtro-local-aviso').textContent = MSG.erroRede; },
+    buscar: buscarCidades,
+    escolher: ({ latitude, longitude, rotulo }) => {
+      pedidoFiltro++;
+      const c = { latitude, longitude, rotulo };
+      novoLocal = { local: c, guardar: c };
+      mostrarLocalFiltro();
+    },
+  });
   $('btn-filtro').addEventListener('click', abrirFiltros);
   $('vazio-filtro').addEventListener('click', abrirFiltros);
   $('filtros-fechar').addEventListener('click', () => $('filtros').close());
   $('distancia').addEventListener('input', () => { $('distancia-valor').textContent = textoDistancia(+$('distancia').value); });
-  $('filtros-limpar').addEventListener('click', () => aplicarFiltros({ sexo: 'todos', distancia: DISTANCIA_PADRAO, raca: '' }));
+  $('filtros-limpar').addEventListener('click', () => { novoLocal = null; aplicarFiltros({ sexo: 'todos', distancia: DISTANCIA_PADRAO, raca: '' }); });
   $('form-filtros').addEventListener('submit', (e) => {
     e.preventDefault();
+    const cidade = $('filtro-cidade').value.trim();
+    if (local && cidade && cidade !== (novoLocal?.local || local).rotulo) {   // digitou sem escolher
+      $('filtro-local-aviso').textContent = 'Escolha a cidade na lista.';
+      $('filtro-cidade').focus();
+      return;
+    }
     aplicarFiltros({ sexo: $('form-filtros').elements.sexo.value, distancia: +$('distancia').value, raca: $('raca').value });
   });
 
@@ -609,13 +653,8 @@
   function desenhar() {
     atualizarFiltro();
     const escolhendo = !$('escolher-local').hidden;
-    $('local').hidden = escolhendo || !(local || vemLocal);
-    if (local) $('local-texto').textContent = `${local.rotulo} · ${filtros.distancia >= SEM_LIMITE ? 'sem limite de distância' : `até ${filtros.distancia} km`}`;
     const carregando = !local || situacao === 'carregando';
     const vazio = !escolhendo && !carregando && !daVez().length;
-    // Só na abertura: numa busca nova o local continua à mão
-    $('local').classList.toggle('esqueleto', carregando && !base);
-    $('local').inert = carregando && !base;
     $('mesa').hidden = escolhendo;
     $('palco').hidden = escolhendo || vazio;
     $('palco').classList.toggle('carregando', carregando);
@@ -1012,7 +1051,6 @@
   function escolherLocal(motivo) {
     $('motivo-local').textContent = motivo || 'A localização é necessária para mostrar pets próximos de você e começar a combinar. Use a sua ou escolha uma cidade.';
     $('cidade').value = '';
-    $('local-cancelar').hidden = !local;
     $('escolher-local').hidden = false;
     desenhar();
   }
@@ -1021,7 +1059,7 @@
     const meu = ++pedidoLocal;
     const b = $('usar-gps');
     b.disabled = true; b.textContent = 'Buscando sua localização…';
-    vemLocal = true; desenhar();
+    desenhar();
     try {
       const p = await pedirPosicao();
       // Só guarda que a pessoa prefere o GPS, nunca as coordenadas
@@ -1037,8 +1075,6 @@
     b.disabled = false; b.textContent = 'Usar minha localização';
   }
   $('usar-gps').addEventListener('click', usarGps);
-  $('local-mudar').addEventListener('click', () => { escolherLocal(); scrollTo(0, 0); });
-  $('local-cancelar').addEventListener('click', () => { pedidoLocal++; $('escolher-local').hidden = true; desenhar(); });
   comSugestoes($('cidade'), {
     minimo: 2, espera: 150, semResultado: 'Nenhuma cidade com esse nome.', aoFalhar: () => toast(MSG.erroRede),
     buscar: buscarCidades,
@@ -1051,7 +1087,6 @@
 
   // ── Início ───────────────────────────────────────────────────────────
   const recarregou = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-  vemLocal = Boolean(ler(localStorage, 'tinpety_local'));
   desenhar();
   observarSessao(async (s) => {
     ligarSino(s?.uid);

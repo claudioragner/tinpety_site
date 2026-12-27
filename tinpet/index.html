@@ -97,7 +97,7 @@
   #curtir { width: 60px; height: 60px; border-radius: 14px; background: #4caf50; }
   /* Esqueleto enquanto carrega, como em perfil/: cada peça no tamanho e no lugar finais */
   .local.esqueleto::after, .palco.carregando .meu::after,
-  .palco.carregando :is(.pilha, .rodape .foto, #passar, #curtir) {
+  .palco.carregando :is(.pilha, .rodape .foto, #passar, #curtir), .lado i, .ficha i, .fotos-lado .espera {
     background: linear-gradient(90deg, #f1ecff 25%, #e6defc 50%, #f1ecff 75%);
     background-size: 200% 100%; animation: brilho 1.2s infinite linear;
   }
@@ -109,6 +109,50 @@
   .palco.carregando .meu::after { content: ""; width: 110px; height: 14px; border-radius: 7px; }
   .palco.carregando .acao { pointer-events: none; }
   @keyframes brilho { to { background-position: -200% 0; } }
+  /* Computador: seus animais e combinações | cartão | últimas fotos | informações. No celular só o cartão */
+  .lado, .fotos-lado, .ficha { display: none; }
+  @media (min-width: 900px) {
+    .local, .mesa { max-width: 1240px; margin-left: auto; margin-right: auto; }
+    .local { justify-content: flex-start; }
+    .local.esqueleto::after { left: 0; transform: translateY(-50%); }
+    .mesa { --alto: max(380px, 100vh - 186px); --alto: max(380px, 100dvh - 186px); display: flex; align-items: flex-start; }
+    .mesa .painel { flex: 1; }
+    .palco { flex: none; width: 460px; margin: 0; position: relative; z-index: 2; }
+    /* Quatro quadrados na altura do cartão (o rodapé tem 92px e há três vãos de 8px) */
+    .fotos-lado { display: grid; gap: 8px; flex: none; width: min(160px, (var(--alto) - 92px - 24px) / 4); margin-left: 12px; }
+    .fotos-lado .foto { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; }
+    .ficha { display: block; flex: 1; min-width: 0; max-height: var(--alto); margin-left: 28px; overflow-y: auto; }
+  }
+  @media (min-width: 1100px) {
+    .local { padding-left: 268px; }
+    .local.esqueleto::after { left: 268px; }
+    .lado { display: flex; flex-direction: column; gap: 28px; flex: none; width: 240px; max-height: var(--alto); margin-right: 28px; overflow-y: auto; }
+  }
+  .lado h2, .ficha h2 { font-size: 14px; color: var(--ink); margin-bottom: 10px; overflow-wrap: anywhere; }
+  .ficha h2 { font-size: 18px; margin-bottom: 6px; }
+  .lado ul { list-style: none; }
+  .lado .foto, .fotos-lado .foto { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .lado .foto img, .fotos-lado .foto img { -webkit-user-drag: none; }
+  .meus button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 8px; background: none; border: 0; border-radius: 12px; cursor: pointer; font: inherit; font-size: 14px; color: var(--ink); text-align: left; }
+  .meus button[aria-pressed="true"] { background: var(--brand-light); color: var(--brand); font-weight: 600; }
+  .meus .foto { width: 40px; height: 40px; font-size: 16px; }
+  .meus .foto svg { width: 20px; height: 20px; }
+  .meus span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .combos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+  .combos a { display: block; color: var(--ink); text-decoration: none; font-size: 13px; text-align: center; border-radius: 12px; }
+  .combos .foto { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; }
+  .combos span { display: block; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .combos .nova span { color: var(--brand); font-weight: 600; }
+  .combos .nova .foto::after { content: "Nova"; position: absolute; left: 4px; bottom: 4px; padding: 2px 6px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 600; }
+  .lado p { font-size: 14px; line-height: 1.5; color: var(--text); }
+  .lado .mais, .ficha .mais { display: inline-block; margin-top: 12px; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--brand); }
+  .ficha dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .ficha dl > .larga { grid-column: 1 / -1; }
+  .ficha dl > div { min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .ficha dt { font-size: 13px; color: #6b6b7b; }
+  .ficha dd { margin-top: 2px; font-size: 15px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+  .lado i, .ficha i { display: block; height: 14px; border-radius: 7px; margin: 14px 0; }
+  .lado i.q { height: 52px; border-radius: 12px; margin: 0 0 8px; }
   .par { display: flex; justify-content: center; gap: 12px; margin: 8px 0 4px; }
   .par .foto { width: 96px; height: 96px; }
 
@@ -174,8 +218,12 @@
 
 
   .btn-filtro:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-  .icone:focus-visible, .btn:focus-visible, .local button:focus-visible, .cartao:focus-visible, .meu:focus-visible, .acao:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .icone:focus-visible, .btn:focus-visible, .local button:focus-visible, .cartao:focus-visible, .meu:focus-visible, .acao:focus-visible, .mais:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .meus button:focus-visible, .combos a:focus-visible, .fotos-lado a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 12px; }
+  .fotos-lado a { display: block; }
   @media (hover: hover) {
+    .meus button:hover { background: var(--brand-light); }
+    .combos a:hover .foto, .fotos-lado a:hover .foto { filter: brightness(.93); }
     .btn-filtro:hover, .icone:hover, .btn.claro:hover, .btn-texto:hover { background: var(--brand-light); }
     .btn:not(.claro):not(.btn-texto):not(:disabled):hover { background: var(--brand-dark); }
     .acao:hover { filter: brightness(.93); }
@@ -251,6 +299,9 @@
     <button type="button" class="btn claro" id="local-cancelar" hidden>Cancelar</button>
   </section>
 
+  <div class="mesa" id="mesa">
+  <aside class="lado" id="lado" aria-label="Seus animais e combinações"></aside>
+
   <section class="palco carregando" id="palco" aria-label="Pets para combinar" aria-busy="true" hidden>
     <div class="pilha" id="pilha"></div>
     <div class="rodape">
@@ -259,7 +310,8 @@
       <button type="button" class="acao" id="curtir" aria-label="Curtir"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5,0.917a6.4,6.4 0,0 0,-5.5 3.3A6.4,6.4 0,0 0,6.5 0.917,6.8 6.8,0 0,0 0,7.967c0,6.775 10.956,14.6 11.422,14.932l0.578,0.409 0.578,-0.409C13.044,22.569 24,14.742 24,7.967A6.8,6.8 0,0 0,17.5 0.917Z"/></svg></button>
     </div>
   </section>
-  <p class="oculto" id="anuncio" role="status"></p>
+  <div class="fotos-lado" id="fotos-lado"></div>
+  <aside class="ficha" id="ficha" aria-label="Informações do animal"></aside>
 
   <section class="painel" id="vazio" role="status" hidden>
     <img src="/tinpet/pinguim.png" alt=""/>
@@ -270,6 +322,9 @@
       <a class="btn" id="vazio-link"></a>
     </div>
   </section>
+  </div>
+  <p class="oculto" id="anuncio" role="status"></p>
+
 </main>
 
 <dialog id="filtros" aria-labelledby="filtros-titulo">
@@ -325,9 +380,11 @@
   import {
     observarSessao, prepararTinpet, iniciarBuscaTinpet, buscarPaginaTinpet, registrarInteracao, aguardarMatch,
     saoCompativeis, sexoDe, chaveTexto, aplicarRecorte, dialogo, toast, MSG,
+    ouvirConversas, buscarFotosPet, buscarAnimal,
   } from '/conta/conta.js?v=18';
   import { ligarSino } from '/conta/avisos.js?v=2';
   import { comSugestoes } from '/conta/componentes.js?v=3';
+  import { idadeEntre, formatarSexo, formatarPeso, formatarAltura } from '/conta/formatos.js?v=1';
   import { buscarCidades, pedirPosicao, distanciaKm } from '/conta/locais.js?v=1';
 
   const $ = (id) => document.getElementById(id);
@@ -349,6 +406,9 @@
   let fila = [];               // pares { meu, outro } ainda não respondidos
   let situacao = 'carregando'; // carregando | pronto | falhou
   let vemLocal = false;        // há um local guardado ou o GPS está buscando
+  let escolhido = ler(sessionStorage, 'tinpety_meu');   // pet do usuário escolhido na coluna da esquerda; null = todos
+  const telaMesa = matchMedia('(min-width: 900px)');    // cabem as fotos e as informações
+  const telaLado = matchMedia('(min-width: 1100px)');   // cabe também a coluna da esquerda
   let vez = 0;                 // descarta respostas de buscas antigas
 
   // ── Filtros (PetFilterDialogFragment), compartilhados com a Adoção menos a raça ──
@@ -415,6 +475,13 @@
     && (!filtros.raca || chaveTexto(p.raca) === chaveTexto(filtros.raca))
     && (filtros.distancia >= SEM_LIMITE || distanciaKm(local, p) <= filtros.distancia)
     && paresDe(p).length > 0;
+  /** O pet escolhido, só enquanto a lista para trocá-lo está à vista. */
+  const meuEscolhido = () => (telaLado.matches && base?.meus.length > 1 && base.meus.find((p) => p.id === escolhido)) || null;
+  /** Os pares da pilha que valem agora: todos, ou só os do pet escolhido. */
+  function daVez() {
+    const m = meuEscolhido();
+    return m ? fila.filter((x) => x.meu.id === m.id) : fila;
+  }
   const acabou = () => busca.every((g) => g.fim);
 
   // Guarda a pilha por 5 minutos: abrir um perfil e voltar continua no mesmo pet
@@ -424,6 +491,10 @@
     const ids = new Set(fila.map((x) => x.outro.id));
     gravar(sessionStorage, 'tinpety_tinpet', { chave: chaveGuardada(), quando: Date.now(), busca, pets: candidatos.filter((p) => ids.has(p.id)) });
   }
+
+  // O que o cartão e as informações usam; a posição do pet não é guardada, só a distância aproximada
+  const CAMPOS = ['id', 'nome', 'userId', 'imageUrl', 'recorte', 'nomeCientifico', 'sexoPet', 'raca', 'dataNascimento', 'cor', 'peso', 'altura', 'temperamento', 'cidadeMoradia'];
+  const textoLonge = (km) => (!Number.isFinite(km) ? '' : km < 5 ? 'Menos de 5 km' : `Cerca de ${Math.round(km / 5) * 5} km`);
 
   let buscando = null;
   /** Busca páginas até achar pares novos ou acabar (no máximo 20 por vez). */
@@ -436,11 +507,11 @@
         const pagina = await buscarPaginaTinpet(sessao.uid, posicoes, serve);
         if (minha !== vez) return;
         const novos = pagina.filter((p) => !candidatos.some((c) => c.id === p.id))
-          .map(({ id, nome, userId, imageUrl, recorte, nomeCientifico, sexoPet, raca }) => ({ id, nome, userId, imageUrl, recorte, nomeCientifico, sexoPet, raca }));
+          .map((p) => ({ ...Object.fromEntries(CAMPOS.map((k) => [k, p[k]])), longe: textoLonge(distanciaKm(local, p)) }));
         for (let j = novos.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [novos[j], novos[k]] = [novos[k], novos[j]]; }
         candidatos.push(...novos);
         fila.push(...novos.flatMap(paresDe));
-        if (novos.length) break;
+        if (novos.length && daVez().length) break;
       }
       guardar();
     })().finally(() => { if (buscando === promessa) buscando = null; });
@@ -465,7 +536,7 @@
         candidatos = g.pets.filter((p) => !base.bloqueados.has(p.userId) && !base.parentes.has(p.id));
         fila = candidatos.flatMap(paresDe);
       } else busca = iniciarBuscaTinpet(base.meus);
-      if (!fila.length) await buscarMais();
+      if (!daVez().length) await buscarMais();
       if (minha !== vez) return;
       situacao = 'pronto';
     } catch (e) {
@@ -476,7 +547,7 @@
     desenhar();
   }
   $('tentar').addEventListener('click', async () => {
-    if (situacao === 'falhou' && !fila.length) { carregar(); return; }
+    if (situacao === 'falhou' && !daVez().length) { carregar(); return; }
     continuarBusca();
   });
   /** A pilha acabou, mas ainda há páginas: mostra o esqueleto e continua. */
@@ -496,10 +567,11 @@
     $('local').hidden = escolhendo || !(local || vemLocal);
     if (local) $('local-texto').textContent = `${local.rotulo} · ${filtros.distancia >= SEM_LIMITE ? 'sem limite de distância' : `até ${filtros.distancia} km`}`;
     const carregando = !local || situacao === 'carregando';
-    const vazio = !escolhendo && !carregando && !fila.length;
+    const vazio = !escolhendo && !carregando && !daVez().length;
     // Só na abertura: numa busca nova o local continua à mão
     $('local').classList.toggle('esqueleto', carregando && !base);
     $('local').inert = carregando && !base;
+    $('mesa').hidden = escolhendo;
     $('palco').hidden = escolhendo || vazio;
     $('palco').classList.toggle('carregando', carregando);
     $('palco').setAttribute('aria-busy', String(carregando));
@@ -507,6 +579,8 @@
     if (carregando) { $('pilha').replaceChildren(); $('meu').replaceChildren(criar('div', 'foto')); $('meu').removeAttribute('href'); }
     else if (vazio) desenharVazio();
     else if (!escolhendo) desenharPilha();
+    desenharLado();
+    desenharFicha(carregando || vazio || escolhendo ? null : daVez()[0].outro, carregando);
   }
 
   function desenharVazio() {
@@ -516,11 +590,12 @@
     $('vazio-texto').textContent = falhou ? 'Não foi possível carregar os animais. Verifique sua conexão.'
       : semPets ? (base.temPets ? 'Nenhum dos seus pets pode combinar agora. Pets em adoção, falecidos ou sem espécie e sexo preenchidos não aparecem no Tinpet.' : 'Você não possui pets cadastrados. Cadastre um pet para poder fazer combinações.')
         : temMais ? 'Ainda não encontramos um par na sua região.'
+          : meuEscolhido() ? `Nenhum par disponível para ${meuEscolhido().nome} agora. Escolha outro dos seus animais ou mude os filtros.`
           : 'Nenhum animal disponível na sua região. Adicione pets no seu perfil para ter mais chances de combinações.';
     $('tentar').hidden = !falhou && !temMais;
     $('tentar').textContent = falhou ? 'Tentar de novo' : 'Continuar procurando';
     $('vazio-filtro').hidden = falhou || semPets;
-    $('vazio-link').hidden = falhou || temMais;
+    $('vazio-link').hidden = falhou || temMais || Boolean(meuEscolhido());
     const paraPerfil = semPets && base.temPets;
     $('vazio-link').href = paraPerfil ? '/perfil/' : '/perfil/novo/';
     $('vazio-link').textContent = paraPerfil ? 'Ver meus pets' : 'Cadastrar pet';
@@ -570,7 +645,7 @@
 
   let frente = null;
   function desenharPilha() {
-    const [atual, proximo] = fila;
+    const [atual, proximo] = daVez();
     const prontos = [...$('pilha').children];
     // O cartão de trás já está com a foto carregada: só passa para a frente
     frente = prontos.find((c) => c.par === atual) || cartao(atual);
@@ -592,6 +667,147 @@
     $('anuncio').textContent = `${outro.nome}, para combinar com ${meu.nome}`;
   }
 
+  // ── Coluna da esquerda: seus animais e combinações ───────────────────
+  let conversas = null;        // null até a resposta; [] também quando falha
+  let ouvindo = false;
+  function ouvirCombinacoes() {
+    if (ouvindo || !sessao || !telaLado.matches) return;
+    ouvindo = true;
+    ouvirConversas(sessao.uid, (l) => { conversas = l.filter((c) => c.tipo === 'match' && !c.oculta); desenharLado(); },
+      (e) => { console.warn('Combinações', e); conversas ||= []; desenharLado(); });
+  }
+  const esqueleto = (n, classe) => Array.from({ length: n }, () => criar('i', classe));
+  let ladoAtual = '';
+  function desenharLado() {
+    ouvirCombinacoes();
+    const lado = $('lado');
+    const pronto = base && conversas;
+    lado.hidden = Boolean(base && !base.temPets);
+    lado.setAttribute('aria-busy', String(!pronto));
+    if (!telaLado.matches || lado.hidden) return;
+    const combos = pronto ? conversas.filter((c) => !base.bloqueados.has(c.outroId)) : [];
+    const atual = meuEscolhido()?.id || '';
+    // Só refaz quando algo mudou: não perde a rolagem nem o foco a cada resposta
+    const chave = JSON.stringify([!!pronto, atual, pronto && base.meus.map((p) => [p.id, p.nome, p.imageUrl]), combos.map((c) => [c.id, c.iniciada, c.pet, c.meuPet.nome])]);
+    if (chave === ladoAtual) return;
+    ladoAtual = chave;
+    if (!pronto) { lado.replaceChildren(criar('section')); lado.firstChild.append(...esqueleto(1), ...esqueleto(4, 'q')); return; }
+    const focado = lado.contains(document.activeElement) ? document.activeElement.dataset.id : undefined;
+    const secoes = [];
+    if (base.meus.length > 1) {
+      const s = criar('section', 'meus');
+      const ul = criar('ul');
+      const opcao = (id, nome, caixa) => {
+        const b = criar('button');
+        b.type = 'button'; b.dataset.id = id;
+        b.setAttribute('aria-pressed', String(id === atual));
+        b.append(caixa, criar('span', '', nome));
+        b.addEventListener('click', () => escolherMeu(id));
+        const li = criar('li'); li.append(b); ul.append(li);
+      };
+      const todos = criar('div', 'foto');
+      todos.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+      opcao('', 'Todos', todos);
+      for (const p of base.meus) opcao(p.id, p.nome, foto(p));
+      s.append(criar('h2', '', 'Procurar par para'), ul);
+      secoes.push(s);
+    }
+    const s = criar('section');
+    s.append(criar('h2', '', 'Combinações'));
+    if (combos.length) {
+      const ul = criar('ul', 'combos');
+      for (const c of combos.slice(0, 9)) {
+        const a = criar('a', c.iniciada ? '' : 'nova');
+        a.href = `/chat/?match=${encodeURIComponent(c.id)}`;
+        a.dataset.id = 'c' + c.id;
+        a.title = `${c.pet.nome} e ${c.meuPet.nome}`;
+        a.setAttribute('aria-label', `Conversar: ${c.pet.nome} e ${c.meuPet.nome}${c.iniciada ? '' : ' (nova)'}`);
+        a.append(foto(c.pet), criar('span', '', c.pet.nome));
+        const li = criar('li'); li.append(a); ul.append(li);
+      }
+      s.append(ul);
+      if (combos.length > 9) { const a = criar('a', 'mais', 'Ver todas'); a.href = '/chat/'; s.append(a); }
+    } else s.append(criar('p', '', 'Quando um animal curtir o seu de volta, ele aparece aqui. Curta um para começar.'));
+    secoes.push(s);
+    lado.replaceChildren(...secoes);
+    if (focado !== undefined) [...lado.querySelectorAll('[data-id]')].find((e) => e.dataset.id === focado)?.focus();
+  }
+  function escolherMeu(id) {
+    if (ocupado || (meuEscolhido()?.id || '') === id) return;
+    escolhido = id || null;
+    gravar(sessionStorage, 'tinpety_meu', escolhido);
+    if (situacao === 'pronto' && !daVez().length && !acabou()) continuarBusca(); else desenhar();
+  }
+
+  // ── Últimas fotos e informações do pet do cartão ─────────────────────
+  const lembrar = (mapa, chave, buscar) => {
+    if (!mapa.has(chave)) mapa.set(chave, buscar().catch((e) => { mapa.delete(chave); throw e; }));
+    return mapa.get(chave);
+  };
+  const fotosDe = new Map();
+  const especies = new Map();
+  /** As 4 fotos mais novas do álbum, sem repetir a do cartão. */
+  const ultimasFotos = (pet) => lembrar(fotosDe, pet.id, () => buscarFotosPet(pet.id)).then((l) => l.filter((f) => f.url !== pet.imageUrl).slice(0, 4));
+  // Sem a raça o catálogo devolveria uma qualquer da espécie
+  const especieDe = (pet) => (!chaveTexto(pet.raca) ? Promise.resolve(null) : lembrar(especies, `${pet.nomeCientifico}|${pet.raca || ''}`, () => buscarAnimal(pet.nomeCientifico, pet.raca)));
+  let fichaDe = null;
+  function desenharFicha(pet, carregando) {
+    if (!telaMesa.matches) { fichaDe = null; return; }
+    const [fotos, ficha] = [$('fotos-lado'), $('ficha')];
+    if (!pet) {
+      fotos.hidden = ficha.hidden = !carregando;
+      fichaDe = null;
+      fotos.replaceChildren(...(carregando ? Array.from({ length: 4 }, () => criar('div', 'foto espera')) : []));
+      ficha.replaceChildren(...(carregando ? esqueleto(6) : []));
+      return;
+    }
+    const proximo = daVez()[1]?.outro;
+    if (proximo) { ultimasFotos(proximo).catch(() => {}); especieDe(proximo).catch(() => {}); }
+    if (fichaDe === pet.id) return;
+    fichaDe = pet.id;
+    fotos.hidden = ficha.hidden = false;
+    fotos.replaceChildren(...Array.from({ length: 4 }, () => criar('div', 'foto espera')));
+    ultimasFotos(pet).catch((e) => { console.warn('Fotos', e); return []; }).then((l) => {
+      if (fichaDe !== pet.id) return;
+      fotos.hidden = !l.length;
+      fotos.replaceChildren(...l.map((f, i) => {
+        const a = criar('a');
+        a.href = linkPet(pet.id) + '#fotos';
+        a.setAttribute('aria-label', `Ver as fotos de ${pet.nome} (${i + 1} de ${l.length})`);
+        const caixa = criar('div', 'foto');
+        imagem(caixa, { nome: pet.nome, imageUrl: f.url }, (img) => aplicarRecorte(img, f.recorte));
+        a.append(caixa);
+        return a;
+      }));
+    });
+    const dl = criar('dl');
+    const linha = (rotulo, valor, larga) => {
+      const v = String(valor ?? '').trim();
+      if (!v) return;
+      const d = criar('div', larga && 'larga');
+      d.append(criar('dt', '', rotulo), criar('dd', '', v));
+      dl.insertBefore(d, larga ? null : dl.querySelector('.larga'));
+    };
+    linha('Distância', pet.longe);
+    linha('Raça', pet.raca);
+    linha('Sexo', formatarSexo(pet.sexoPet));
+    linha('Idade', idadeEntre(pet.dataNascimento));
+    linha('Peso', formatarPeso(pet.peso));
+    linha('Altura', formatarAltura(pet.altura));
+    linha('Cor', pet.cor);
+    linha('Temperamento', pet.temperamento, true);
+    linha('Mora em', pet.cidadeMoradia, true);
+    const perfil = criar('a', 'mais', 'Ver perfil completo');
+    perfil.href = linkPet(pet.id);
+    ficha.replaceChildren(criar('h2', '', pet.nome), dl, perfil);
+    ficha.scrollTop = 0;
+    especieDe(pet).then((a) => { if (fichaDe === pet.id) linha('Porte da raça', a?.porte); }, (e) => console.warn('Catálogo de animais indisponível', e));
+  }
+  for (const tela of [telaMesa, telaLado]) tela.addEventListener('change', () => {
+    if (ocupado || arraste) return;
+    if (situacao === 'pronto' && !daVez().length && !acabou()) continuarBusca(); else desenhar();
+  });
+
   // ── Curtir e passar ──────────────────────────────────────────────────
   let ocupado = false;
   const semAnimacao = matchMedia('(prefers-reduced-motion: reduce)');
@@ -610,11 +826,12 @@
   function voltarAoCentro() { soltar(); mover(0); }
 
   async function responder(curtiu) {
-    if (ocupado || situacao !== 'pronto' || !fila.length || $('palco').hidden) return;
+    if (ocupado || situacao !== 'pronto' || !daVez().length || $('palco').hidden) return;
     if (navigator.onLine === false) { voltarAoCentro(); toast(MSG.erroRede); return; }
     ocupado = true;
     const minha = vez;
-    const par = fila.shift();
+    const [par] = daVez();
+    fila.splice(fila.indexOf(par), 1);
     base.feitas.add(`${par.meu.id}>${par.outro.id}`);
     guardar();
     gravarResposta(par, curtiu);
@@ -623,9 +840,9 @@
     await new Promise((r) => setTimeout(r, semAnimacao.matches ? 20 : 300));
     ocupado = false;
     if (minha !== vez) return;   // mudou o filtro ou o local no meio da animação
-    if (!fila.length && !acabou()) { continuarBusca(); return; }
+    if (!daVez().length && !acabou()) { continuarBusca(); return; }
     desenhar();
-    if (fila.length < 4 && !acabou()) buscarMais().then(() => { if (minha === vez && !ocupado && !arraste) desenhar(); }, (e) => console.warn('Próxima página', e));
+    if (daVez().length < 4 && !acabou()) buscarMais().then(() => { if (minha === vez && !ocupado && !arraste) desenhar(); }, (e) => console.warn('Próxima página', e));
   }
   async function gravarResposta(par, curtiu) {
     try {

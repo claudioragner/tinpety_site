@@ -128,8 +128,7 @@
     .local.esqueleto::after { left: 268px; }
     .lado { display: flex; flex-direction: column; gap: 28px; flex: none; width: 240px; max-height: var(--alto); margin-right: 28px; overflow-y: auto; }
   }
-  .lado h2, .ficha h2 { font-size: 14px; color: var(--ink); margin-bottom: 10px; overflow-wrap: anywhere; }
-  .ficha h2 { font-size: 18px; margin-bottom: 6px; }
+  .lado h2 { font-size: 14px; color: var(--ink); margin-bottom: 10px; overflow-wrap: anywhere; }
   .lado ul { list-style: none; }
   .lado .foto, .fotos-lado .foto { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .lado .foto img, .fotos-lado .foto img { -webkit-user-drag: none; }
@@ -146,11 +145,19 @@
   .combos .nova .foto::after { content: "Nova"; position: absolute; left: 4px; bottom: 4px; padding: 2px 6px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 600; }
   .lado p { font-size: 14px; line-height: 1.5; color: var(--text); }
   .lado .mais, .ficha .mais { display: inline-block; margin-top: 12px; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--brand); }
-  .ficha dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
-  .ficha dl > .larga { grid-column: 1 / -1; }
-  .ficha dl > div { min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .ficha dt { font-size: 13px; color: #6b6b7b; }
-  .ficha dd { margin-top: 2px; font-size: 15px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+  /* Cartões como os da aba Informações de perfil/pet/ */
+  .ficha { container-type: inline-size; }
+  .secao { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; }
+  .secao h2 { font-size: 14px; color: var(--ink); text-align: center; text-transform: uppercase; margin-bottom: 4px; }
+  .secao h3 { font-size: 14px; font-weight: 600; color: var(--brand); letter-spacing: .04em; margin: 14px 0 6px; }
+  .secao dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 16px; font-size: 14px; line-height: 1.5; }
+  .secao dt { color: #6b6b7b; }
+  .secao dd { color: var(--ink); overflow-wrap: anywhere; }
+  @container (max-width: 300px) {
+    .secao { padding: 14px 16px; }
+    .secao dl { grid-template-columns: 1fr; gap: 0; }
+    .secao dd { margin-bottom: 8px; }
+  }
   .lado i, .ficha i { display: block; height: 14px; border-radius: 7px; margin: 14px 0; }
   .lado i.q { height: 52px; border-radius: 12px; margin: 0 0 8px; }
   .par { display: flex; justify-content: center; gap: 12px; margin: 8px 0 4px; }
@@ -384,7 +391,7 @@
   } from '/conta/conta.js?v=18';
   import { ligarSino } from '/conta/avisos.js?v=2';
   import { comSugestoes } from '/conta/componentes.js?v=3';
-  import { idadeEntre, formatarSexo, formatarPeso, formatarAltura } from '/conta/formatos.js?v=1';
+  import { idadeEntre, formatarSexo, formatarPeso, formatarAltura, secaoHTML } from '/conta/formatos.js?v=2';
   import { buscarCidades, pedirPosicao, distanciaKm } from '/conta/locais.js?v=1';
 
   const $ = (id) => document.getElementById(id);
@@ -493,7 +500,7 @@
   }
 
   // O que o cartão e as informações usam; a posição do pet não é guardada, só a distância aproximada
-  const CAMPOS = ['id', 'nome', 'userId', 'imageUrl', 'recorte', 'nomeCientifico', 'sexoPet', 'raca', 'dataNascimento', 'cor', 'peso', 'altura', 'temperamento', 'cidadeMoradia'];
+  const CAMPOS = ['id', 'nome', 'userId', 'imageUrl', 'recorte', 'nomeCientifico', 'sexoPet', 'raca', 'dataNascimento', 'cor', 'peso', 'altura', 'temperamento', 'alergia', 'doenca', 'vacina', 'cidade', 'cidadeMoradia'];
   const textoLonge = (km) => (!Number.isFinite(km) ? '' : km < 5 ? 'Menos de 5 km' : `Cerca de ${Math.round(km / 5) * 5} km`);
 
   let buscando = null;
@@ -780,28 +787,25 @@
         return a;
       }));
     });
-    const dl = criar('dl');
-    const linha = (rotulo, valor, larga) => {
-      const v = String(valor ?? '').trim();
-      if (!v) return;
-      const d = criar('div', larga && 'larga');
-      d.append(criar('dt', '', rotulo), criar('dd', '', v));
-      dl.insertBefore(d, larga ? null : dl.querySelector('.larga'));
+    // Os títulos e a ordem são os da aba Informações; a raça e o porte sobem para o primeiro cartão
+    const montar = (porte) => {
+      const perfil = criar('a', 'mais', 'Ver perfil completo');
+      perfil.href = linkPet(pet.id);
+      ficha.replaceChildren(...[
+        secaoHTML('Dados do Pet', [
+          ['Informações Básicas', [['Raça', pet.raca], ['Idade', idadeEntre(pet.dataNascimento)], ['Data de Nascimento', pet.dataNascimento], ['Sexo', formatarSexo(pet.sexoPet)]]],
+          ['Características Físicas', [['Peso', formatarPeso(pet.peso)], ['Altura', formatarAltura(pet.altura)], ['Cor', pet.cor], ['Porte da raça', porte]]],
+        ]),
+        secaoHTML('Saúde e Bem-estar', [
+          ['Comportamento', [['Temperamento', pet.temperamento]]],
+          ['Condições de Saúde', [['Alergias', pet.alergia], ['Doenças/Condições', pet.doenca], ['Vacinação', pet.vacina]]],
+        ]),
+        secaoHTML('Localização', [['Endereço', [['Distância', pet.longe], ['Cidade de nascimento', pet.cidade], ['Cidade de moradia', pet.cidadeMoradia]]]]),
+      ].filter(Boolean), perfil);
     };
-    linha('Distância', pet.longe);
-    linha('Raça', pet.raca);
-    linha('Sexo', formatarSexo(pet.sexoPet));
-    linha('Idade', idadeEntre(pet.dataNascimento));
-    linha('Peso', formatarPeso(pet.peso));
-    linha('Altura', formatarAltura(pet.altura));
-    linha('Cor', pet.cor);
-    linha('Temperamento', pet.temperamento, true);
-    linha('Mora em', pet.cidadeMoradia, true);
-    const perfil = criar('a', 'mais', 'Ver perfil completo');
-    perfil.href = linkPet(pet.id);
-    ficha.replaceChildren(criar('h2', '', pet.nome), dl, perfil);
+    montar();
     ficha.scrollTop = 0;
-    especieDe(pet).then((a) => { if (fichaDe === pet.id) linha('Porte da raça', a?.porte); }, (e) => console.warn('Catálogo de animais indisponível', e));
+    especieDe(pet).then((a) => { if (a?.porte && fichaDe === pet.id) montar(a.porte); }, (e) => console.warn('Catálogo de animais indisponível', e));
   }
   for (const tela of [telaMesa, telaLado]) tela.addEventListener('change', () => {
     if (ocupado || arraste) return;

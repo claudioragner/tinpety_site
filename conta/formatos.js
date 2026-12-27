@@ -1,4 +1,4 @@
-/** Textos das informações do pet (PetUtils do app), usados em tinpet/ e perfil/pet/. */
+/** Textos (PetUtils) e cartões (InfoPetFragment) das informações do pet, usados em tinpet/ e perfil/pet/. */
 const vazio = (v) => v === undefined || v === null || String(v).trim() === '';
 function lerData(t) {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((t || '').trim());
@@ -41,4 +41,28 @@ export function formatarAltura(a) {
   if (cm >= 100) return `${num(cm / 100, 2)} m`;
   if (cm >= 1) return `${num(cm, 1)} cm`;
   return `${num(cm * 10, 0)} mm`;
+}
+
+/** Cartão das informações: [título, [[subtítulo, [[rótulo, valor | { texto, href }], ...]], ...]]. Os vazios não aparecem (como no app); sem nenhum campo devolve null. O CSS (.secao) fica em cada página. */
+export function secaoHTML(titulo, subs) {
+  const subsComDados = subs.map(([st, campos]) => [st, campos.filter(([, v]) => v && !vazio(typeof v === 'object' ? v.texto : v))])
+    .filter(([, campos]) => campos.length);
+  if (!subsComDados.length) return null;
+  const sec = document.createElement('section');
+  sec.className = 'secao';
+  const h2 = document.createElement('h2'); h2.textContent = titulo; sec.appendChild(h2);
+  for (const [st, campos] of subsComDados) {
+    const h3 = document.createElement('h3'); h3.textContent = st; sec.appendChild(h3);
+    const dl = document.createElement('dl');
+    for (const [rotulo, valor] of campos) {
+      const dt = document.createElement('dt'); dt.textContent = rotulo;
+      const dd = document.createElement('dd');
+      if (typeof valor === 'object') {
+        const a = document.createElement('a'); a.href = valor.href; a.textContent = valor.texto; dd.appendChild(a);
+      } else dd.textContent = valor;
+      dl.append(dt, dd);
+    }
+    sec.appendChild(dl);
+  }
+  return sec;
 }

@@ -158,6 +158,16 @@
     .secao dl { grid-template-columns: 1fr; gap: 0; }
     .secao dd { margin-bottom: 8px; }
   }
+  /* Árvore resumida: até seis parentes por geração, a completa fica em perfil/pet/ */
+  .arvore { text-align: center; }
+  .arvore h3 { margin: 10px 0 8px; }
+  .arvore ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; list-style: none; }
+  .arvore li a { display: block; width: 64px; font-size: 13px; color: var(--ink); text-decoration: none; border-radius: 12px; }
+  .arvore .foto { width: 64px; height: 64px; font-size: 22px; border-radius: 12px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .arvore .foto img { -webkit-user-drag: none; }
+  .arvore .falecido img { filter: grayscale(1); }
+  .arvore li span { display: block; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .arvore .conector { margin-top: 8px; font-size: 11px; color: var(--brand); }
   .lado i, .ficha i { display: block; height: 14px; border-radius: 7px; margin: 14px 0; }
   .lado i.q { height: 52px; border-radius: 12px; margin: 0 0 8px; }
   .par { display: flex; justify-content: center; gap: 12px; margin: 8px 0 4px; }
@@ -226,11 +236,11 @@
 
   .btn-filtro:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
   .icone:focus-visible, .btn:focus-visible, .local button:focus-visible, .cartao:focus-visible, .meu:focus-visible, .acao:focus-visible, .mais:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-  .meus button:focus-visible, .combos a:focus-visible, .fotos-lado a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 12px; }
+  .meus button:focus-visible, .combos a:focus-visible, .arvore li a:focus-visible, .fotos-lado a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 12px; }
   .fotos-lado a { display: block; }
   @media (hover: hover) {
     .meus button:hover { background: var(--brand-light); }
-    .combos a:hover .foto, .fotos-lado a:hover .foto { filter: brightness(.93); }
+    .combos a:hover .foto, .arvore li a:hover .foto, .fotos-lado a:hover .foto { filter: brightness(.93); }
     .btn-filtro:hover, .icone:hover, .btn.claro:hover, .btn-texto:hover { background: var(--brand-light); }
     .btn:not(.claro):not(.btn-texto):not(:disabled):hover { background: var(--brand-dark); }
     .acao:hover { filter: brightness(.93); }
@@ -387,7 +397,7 @@
   import {
     observarSessao, prepararTinpet, iniciarBuscaTinpet, buscarPaginaTinpet, registrarInteracao, aguardarMatch,
     saoCompativeis, sexoDe, chaveTexto, aplicarRecorte, dialogo, toast, MSG,
-    ouvirConversas, buscarFotosPet, buscarAnimal,
+    ouvirConversas, buscarFotosPet, buscarAnimal, buscarPetsPorIds, buscarFilhosDe, buscarIrmaos,
   } from '/conta/conta.js?v=18';
   import { ligarSino } from '/conta/avisos.js?v=2';
   import { comSugestoes } from '/conta/componentes.js?v=3';
@@ -500,7 +510,7 @@
   }
 
   // O que o cartão e as informações usam; a posição do pet não é guardada, só a distância aproximada
-  const CAMPOS = ['id', 'nome', 'userId', 'imageUrl', 'recorte', 'nomeCientifico', 'sexoPet', 'raca', 'dataNascimento', 'cor', 'peso', 'altura', 'temperamento', 'alergia', 'doenca', 'vacina', 'cidade', 'cidadeMoradia'];
+  const CAMPOS = ['id', 'nome', 'userId', 'imageUrl', 'recorte', 'nomeCientifico', 'sexoPet', 'raca', 'dataNascimento', 'cor', 'peso', 'altura', 'temperamento', 'alergia', 'doenca', 'vacina', 'cidade', 'cidadeMoradia', 'paiId', 'maeId'];
   const textoLonge = (km) => (!Number.isFinite(km) ? '' : km < 5 ? 'Menos de 5 km' : `Cerca de ${Math.round(km / 5) * 5} km`);
 
   let buscando = null;
@@ -757,6 +767,37 @@
   const ultimasFotos = (pet) => lembrar(fotosDe, pet.id, () => buscarFotosPet(pet.id)).then((l) => l.filter((f) => f.url !== pet.imageUrl).slice(0, 4));
   // Sem a raça o catálogo devolveria uma qualquer da espécie
   const especieDe = (pet) => (!chaveTexto(pet.raca) ? Promise.resolve(null) : lembrar(especies, `${pet.nomeCientifico}|${pet.raca || ''}`, () => buscarAnimal(pet.nomeCientifico, pet.raca)));
+  /** Avós, pais, irmãos e filhos, na ordem da aba Árvore Genealógica; só as gerações com alguém. */
+  const arvores = new Map();
+  const parentesDe = (pet) => lembrar(arvores, pet.id, async () => {
+    const [pais, irmaos, filhos] = await Promise.all([
+      buscarPetsPorIds([...new Set([pet.paiId, pet.maeId].filter(Boolean))]), buscarIrmaos(pet.paiId, pet.maeId, pet.id), buscarFilhosDe([pet.id], pet.id),
+    ]);
+    const avos = await buscarPetsPorIds([...new Set(pais.flatMap((p) => [p.paiId, p.maeId]).filter(Boolean))]);
+    return [['Avós', avos], ['Pais', pais], ['Irmãos', irmaos], ['Filhos', filhos]].filter(([, l]) => l.length);
+  });
+  function cartaoArvore(pet, geracoes) {
+    const s = criar('section', 'secao arvore');
+    s.append(criar('h2', '', 'Árvore Genealógica'));
+    geracoes.forEach(([titulo, pets], i) => {
+      if (i) { const c = criar('div', 'conector', '▼'); c.setAttribute('aria-hidden', 'true'); s.append(c); }
+      const ul = criar('ul');
+      for (const p of pets.slice(0, 6)) {
+        const a = criar('a');
+        const caixa = foto(p);
+        caixa.classList.toggle('falecido', p.falecido);
+        a.href = linkPet(p.id);
+        a.title = p.nome;
+        a.append(caixa, criar('span', '', p.nome || `@${p.identificador || ''}`));
+        const li = criar('li'); li.append(a); ul.append(li);
+      }
+      s.append(criar('h3', '', titulo), ul);
+    });
+    const tudo = criar('a', 'mais', 'Ver árvore completa');
+    tudo.href = linkPet(pet.id) + '#arvore';
+    s.append(tudo);
+    return s;
+  }
   let fichaDe = null;
   function desenharFicha(pet, carregando) {
     if (!telaMesa.matches) { fichaDe = null; return; }
@@ -788,7 +829,9 @@
       }));
     });
     // Os títulos e a ordem são os da aba Informações; a distância, a raça e o porte ficam no primeiro cartão
-    const montar = (porte) => {
+    let porte = '';
+    let arvore = null;
+    const montar = () => {
       const perfil = criar('a', 'mais', 'Ver perfil completo');
       perfil.href = linkPet(pet.id);
       ficha.replaceChildren(...[
@@ -801,11 +844,13 @@
           ['Condições de Saúde', [['Alergias', pet.alergia], ['Doenças/Condições', pet.doenca], ['Vacinação', pet.vacina]]],
         ]),
         secaoHTML('Localização', [['Endereço', [['Cidade de nascimento', pet.cidade], ['Cidade de moradia', pet.cidadeMoradia]]]]),
+        arvore,
       ].filter(Boolean), perfil);
     };
     montar();
     ficha.scrollTop = 0;
-    especieDe(pet).then((a) => { if (a?.porte && fichaDe === pet.id) montar(a.porte); }, (e) => console.warn('Catálogo de animais indisponível', e));
+    especieDe(pet).then((a) => { if (a?.porte && fichaDe === pet.id) { porte = a.porte; montar(); } }, (e) => console.warn('Catálogo de animais indisponível', e));
+    parentesDe(pet).then((g) => { if (g.length && fichaDe === pet.id) { arvore = cartaoArvore(pet, g); montar(); } }, (e) => console.warn('Árvore genealógica', e));
   }
   for (const tela of [telaMesa, telaLado]) tela.addEventListener('change', () => {
     if (ocupado || arraste) return;

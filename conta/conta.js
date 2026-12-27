@@ -549,9 +549,11 @@ async function enviarFoto(funcao, jpeg, dados, falha) {
 
 /**
  * Publica uma foto no álbum do pet pela Cloud Function publicarFotoSite, que
- * confere o dono, verifica a imagem com a Gemini e só então grava. O site nunca
- * grava em `fotos` diretamente. `jpeg`: Blob; `recorte`: { x, y, tamanho } em
- * frações. Devolve { publicada: true, fotoId } ou { publicada: false, motivo }.
+ * confere o dono e publica na hora, como no app; a verificação com a Gemini vem
+ * depois, no servidor, e apaga a foto se for reprovada. O site nunca grava em
+ * `fotos` diretamente. `jpeg`: Blob; `recorte`: { x, y, tamanho } em frações.
+ * Devolve { publicada: true, fotoId }; a versão antiga da função, que verificava
+ * antes, também podia devolver { publicada: false, motivo }.
  */
 export const publicarFoto = (petId, jpeg, recorte) => enviarFoto('publicarFotoSite', jpeg, { petId, recorte },
   'Não foi possível enviar a foto. Verifique sua conexão e tente novamente.');
@@ -574,10 +576,10 @@ export async function buscarEspecies() {
 }
 
 /**
- * Cadastra um pet pela Cloud Function criarPetSite, que verifica a foto antes
- * de gravar. `dados`: { petId, nome, animalId, nomeComum, sexo, adocao,
+ * Cadastra um pet pela Cloud Function criarPetSite. Como em publicarFoto, a foto
+ * é verificada depois; reprovada, dá lugar à imagem padrão. `dados`: { petId, nome, animalId, nomeComum, sexo, adocao,
  * latitude, longitude, cidadeMoradia, estado, pais, recorte }. Devolve
- * { criado: true, petId } ou { criado: false, motivo }.
+ * { criado: true, petId } (na versão antiga da função, também { criado: false, motivo }).
  */
 export const criarPet = (dados, jpeg) => enviarFoto('criarPetSite', jpeg, dados,
   'Não foi possível cadastrar o pet. Verifique sua conexão e tente novamente.');

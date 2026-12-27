@@ -60,13 +60,11 @@
   @media (max-width: 359px) { .nav-logo img { width: 38px; object-fit: cover; object-position: left; } }
   /* Filtro no topo, como na barra do app: preenchido quando a busca está restrita */
   .btn-filtro {
-    display: flex; align-items: center; gap: 7px; position: relative; height: 35px; padding: 0 12px; margin-left: auto;
-    background: none; border: 0; border-radius: 10px; cursor: pointer; color: var(--brand); font: inherit; font-size: 14px; font-weight: 500;
+    flex: none; width: 44px; height: 44px; margin-left: auto; border: 0; border-radius: 10px;
+    background: none; color: var(--brand); cursor: pointer; display: flex; align-items: center; justify-content: center;
   }
   .btn-filtro svg { width: 17px; height: 17px; }
   @media (max-width: 560px) { .btn-filtro svg { width: 20px; height: 20px; } }
-  /* Área de toque maior que o botão */
-  .btn-filtro::after { content: ""; position: absolute; inset: -5px 0; }
   .btn-filtro .cheio, .btn-filtro.ativo .vazado { display: none; }
   .btn-filtro.ativo .cheio { display: block; }
 
@@ -176,7 +174,8 @@
   .dlg-botoes .btn { height: 42px; font-size: 14px; }
 
 
-  .btn-filtro:focus-visible, .icone:focus-visible, .btn:focus-visible, .local button:focus-visible, .cartao:focus-visible, .meu:focus-visible, .acao:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .btn-filtro:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  .icone:focus-visible, .btn:focus-visible, .local button:focus-visible, .cartao:focus-visible, .meu:focus-visible, .acao:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   @media (hover: hover) {
     .btn-filtro:hover, .icone:hover, .btn.claro:hover, .btn-texto:hover { background: var(--brand-light); }
     .btn:not(.claro):not(.btn-texto):not(:disabled):hover { background: var(--brand-dark); }
@@ -222,7 +221,6 @@
   @media (max-width: 640px) {
     main { padding: 4px 10px 0; }
     .palco { height: calc(100vh - 174px); height: calc(100dvh - 174px); }
-    .btn-filtro span { display: none; }
   }
 </style>
 </head>
@@ -231,7 +229,7 @@
 <header>
   <div class="container nav">
     <a class="nav-logo" href="/tinpet/"><img src="/logo.svg" alt="Tinpety"/></a>
-    <button type="button" class="btn-filtro" id="btn-filtro" aria-label="Filtro"><svg class="vazado" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1zM11,19.5 L13,21v-7a1,1 0,0 1,0.253 -0.664l7.268,-8.177a1.9,1.9 0,0 0,-1.421 -3.159h-14.2a1.9,1.9 0,0 0,-1.421 3.158l7.269,8.178a1,1 0,0 1,0.252 0.664z"/></svg><svg class="cheio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1z"/></svg><span>Filtro</span></button>
+    <button type="button" class="btn-filtro" id="btn-filtro" aria-label="Filtro" title="Filtro"><svg class="vazado" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1zM11,19.5 L13,21v-7a1,1 0,0 1,0.253 -0.664l7.268,-8.177a1.9,1.9 0,0 0,-1.421 -3.159h-14.2a1.9,1.9 0,0 0,-1.421 3.158l7.269,8.178a1,1 0,0 1,0.252 0.664z"/></svg><svg class="cheio" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m14,24a1,1 0,0 1,-0.6 -0.2l-4,-3a1,1 0,0 1,-0.4 -0.8v-5.62l-7.016,-7.893a3.9,3.9 0,0 1,2.916 -6.487h14.2a3.9,3.9 0,0 1,2.913 6.488l-7.013,7.892v8.62a1,1 0,0 1,-1 1z"/></svg></button>
     <button type="button" class="sino" id="sino" aria-label="Avisos" title="Avisos" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.259,16.2l-2.6,-9.371A9.321,9.321 0,0 0,2.576 7.3L0.565,16.35A3,3 0,0 0,3.493 20L7.1,20a5,5 0,0 0,9.8 0h3.47a3,3 0,0 0,2.89 -3.8ZM12,22a3,3 0,0 1,-2.816 -2h5.632A3,3 0,0 1,12 22ZM21.165,17.605a0.993,0.993 0,0 1,-0.8 0.395L3.493,18a1,1 0,0 1,-0.976 -1.217l2.011,-9.05a7.321,7.321 0,0 1,14.2 -0.372l2.6,9.371A0.993,0.993 0,0 1,21.165 17.605Z"/></svg><b hidden></b></button>
   </div>
 </header>

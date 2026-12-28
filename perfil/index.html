@@ -375,8 +375,9 @@
     const ferramentas = document.getElementById('ferramentas');
     ferramentas.classList.remove('esqueleto');
     ferramentas.inert = false;
-    ferramentas.hidden = pets.length === 0;
-    btnOrdenar.hidden = pets.length < 2;   // com um animal só não há o que ordenar
+    // Com um animal só não há o que buscar nem ordenar; a busca escondida não pode filtrar
+    ferramentas.hidden = pets.length < 2;
+    if (ferramentas.hidden) busca.value = '';
     document.getElementById('vazio').hidden = pets.length !== 0;
 
     const termo = normalizar(busca.value);

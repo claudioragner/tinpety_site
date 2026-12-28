@@ -77,6 +77,8 @@
   .cartao, .cartao img, .meu .foto { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
   .cartao.tras { z-index: 1; transform: scale(.94); pointer-events: none; }
   .cartao.solto { transition: transform .3s ease-out; }
+  /* O cartão em movimento passa por cima do cabeçalho e da barra inferior */
+  .palco.movendo .pilha { z-index: 11; }
   .cartao.solto .tinta { transition: opacity .3s; }
   .cartao img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
   .cartao .tinta { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
@@ -111,6 +113,7 @@
     .mesa { --alto: max(380px, 100vh - 150px); --alto: max(380px, 100dvh - 150px); display: flex; align-items: flex-start; }
     .mesa .painel { flex: 1; }
     .palco { flex: none; width: 460px; margin: 0; position: relative; z-index: 2; }
+    .palco.movendo { z-index: 11; }
     /* Quatro quadrados na altura do cartão (o rodapé tem 92px e há três vãos de 8px) */
     .fotos-lado { display: grid; gap: 8px; flex: none; width: min(160px, (var(--alto) - 92px - 24px) / 4); margin-left: 12px; }
     .fotos-lado .foto { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; }
@@ -948,6 +951,7 @@
   let ocupado = false;
   const semAnimacao = matchMedia('(prefers-reduced-motion: reduce)');
   function mover(x) {
+    if (x) $('palco').classList.add('movendo');
     const p = Math.max(-1, Math.min(1, x / (innerWidth / 2)));
     frente.style.transform = `translateX(${x}px) rotate(${p * 18}deg)`;
     const tinta = frente.querySelector('.tinta');
@@ -959,7 +963,11 @@
   function soltar() {
     $('pilha').querySelectorAll('.cartao').forEach((c) => c.classList.add('solto'));
   }
-  function voltarAoCentro() { soltar(); mover(0); }
+  function voltarAoCentro() {
+    soltar();
+    mover(0);
+    setTimeout(() => { if (!ocupado && !arraste?.ativo) $('palco').classList.remove('movendo'); }, 300);
+  }
 
   async function responder(curtiu) {
     if (ocupado || situacao !== 'pronto' || !daVez().length || $('palco').hidden) return;
@@ -975,6 +983,7 @@
     mover((curtiu ? 1 : -1) * innerWidth * 1.2);
     await new Promise((r) => setTimeout(r, semAnimacao.matches ? 20 : 300));
     ocupado = false;
+    $('palco').classList.remove('movendo');
     if (minha !== vez) return;   // mudou o filtro ou o local no meio da animação
     if (!daVez().length && !acabou()) { continuarBusca(); return; }
     desenhar();

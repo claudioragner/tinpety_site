@@ -219,8 +219,8 @@
     background: var(--brand); font-size: 14px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .combinou .coracao, .combinou .solto { position: absolute; left: 50%; top: calc(50% + var(--l) * .725); width: var(--t); height: var(--t); margin: calc(var(--t) * -.5) 0 0 calc(var(--t) * -.5); pointer-events: none; }
-  .combinou .coracao { --t: calc(var(--l) * .53); z-index: 2; color: #e91e63; animation: combinou-salto .45s cubic-bezier(.3, 1.9, .5, 1) .6s backwards, combinou-pulso .73s ease-out 1.05s 3; }
-  .combinou .solto { z-index: 1; opacity: 0; animation: combinou-solto 1.1s ease-out .6s; }
+  .combinou .coracao { --t: calc(var(--l) * .53); z-index: 2; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; color: #e91e63; animation: combinou-salto .45s cubic-bezier(.3, 1.9, .5, 1) .6s backwards, combinou-pulso .73s ease-out 1.05s 3; }
+  .combinou .solto { z-index: 1; opacity: 0; animation: combinou-solto 1.1s ease-out var(--espera); }
   @keyframes combinou-surge { from { opacity: 0; } }
   @keyframes combinou-texto { from { opacity: 0; transform: translateY(var(--desvio, -24px)); } }
   @keyframes combinou-lado { from { transform: translateX(calc(100vw * var(--lado))) rotate(calc(30deg * var(--lado))); } }
@@ -1083,12 +1083,26 @@
         });
         fotos.append(caixa);
       });
-      const coracao = (classe) => { const c = CORACAO.cloneNode(true); c.setAttribute('class', classe); fotos.append(c); return c; };
-      for (let i = 0; i < 10; i++) {
-        const c = coracao('solto'), angulo = 2 * Math.PI * i / 10, distancia = 110 + 30 * (i % 3);
-        c.style.cssText = `--t: ${14 + 4 * (i % 3)}px; --x: ${Math.cos(angulo) * distancia}px; --y: ${Math.sin(angulo) * distancia}px; color: ${i % 2 ? '#e91e63' : '#fff'}`;
-      }
-      coracao('coracao');
+      const desenho = (classe) => { const c = CORACAO.cloneNode(true); c.setAttribute('class', classe); return c; };
+      const coracao = desenho('coracao');
+      fotos.append(coracao);
+      const soltarCoracoes = (espera) => {
+        if (semAnimacao.matches) return;
+        for (let i = 0; i < 10; i++) {
+          const c = desenho('solto'), angulo = 2 * Math.PI * i / 10, distancia = 110 + 30 * (i % 3);
+          c.style.cssText = `--espera: ${espera}s; --t: ${14 + 4 * (i % 3)}px; --x: ${Math.cos(angulo) * distancia}px; --y: ${Math.sin(angulo) * distancia}px; color: ${i % 2 ? '#e91e63' : '#fff'}`;
+          c.addEventListener('animationend', () => c.remove(), { once: true });
+          fotos.append(c);
+        }
+      };
+      soltarCoracoes(0.6);
+      // Depois da entrada, cada toque no coração recomeça a animação, sem esperar a anterior acabar
+      coracao.addEventListener('animationend', () => coracao.addEventListener('click', () => {
+        soltarCoracoes(0);
+        coracao.style.animation = 'none';
+        coracao.getBoundingClientRect();   // aplica o "none" para a animação recomeçar
+        coracao.style.animation = 'combinou-pulso .73s ease-out -.25s 3';   // pula a espera do primeiro pulso
+      }), { once: true });
 
       const opcoes = criar('div', 'opcoes'), conversar = criar('button', 'btn claro conversar', 'Conversar'), continuar = criar('button', 'btn btn-texto', 'Continuar vendo');
       conversar.type = continuar.type = 'button';

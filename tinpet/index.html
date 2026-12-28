@@ -180,8 +180,66 @@
   .arvore .conector { margin-top: 8px; font-size: 11px; color: var(--brand); }
   .lado i, .ficha i { display: block; height: 14px; border-radius: 7px; margin: 14px 0; }
   .lado i.q { height: 52px; border-radius: 12px; margin: 0 0 8px; }
-  .par { display: flex; justify-content: center; gap: 12px; margin: 8px 0 4px; }
-  .par .foto { width: 96px; height: 96px; }
+
+  /* "Combinou" em tela cheia, como o CombinacaoDialog do app: as fotos entram
+     pelos lados, o coração salta entre elas, solta corações e pulsa */
+  html:has(.combinou[open]) { scrollbar-gutter: auto; overflow: hidden; }
+  .combinou {
+    position: fixed; inset: 0; margin: 0; padding: 28px 24px 16px; border-radius: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    overflow: hidden auto; scrollbar-width: none; color: #fff; text-align: center;
+    background: linear-gradient(135deg, #46008c, #5c26ff 50%, #7a4dff);
+  }
+  .combinou[open] { display: flex; flex-direction: column; align-items: center; animation: combinou-surge .2s; }
+  .combinou::backdrop { background: none; }
+  .combinou .marca { flex: none; height: 36px; filter: brightness(0) invert(1); }
+  .combinou h2 { flex: none; margin: 28px 0 4px; font-size: 40px; line-height: 1.2; }
+  .combinou p { flex: none; margin: 0; max-width: 640px; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .combinou .marca, .combinou h2, .combinou p, .combinou .opcoes { animation: combinou-texto .35s ease-out .15s backwards; }
+  .combinou h2 { animation-delay: .24s; }
+  .combinou p { animation-delay: .33s; }
+  .combinou .opcoes { --desvio: 24px; animation-delay: .42s; flex: none; display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 400px; }
+  .combinou .opcoes .btn { min-height: 48px; background: none; border-color: transparent; color: #fff; }
+  .combinou .opcoes .conversar { min-height: 56px; background: #fff; color: var(--brand); }
+  @media (hover: hover) {
+    .combinou .opcoes .btn:hover { background: rgba(255, 255, 255, .15); }
+    .combinou .opcoes .conversar:hover { background: var(--brand-light); }
+  }
+  .combinou .opcoes .btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  /* A largura das fotos sai do espaço que sobra; metade do coração passa delas */
+  .combinou .area { flex: 1 1 0; min-height: 120px; align-self: stretch; margin: 0 -24px; container-type: size; }
+  .combinou .fotos { --l: min(43cqw, 48cqh, 300px); position: relative; width: 100%; height: 100%; }
+  .combinou .foto {
+    position: absolute; left: 50%; top: 50%; width: var(--l); height: calc(var(--l) * 1.45); margin: calc(var(--l) * -.725) 0 0 calc(var(--l) * -.5);
+    border: 4px solid #fff; border-radius: 16px; background: var(--brand); color: #fff; font-size: 64px; box-shadow: 0 10px 24px rgba(0, 0, 0, .3);
+    transform: translateX(calc(var(--l) * .53 * var(--lado))) rotate(calc(5deg * var(--lado)));
+    animation: combinou-lado .6s cubic-bezier(.25, 1.25, .5, 1) .15s backwards;
+  }
+  .combinou .foto strong {
+    position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); max-width: calc(100% - 28px); padding: 3px 10px; border-radius: 8px;
+    background: var(--brand); font-size: 14px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .combinou .coracao, .combinou .solto { position: absolute; left: 50%; top: calc(50% + var(--l) * .725); width: var(--t); height: var(--t); margin: calc(var(--t) * -.5) 0 0 calc(var(--t) * -.5); pointer-events: none; }
+  .combinou .coracao { --t: calc(var(--l) * .53); z-index: 2; color: #e91e63; animation: combinou-salto .45s cubic-bezier(.3, 1.9, .5, 1) .6s backwards, combinou-pulso .73s ease-out 1.05s 3; }
+  .combinou .solto { z-index: 1; opacity: 0; animation: combinou-solto 1.1s ease-out .6s; }
+  @keyframes combinou-surge { from { opacity: 0; } }
+  @keyframes combinou-texto { from { opacity: 0; transform: translateY(var(--desvio, -24px)); } }
+  @keyframes combinou-lado { from { transform: translateX(calc(100vw * var(--lado))) rotate(calc(30deg * var(--lado))); } }
+  @keyframes combinou-salto { from { transform: scale(0); } }
+  @keyframes combinou-pulso { 0%, 34%, 100% { transform: scale(1); } 64% { transform: scale(1.18); } }
+  @keyframes combinou-solto { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(var(--x), var(--y)); } }
+  @media (max-height: 640px) {
+    .combinou { padding-top: 16px; }
+    .combinou h2 { margin-top: 8px; font-size: 30px; }
+  }
+  @media (max-height: 480px) {
+    .combinou .marca { display: none; }
+    .combinou h2 { margin-top: 0; font-size: 24px; }
+    .combinou p { font-size: 15px; -webkit-line-clamp: 1; }
+    .combinou .foto strong { bottom: 20px; }
+    .combinou .opcoes { flex-direction: row-reverse; max-width: 480px; }
+    .combinou .opcoes .btn { flex: 1; min-height: 44px; padding: 0 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .combinou[open], .combinou * { animation: none !important; } }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 24px; border: 1px solid var(--brand); border-radius: 12px; cursor: pointer; background: var(--brand); color: #fff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; }
   .btn.claro { background: #fff; color: var(--brand); }
@@ -415,7 +473,7 @@
 <script type="module">
   import {
     observarSessao, prepararTinpet, iniciarBuscaTinpet, buscarPaginaTinpet, registrarInteracao, aguardarMatch,
-    saoCompativeis, sexoDe, chaveTexto, aplicarRecorte, dialogo, toast, MSG,
+    saoCompativeis, sexoDe, chaveTexto, aplicarRecorte, toast, MSG,
     ouvirConversas, buscarFotosPet, buscarAnimal, buscarPetsPorIds, buscarFilhosDe, buscarIrmaos,
   } from '/conta/conta.js?v=19';
   import { ligarSino } from '/conta/avisos.js?v=3';
@@ -728,7 +786,7 @@
     });
     return a;
   }
-  window.addEventListener('resize', () => document.querySelectorAll('.cartao').forEach((c) => c.enquadrar?.()));
+  window.addEventListener('resize', () => document.querySelectorAll('.cartao, .combinou .foto').forEach((c) => c.enquadrar?.()));
 
   let frente = null;
   function desenharPilha() {
@@ -1000,13 +1058,56 @@
     }
   }
   let avisos = Promise.resolve();   // um diálogo de cada vez
-  async function avisarMatch(par, matchId) {
-    const fotos = criar('div', 'par');
-    fotos.append(foto(par.meu), foto(par.outro));
-    const r = await dialogo({
-      titulo: 'Combinou', mensagem: `${par.meu.nome} e ${par.outro.nome} se curtiram!!!`, conteudo: fotos,
-      botoes: [{ id: 'depois', texto: 'Continuar' }, { id: 'chat', texto: 'Conversar', principal: true }],
+  const CORACAO = $('curtir').querySelector('svg');
+  /** Tela cheia animada (CombinacaoDialog do app); o CSS cuida do movimento. Devolve 'chat' ou null. */
+  function telaCombinou(par) {
+    return new Promise((resolve) => {
+      const dlg = criar('dialog', 'combinou');
+      dlg.setAttribute('aria-labelledby', 'combinou-titulo');
+      dlg.setAttribute('aria-describedby', 'combinou-texto');
+      const marca = criar('img', 'marca');
+      marca.src = '/logo.svg'; marca.alt = '';
+      const titulo = criar('h2', '', 'Combinou'), texto = criar('p', '', `${par.meu.nome} e ${par.outro.nome} se curtiram!!!`);
+      titulo.id = 'combinou-titulo'; texto.id = 'combinou-texto';
+
+      const area = criar('div', 'area'), fotos = criar('div', 'fotos');
+      area.setAttribute('aria-hidden', 'true');
+      area.append(fotos);
+      [[par.meu, -1], [par.outro, 1]].forEach(([pet, lado]) => {
+        const caixa = criar('div', 'foto');
+        caixa.style.setProperty('--lado', lado);
+        caixa.append(criar('strong', '', pet.nome));
+        imagem(caixa, pet, (img) => {
+          caixa.enquadrar = () => enquadrar(img, pet.recorte);
+          img.addEventListener('load', caixa.enquadrar, { once: true });
+        });
+        fotos.append(caixa);
+      });
+      const coracao = (classe) => { const c = CORACAO.cloneNode(true); c.setAttribute('class', classe); fotos.append(c); return c; };
+      for (let i = 0; i < 10; i++) {
+        const c = coracao('solto'), angulo = 2 * Math.PI * i / 10, distancia = 110 + 30 * (i % 3);
+        c.style.cssText = `--t: ${14 + 4 * (i % 3)}px; --x: ${Math.cos(angulo) * distancia}px; --y: ${Math.sin(angulo) * distancia}px; color: ${i % 2 ? '#e91e63' : '#fff'}`;
+      }
+      coracao('coracao');
+
+      const opcoes = criar('div', 'opcoes'), conversar = criar('button', 'btn claro conversar', 'Conversar'), continuar = criar('button', 'btn btn-texto', 'Continuar vendo');
+      conversar.type = continuar.type = 'button';
+      conversar.addEventListener('click', () => dlg.close('chat'));
+      continuar.addEventListener('click', () => dlg.close());
+      opcoes.append(conversar, continuar);
+      dlg.append(marca, titulo, texto, area, opcoes);
+      dlg.addEventListener('close', () => {
+        const aviso = dlg.querySelector('#toast');   // toast() o põe dentro do diálogo aberto
+        if (aviso) document.body.appendChild(aviso);
+        dlg.remove();
+        resolve(dlg.returnValue || null);
+      });
+      document.body.append(dlg);
+      dlg.showModal();
     });
+  }
+  async function avisarMatch(par, matchId) {
+    const r = await telaCombinou(par);
     if (r === 'chat') location.href = `/chat/?match=${encodeURIComponent(matchId)}`;
   }
   $('curtir').addEventListener('click', () => responder(true));

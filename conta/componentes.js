@@ -1,5 +1,5 @@
 // Componentes usados por mais de uma página da conta: a escolha do
-// enquadramento de uma foto e os campos de texto com sugestões.
+// enquadramento de uma foto, as opções da foto de perfil e os campos de texto com sugestões.
 // Não importa o conta.js: quem usa passa o que for preciso.
 
 // ─── Enquadramento da foto (CropSelectorActivity do app) ─────────────────
@@ -77,18 +77,18 @@ function carregarImagem(url) {
 
 /**
  * Cria a janela de escolha de foto (uma por página) e devolve a função que a
- * abre pedindo um arquivo ({ camera: true } abre a câmera no celular). `aoConfirmar(jpeg, recorte)` recebe o Blob e as
+ * abre pedindo um arquivo ({ camera: 'user' } ou { camera: 'environment' } abre a câmera no celular). `aoConfirmar(jpeg, recorte)` recebe o Blob e as
  * frações { x, y, tamanho }; devolvendo um texto, a foto foi recusada por esse
  * motivo; lançando um Error, a mensagem aparece e dá para tentar de novo.
+ * Ao abrir, os textos e o aoConfirmar podem ser trocados só para aquela vez.
  */
-export function criarEnquadrador({ titulo, textoBotao, textoOcupado, aoConfirmar, aoErro }) {
+export function criarEnquadrador(padrao) {
+  let atual = padrao;
   const estilo = document.createElement('style');
   estilo.textContent = CSS;
   document.head.append(estilo);
   document.body.insertAdjacentHTML('beforeend', HTML);
   const $ = (id) => document.getElementById(id);
-  $('nova-foto-titulo').textContent = titulo;
-  $('foto-enviar').textContent = textoBotao;
 
   // O quadro é guardado em pixels da imagem; o que se grava são frações, como no app.
   const quadro = { x: 0, y: 0, lado: 0 };
@@ -103,7 +103,7 @@ export function criarEnquadrador({ titulo, textoBotao, textoOcupado, aoConfirmar
     const url = URL.createObjectURL(arquivo);
     try { await carregarImagem(url); } catch {
       URL.revokeObjectURL(url);
-      aoErro('Não foi possível abrir esta imagem. Use uma foto JPG, PNG ou WebP.');
+      atual.aoErro('Não foi possível abrir esta imagem. Use uma foto JPG, PNG ou WebP.');
       return;
     }
     if (urlEscolhida) URL.revokeObjectURL(urlEscolhida);
@@ -198,7 +198,7 @@ export function criarEnquadrador({ titulo, textoBotao, textoOcupado, aoConfirmar
     enviando = sim;
     $('nova-foto').classList.toggle('enviando', sim);
     for (const id of ['foto-cancelar', 'foto-trocar', 'foto-enviar']) $(id).disabled = sim;
-    $('foto-enviar').textContent = sim ? textoOcupado : textoBotao;
+    $('foto-enviar').textContent = sim ? atual.textoOcupado : atual.textoBotao;
   }
   function erroEnvio(texto) { $('foto-erro').textContent = texto; $('foto-erro').hidden = false; }
 
@@ -209,7 +209,7 @@ export function criarEnquadrador({ titulo, textoBotao, textoOcupado, aoConfirmar
     let bloqueada = false;
     try {
       const { naturalWidth: w, naturalHeight: h } = $('corte-img');
-      const motivo = await aoConfirmar(await prepararFoto(),
+      const motivo = await atual.aoConfirmar(await prepararFoto(),
         { x: quadro.x / w, y: quadro.y / h, tamanho: quadro.lado / Math.min(w, h) });
       if (motivo) {
         bloqueada = true;
@@ -234,10 +234,62 @@ export function criarEnquadrador({ titulo, textoBotao, textoOcupado, aoConfirmar
   });
   window.addEventListener('beforeunload', (e) => { if (enviando) e.preventDefault(); });
 
-  return ({ camera = false } = {}) => {
-    if (camera) $('arquivo-foto').setAttribute('capture', 'user'); else $('arquivo-foto').removeAttribute('capture');
+  return ({ camera = '', ...troca } = {}) => {
+    atual = { ...padrao, ...troca };
+    $('nova-foto-titulo').textContent = atual.titulo;
+    $('foto-enviar').textContent = atual.textoBotao;
+    if (camera) $('arquivo-foto').setAttribute('capture', camera); else $('arquivo-foto').removeAttribute('capture');
     $('arquivo-foto').click();
   };
+}
+
+// ─── Opções da foto de perfil (ImageHelper.mostrarDialogoEscolhaImagem do app, mais "Visualizar") ───
+const CSS_OPCOES = `
+#opcoes-foto ul { list-style: none; margin: 0 -12px; }
+#opcoes-foto li button {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 12px;
+  border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+#opcoes-foto li svg { flex: none; width: 20px; height: 20px; color: var(--brand); }
+#opcoes-foto li button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+@media (hover: hover) { #opcoes-foto li button:hover { background: var(--brand-light); } }
+`;
+const HTML_OPCOES = `
+<dialog class="dlg" id="opcoes-foto" aria-labelledby="opcoes-foto-titulo">
+  <h2 id="opcoes-foto-titulo">Foto de perfil</h2>
+  <ul>
+    <li id="item-ver"><button type="button" id="foto-ver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M1,12C3.5,7 7.5,4.5 12,4.5S20.5,7 23,12C20.5,17 16.5,19.5 12,19.5S3.5,17 1,12Z"/><circle cx="12" cy="12" r="3.5"/></svg>Visualizar</button></li>
+    <li id="item-camera"><button type="button" id="foto-camera"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,4h-0.508L16.308,1.168A3.023,3.023 0,0 0,13.932 0H10.068A3.023,3.023 0,0 0,7.692 1.168L5.508,4H5A5.006,5.006 0,0 0,0 9V19a5.006,5.006 0,0 0,5 5H19a5.006,5.006 0,0 0,5 -5V9A5.006,5.006 0,0 0,19 4ZM9.276,2.39A1.006,1.006 0,0 1,10.068 2h3.864a1.008,1.008 0,0 1,0.792 0.39L15.966,4H8.034ZM22,19a3,3 0,0 1,-3 3H5a3,3 0,0 1,-3 -3V9A3,3 0,0 1,5 6H19a3,3 0,0 1,3 3Z"/><path d="M12,8a6,6 0,1 0,6 6A6.006,6.006 0,0 0,12 8ZM12,18a4,4 0,1 1,4 -4A4,4 0,0 1,12 18Z"/></svg>Câmera</button></li>
+    <li><button type="button" id="foto-galeria"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,0H5A5.006,5.006 0,0 0,0 5V19a5.006,5.006 0,0 0,5 5H19a5.006,5.006 0,0 0,5 -5V5A5.006,5.006 0,0 0,19 0ZM5,2H19a3,3 0,0 1,3 3V19a2.951,2.951 0,0 1,-0.3 1.285l-9.163,-9.163a5,5 0,0 0,-7.072 0L2,14.586V5A3,3 0,0 1,5 2ZM5,22a3,3 0,0 1,-3 -3V17.414l4.878,-4.878a3,3 0,0 1,4.244 0L20.285,21.7A2.951,2.951 0,0 1,19 22Z"/><path d="M16,10.5A3.5,3.5 0,1 0,12.5 7,3.5 3.5,0 0,0 16,10.5ZM16,5.5A1.5,1.5 0,1 1,14.5 7,1.5 1.5,0 0,1 16,5.5Z"/></svg>Galeria</button></li>
+  </ul>
+  <div class="dlg-botoes"><button type="button" class="btn btn-texto" id="opcoes-foto-cancelar">Cancelar</button></div>
+</dialog>
+`;
+/**
+ * Cria a janela "Foto de perfil" e devolve a função que a abre. `escolher` é a função do
+ * criarEnquadrador; "Visualizar" só aparece se `temFoto()`; `camera`: 'user' (de selfie) ou 'environment' (traseira). Usa o .dlg e o .btn da página.
+ */
+export function criarOpcoesFoto({ temFoto, aoVer, escolher, camera = 'user' }) {
+  const estilo = document.createElement('style');
+  estilo.textContent = CSS_OPCOES;
+  document.head.append(estilo);
+  document.body.insertAdjacentHTML('beforeend', HTML_OPCOES);
+  const $ = (id) => document.getElementById(id);
+  const janela = $('opcoes-foto');
+  // No computador o navegador ignora o pedido de câmera e abriria os arquivos
+  const comCamera = matchMedia('(pointer: coarse)').matches;
+  $('item-camera').hidden = !comCamera;
+  if (!comCamera) $('foto-galeria').lastChild.data = 'Escolher foto';
+  const opcao = (id, fazer) => $(id).addEventListener('click', () => { janela.close(); fazer?.(); });
+  opcao('opcoes-foto-cancelar');
+  opcao('foto-ver', aoVer);
+  opcao('foto-camera', () => escolher({ camera }));
+  opcao('foto-galeria', () => escolher());
+  janela.addEventListener('click', (e) => {   // clique fora fecha
+    const r = janela.getBoundingClientRect();
+    if (e.target === janela && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) janela.close();
+  });
+  return () => { $('item-ver').hidden = !temFoto(); janela.showModal(); };
 }
 
 // ─── Campo com sugestões ─────────────────────────────────────────────────

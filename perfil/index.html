@@ -183,15 +183,7 @@
   .dlg-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
   .dlg-botoes .btn { height: 42px; font-size: 14px; }
 
-  /* Foto do usuário: opções e foto inteira */
-  #opcoes-foto ul { list-style: none; margin: 0 -12px; }
-  #opcoes-foto li button {
-    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 12px;
-    border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
-  }
-  #opcoes-foto li svg { flex: none; width: 20px; height: 20px; color: var(--brand); }
-  #opcoes-foto li button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-  @media (hover: hover) { #opcoes-foto li button:hover { background: var(--brand-light); } }
+  /* Foto do usuário inteira (as opções vêm do componentes.js) */
   .foto-inteira { position: fixed; inset: 0; margin: 0; border: 0; padding: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: rgba(0, 0, 0, .94); }
   .foto-inteira::backdrop { background: none; }
   .foto-inteira img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -336,16 +328,6 @@
   </ul>
 </nav>
 
-<!-- Opções da foto do usuário (ImageHelper.mostrarDialogoEscolhaImagem do app, mais "Visualizar") -->
-<dialog class="dlg" id="opcoes-foto" aria-labelledby="opcoes-foto-titulo">
-  <h2 id="opcoes-foto-titulo">Foto de perfil</h2>
-  <ul>
-    <li id="item-ver"><button type="button" id="foto-ver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M1,12C3.5,7 7.5,4.5 12,4.5S20.5,7 23,12C20.5,17 16.5,19.5 12,19.5S3.5,17 1,12Z"/><circle cx="12" cy="12" r="3.5"/></svg>Visualizar</button></li>
-    <li id="item-camera"><button type="button" id="foto-camera"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,4h-0.508L16.308,1.168A3.023,3.023 0,0 0,13.932 0H10.068A3.023,3.023 0,0 0,7.692 1.168L5.508,4H5A5.006,5.006 0,0 0,0 9V19a5.006,5.006 0,0 0,5 5H19a5.006,5.006 0,0 0,5 -5V9A5.006,5.006 0,0 0,19 4ZM9.276,2.39A1.006,1.006 0,0 1,10.068 2h3.864a1.008,1.008 0,0 1,0.792 0.39L15.966,4H8.034ZM22,19a3,3 0,0 1,-3 3H5a3,3 0,0 1,-3 -3V9A3,3 0,0 1,5 6H19a3,3 0,0 1,3 3Z"/><path d="M12,8a6,6 0,1 0,6 6A6.006,6.006 0,0 0,12 8ZM12,18a4,4 0,1 1,4 -4A4,4 0,0 1,12 18Z"/></svg>Câmera</button></li>
-    <li><button type="button" id="foto-galeria"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,0H5A5.006,5.006 0,0 0,0 5V19a5.006,5.006 0,0 0,5 5H19a5.006,5.006 0,0 0,5 -5V5A5.006,5.006 0,0 0,19 0ZM5,2H19a3,3 0,0 1,3 3V19a2.951,2.951 0,0 1,-0.3 1.285l-9.163,-9.163a5,5 0,0 0,-7.072 0L2,14.586V5A3,3 0,0 1,5 2ZM5,22a3,3 0,0 1,-3 -3V17.414l4.878,-4.878a3,3 0,0 1,4.244 0L20.285,21.7A2.951,2.951 0,0 1,19 22Z"/><path d="M16,10.5A3.5,3.5 0,1 0,12.5 7,3.5 3.5,0 0,0 16,10.5ZM16,5.5A1.5,1.5 0,1 1,14.5 7,1.5 1.5,0 0,1 16,5.5Z"/></svg>Galeria</button></li>
-  </ul>
-  <div class="dlg-botoes"><button type="button" class="btn btn-texto" id="opcoes-foto-cancelar">Cancelar</button></div>
-</dialog>
 <dialog class="foto-inteira" id="foto-inteira" aria-label="Foto de perfil">
   <img id="foto-inteira-img" alt="Sua foto de perfil" referrerpolicy="no-referrer" draggable="false"/>
   <button type="button" id="foto-inteira-fechar" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4,4L20,20M20,4L4,20"/></svg></button>
@@ -370,9 +352,9 @@
   import {
     observarSessao, ouvirPerfil, ouvirPets, aplicarRecorte, normalizar, toast, MSG,
     dialogo, ouvirTransferencias, responderTransferencia, trocarFotoUsuario,
-  } from '/conta/conta.js?v=20';
-  import { ligarSino } from '/conta/avisos.js?v=4';
-  import { criarEnquadrador } from '/conta/componentes.js?v=4';
+  } from '/conta/conta.js?v=21';
+  import { ligarSino } from '/conta/avisos.js?v=5';
+  import { criarEnquadrador, criarOpcoesFoto } from '/conta/componentes.js?v=5';
   import { pedirPosicao } from '/conta/locais.js?v=1';
 
   const grade = document.getElementById('grade');
@@ -607,29 +589,16 @@
     },
     aoErro: (texto) => toast(texto),
   });
-  // No computador o navegador ignora o pedido de câmera e abriria os arquivos
-  const comCamera = matchMedia('(pointer: coarse)').matches;
-  $('item-camera').hidden = !comCamera;
-  if (!comCamera) $('foto-galeria').lastChild.data = 'Escolher foto';
-  $('tutor-foto').addEventListener('click', () => {
-    $('item-ver').hidden = !$('tutor-foto').querySelector('img');
-    $('opcoes-foto').showModal();
-  });
-  const opcaoFoto = (id, fazer) => $(id).addEventListener('click', () => { $('opcoes-foto').close(); fazer?.(); });
-  opcaoFoto('opcoes-foto-cancelar');
-  opcaoFoto('foto-camera', () => escolherFoto({ camera: true }));
-  opcaoFoto('foto-galeria', () => escolherFoto());
-  opcaoFoto('foto-ver', () => {
-    const url = $('tutor-foto').querySelector('img')?.src;
-    if (!url) return;
-    // A foto que vem da conta Google tem 96 px: pede uma maior
-    $('foto-inteira-img').src = /^https:\/\/[^/]+\.googleusercontent\.com\//.test(url) ? url.replace(/=s\d+(-c)?$/, '=s1024$1') : url;
-    $('foto-inteira').showModal();
-  });
-  $('opcoes-foto').addEventListener('click', (e) => {   // clique fora fecha
-    const r = $('opcoes-foto').getBoundingClientRect();
-    if (e.target === $('opcoes-foto') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $('opcoes-foto').close();
-  });
+  $('tutor-foto').addEventListener('click', criarOpcoesFoto({
+    escolher: escolherFoto,
+    temFoto: () => Boolean($('tutor-foto').querySelector('img')),
+    aoVer: () => {
+      const url = $('tutor-foto').querySelector('img').src;
+      // A foto que vem da conta Google tem 96 px: pede uma maior
+      $('foto-inteira-img').src = /^https:\/\/[^/]+\.googleusercontent\.com\//.test(url) ? url.replace(/=s\d+(-c)?$/, '=s1024$1') : url;
+      $('foto-inteira').showModal();
+    },
+  }));
   $('foto-inteira').addEventListener('click', () => $('foto-inteira').close());
   $('foto-inteira').addEventListener('close', () => $('foto-inteira-img').removeAttribute('src'));
 

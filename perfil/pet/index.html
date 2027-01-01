@@ -90,6 +90,10 @@
   .falecido img { filter: grayscale(1); }
   /* Mesma medida da foto do usuário em perfil/ */
   .cabecalho .foto-quadrada { width: 88px; height: 88px; font-size: 34px; border-radius: 16px; }
+  #pet-foto { border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+  #pet-foto:disabled { cursor: default; }
+  #pet-foto:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  @media (hover: hover) { #pet-foto:not(:disabled):hover { filter: brightness(.93); } }
   .cabecalho-info { flex: 1; min-width: 0; }
   .cabecalho-info h1 { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
   .cabecalho-info .arroba { font-size: 14px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
@@ -343,7 +347,7 @@
 
   <div id="conteudo" inert>
     <section class="cabecalho">
-      <div class="foto-quadrada" id="pet-foto" aria-hidden="true"></div>
+      <button type="button" class="foto-quadrada" id="pet-foto" aria-label="Foto de perfil" title="Foto de perfil" disabled></button>
       <div class="cabecalho-info">
         <h1 id="pet-nome" class="esqueleto">&nbsp;</h1>
         <p class="arroba esqueleto" id="pet-arroba">&nbsp;</p>
@@ -445,11 +449,11 @@
 <script type="module">
   import {
     observarSessao, ouvirPet, buscarFotosPet, buscarAnimal, buscarPerdido, buscarPetsPorIds,
-    buscarFilhosDe, buscarIrmaos, aplicarRecorte, publicarFoto, excluirPet, toast, MSG,
+    buscarFilhosDe, buscarIrmaos, aplicarRecorte, publicarFoto, trocarFotoPet, excluirPet, toast, MSG,
     dialogo, erroCampo, limparErroAoDigitar, emailValido, temTransferenciaPendente, buscarUsuarioPorEmail, pedirTransferencia,
-  } from '/conta/conta.js?v=20';
+  } from '/conta/conta.js?v=21';
   import { idadeEntre, formatarSexo, formatarPeso, formatarAltura, secaoHTML } from '/conta/formatos.js?v=2';
-  import { criarEnquadrador } from '/conta/componentes.js?v=4';
+  import { criarEnquadrador, criarOpcoesFoto } from '/conta/componentes.js?v=5';
 
   const petId = new URLSearchParams(location.search).get('id') || '';
   const $ = (id) => document.getElementById(id);
@@ -474,7 +478,7 @@
       img.loading = 'lazy';
       img.referrerPolicy = 'no-referrer';
       img.src = url;
-      img.addEventListener('error', () => { caixa.textContent = inicial; }, { once: true });
+      img.addEventListener('error', () => img.replaceWith(inicial), { once: true });
       aplicarRecorte(img, recorte);
       caixa.appendChild(img);
     } else {
@@ -511,7 +515,7 @@
     if (origem.origin !== location.origin || /^\/(entrar|cadastro)\//.test(origem.pathname)) return;
     e.preventDefault(); history.back();
   });
-  $('menu-foto').addEventListener('click', criarEnquadrador({
+  const escolherFoto = criarEnquadrador({
     titulo: 'Nova Foto', textoBotao: 'Publicar foto', textoOcupado: 'Enviando…', aoErro: toast,
     aoConfirmar: async (jpeg, recorte) => {
       const r = await publicarFoto(petId, jpeg, recorte);
@@ -523,7 +527,25 @@
         abrirAba('fotos');
       });
     },
-  }));
+  });
+  $('menu-foto').addEventListener('click', () => escolherFoto());
+  // Foto de perfil: o dono vê as opções; os outros abrem a foto (PerfilPetActivity.imgfotoperfilpet)
+  const verFotoPerfil = () => abrirFoto(0, [{ url: pet.imageUrl }]);
+  const opcoesFotoPerfil = criarOpcoesFoto({
+    temFoto: () => Boolean($('pet-foto').querySelector('img')),
+    aoVer: verFotoPerfil,
+    camera: 'environment',   // a traseira: a foto é do animal
+    escolher: (como) => escolherFoto({
+      ...como, titulo: 'Foto de perfil', textoBotao: 'Salvar foto', textoOcupado: 'Salvando...',
+      aoConfirmar: async (jpeg, recorte) => {
+        await trocarFotoPet(petId, jpeg, recorte);   // a tela muda pelo ouvirPet
+        setTimeout(() => toast('Foto de perfil atualizada!', 'sucesso'));
+      },
+    }),
+  });
+  $('pet-foto').addEventListener('click', () => {
+    if (pet.userId === sessao.uid) opcoesFotoPerfil(); else verFotoPerfil();
+  });
   $('menu-editar').addEventListener('click', () => { location.href = `/perfil/pet/editar/?id=${encodeURIComponent(petId)}`; });
   $('menu-arvore').addEventListener('click', () => abrirAba('arvore'));
   // Transferir Animal (PerfilPetActivity.abrirTransferirAnimal e TransferirAnimalFragment)
@@ -805,20 +827,21 @@
     copiaFoto = null;
   }
   let pedidoFoto = 0;
+  let vistas = [];   // as fotos abertas no visualizador: as do álbum ou só a de perfil
   async function mostrarFoto(i) {
-    fotoAtual = (i + fotos.length) % fotos.length;
-    const pedido = ++pedidoFoto;   // ignora respostas de fotos já trocadas
-    const { url } = fotos[fotoAtual];
+    fotoAtual = (i + vistas.length) % vistas.length;
+    const pedido = ++pedidoFoto;   // ignora respostas de vistas já trocadas
+    const { url } = vistas[fotoAtual];
     const canvas = $('foto-grande'), simples = $('foto-simples');
-    const descricao = `Foto ${fotoAtual + 1} de ${pet.nome}`;
+    const descricao = vistas[fotoAtual].id ? `Foto ${fotoAtual + 1} de ${pet.nome}` : `Foto de perfil de ${pet.nome}`;
     canvas.hidden = simples.hidden = true;
     limparCopia();
     $('compartilhar-foto').disabled = true;   // até a cópia ficar pronta
     canvas.setAttribute('aria-label', descricao);
     simples.alt = descricao;
     canvas.style.filter = simples.style.filter = pet.falecido ? 'grayscale(1)' : '';
-    $('contador').textContent = `${fotoAtual + 1} / ${fotos.length}`;
-    $('foto-anterior').hidden = $('foto-proxima').hidden = fotos.length < 2;
+    $('contador').textContent = vistas[fotoAtual].id ? `${fotoAtual + 1} / ${vistas.length}` : '';
+    $('foto-anterior').hidden = $('foto-proxima').hidden = vistas.length < 2;
     try {
       const img = await carregarParaMarca(url);
       if (pedido !== pedidoFoto) return;
@@ -843,12 +866,13 @@
       if (pedido === pedidoFoto) $('compartilhar-foto').disabled = false;
     }
   }
-  function abrirFoto(i) { mostrarFoto(i); $('visualizador').showModal(); }
+  function abrirFoto(i, lista = fotos) { vistas = lista; mostrarFoto(i); $('visualizador').showModal(); }
   $('fechar-foto').addEventListener('click', () => $('visualizador').close());
   // Compartilhar a foto aberta (CompartilharFoto do app, com o mesmo texto): a imagem
   // e o link; onde o navegador não envia imagens, só o texto, e sem essa opção, copia
   $('compartilhar-foto').addEventListener('click', async () => {
-    const texto = `Confira esta foto no Tinpety! 🐾\ntinpety.com/foto/${fotos[fotoAtual].id}`;
+    const { id } = vistas[fotoAtual];   // a de perfil não tem página própria: vai o link do pet
+    const texto = `Confira esta foto no Tinpety! 🐾\ntinpety.com/${id ? `foto/${id}` : `pet/${petId}`}`;
     if (navigator.share) {
       const dados = { title: `Foto de ${pet.nome || 'um pet'} — Tinpety`, text: texto };
       const files = copiaFoto && [new File([copiaFoto], 'tinpety_foto.jpg', { type: 'image/jpeg' })];
@@ -868,6 +892,7 @@
     if (pressionouFundo && e.target.classList.contains('palco')) $('visualizador').close();
   });
   $('visualizador').addEventListener('keydown', (e) => {
+    if (vistas.length < 2) return;
     if (e.key === 'ArrowLeft') mostrarFoto(fotoAtual - 1);
     if (e.key === 'ArrowRight') mostrarFoto(fotoAtual + 1);
   });
@@ -877,7 +902,7 @@
   $('visualizador').addEventListener('touchend', (e) => {
     if (toqueX === null) return;
     const dx = e.changedTouches[0].clientX - toqueX; toqueX = null;
-    if (Math.abs(dx) > 50 && fotos.length > 1) mostrarFoto(fotoAtual + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 50 && vistas.length > 1) mostrarFoto(fotoAtual + (dx < 0 ? 1 : -1));
   });
 
   // ── Aba Informações (InfoPetFragment) ─────────────────────────────────
@@ -1022,7 +1047,7 @@
     const nova = fotoQuadrada(pet.imageUrl, pet.recorte, pet.nome, pet.falecido);
     caixa.className = nova.className;
     caixa.replaceChildren(...nova.childNodes);
-    if (!pet.imageUrl) caixa.textContent = nova.textContent;
+    caixa.disabled = pet.userId !== sessao.uid && !pet.imageUrl;
     document.querySelectorAll('#conteudo > .esqueleto, .cabecalho .esqueleto').forEach((e) => e.classList.remove('esqueleto'));
     $('conteudo').inert = false;
   }

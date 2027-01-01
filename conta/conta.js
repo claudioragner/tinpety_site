@@ -437,31 +437,60 @@ export function ouvirPerfil(uid, cb, aoErro) {
   }, aoErro);
 }
 
+/** Envia um JPEG ao Storage. Sempre com um nome novo: as regras não deixam substituir um arquivo. */
+async function enviarAoStorage(caminho, jpeg) {
+  if (navigator.onLine === false) throw new Error('sem conexão');
+  // O SDK do Storage só é baixado por quem troca uma foto de perfil
+  const { getStorage, connectStorageEmulator, ref, uploadBytes, getDownloadURL, deleteObject } =
+    await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js');
+  const storage = getStorage(auth.app);
+  if (emulador && !storage.emulado) { connectStorageEmulator(storage, '127.0.0.1', 9199); storage.emulado = true; }
+  storage.maxUploadRetryTime = storage.maxOperationRetryTime = 30000;   // o padrão insiste por minutos
+  const arquivo = ref(storage, caminho);
+  await uploadBytes(arquivo, jpeg, { contentType: 'image/jpeg' });
+  return { url: await getDownloadURL(arquivo), apagar: (outro) => deleteObject(ref(storage, outro)) };
+}
+function erroFotoPerfil(e) {
+  console.error(e);
+  return new Error('Erro ao atualizar foto de perfil. Verifique sua conexão e tente de novo.');
+}
+
 /**
- * Troca a foto do usuário (PetImageRepository.atualizarFotoPerfilUsuario): envia ao
- * Storage com um nome novo, porque as regras não deixam substituir um arquivo, e
- * grava os mesmos campos do app. `jpeg`: Blob; `recorte`: { x, y, tamanho }.
+ * Troca a foto do usuário com os mesmos campos do app
+ * (PetImageRepository.atualizarFotoPerfilUsuario). `jpeg`: Blob; `recorte`: { x, y, tamanho }.
  */
 export async function trocarFotoUsuario(uid, jpeg, recorte) {
   try {
-    if (navigator.onLine === false) throw new Error('sem conexão');
-    // O SDK do Storage só é baixado por quem troca a foto
-    const { getStorage, connectStorageEmulator, ref, uploadBytes, getDownloadURL } =
-      await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js');
-    const storage = getStorage(auth.app);
-    if (emulador && !storage.emulado) { connectStorageEmulator(storage, '127.0.0.1', 9199); storage.emulado = true; }
-    storage.maxUploadRetryTime = storage.maxOperationRetryTime = 30000;   // o padrão insiste por minutos
-    const arquivo = ref(storage, `imagens/fotoperfilusuario/${crypto.randomUUID()}`);
-    await uploadBytes(arquivo, jpeg, { contentType: 'image/jpeg' });
-    const fotoPerfil = await getDownloadURL(arquivo);
+    const { url } = await enviarAoStorage(`imagens/fotoperfilusuario/${crypto.randomUUID()}`, jpeg);
     // Transação: sem conexão falha na hora, em vez de ficar na fila
     await comPrazo(() => runTransaction(db, async (t) => {
-      t.update(doc(db, 'usuarios', uid), { fotoPerfil, cropX: recorte.x, cropY: recorte.y, cropSize: recorte.tamanho });
+      t.update(doc(db, 'usuarios', uid), { fotoPerfil: url, cropX: recorte.x, cropY: recorte.y, cropSize: recorte.tamanho });
     }));
-  } catch (e) {
-    console.error(e);
-    throw new Error('Erro ao atualizar foto de perfil. Verifique sua conexão e tente de novo.');
-  }
+  } catch (e) { throw erroFotoPerfil(e); }
+}
+
+/**
+ * Troca a foto de perfil de um pet (PetImageRepository.atualizarFotoPerfilPet). Vai ao
+ * ar na hora; o gatilho pedirVerificacaoPet percebe a troca e a manda verificar.
+ */
+export async function trocarFotoPet(petId, jpeg, recorte) {
+  const pasta = `imagens/fotoperfilpet/${petId}/`;
+  try {
+    const { url, apagar } = await enviarAoStorage(`${pasta}${crypto.randomUUID()}.jpg`, jpeg);
+    const ref = doc(db, 'pets', petId);
+    const antiga = await comPrazo(() => runTransaction(db, async (t) => {
+      const anterior = (await t.get(ref)).get('imageUrl');
+      t.update(ref, {
+        imageUrl: url, cropX: recorte.x, cropY: recorte.y, cropSize: recorte.tamanho,
+        fotoReprovada: deleteField(),   // a marca era da foto anterior
+      });
+      return anterior;
+    }));
+    // Da foto anterior só sai o que está na pasta do pet: a do álbum continua em uso, e
+    // a do cadastro é apagada pela função limparFotoPerfilAntiga. Falha é ignorada.
+    const caminho = decodeURIComponent(/\/o\/([^?]+)/.exec(antiga || '')?.[1] || '');
+    if (caminho.startsWith(pasta)) apagar(caminho).catch((e) => console.warn('Foto anterior não apagada', e));
+  } catch (e) { throw erroFotoPerfil(e); }
 }
 
 /**

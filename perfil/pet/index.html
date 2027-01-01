@@ -278,7 +278,7 @@
   .foto-quadrada, .visualizador, a:has(img) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
   /* Aviso rápido (equivalente ao Snackbar) */
-  /* "Nova Foto" flutuante (btn_nova_foto_pet do app), igual ao botão de perfil/; some após 5 s sem uso */
+  /* "Nova Foto" e "Editar Informações" flutuantes (btn_nova_foto_pet e btnEditarDados do app), iguais ao botão de perfil/; somem após 5 s sem uso */
   .flutuante {
     position: fixed; right: max(20px, calc((100% - 1280px) / 2 + 20px)); bottom: 20px; z-index: 9;
     display: flex; align-items: center; justify-content: center; width: 56px; height: 56px;
@@ -393,6 +393,7 @@
 </main>
 
 <button type="button" class="flutuante" id="foto-flutuante" aria-label="Nova Foto" title="Nova Foto" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m16,7c0,1.105 -0.895,2 -2,2s-2,-0.895 -2,-2 0.895,-2 2,-2 2,0.895 2,2ZM22.5,18h-1.5v-1.5c0,-0.828 -0.671,-1.5 -1.5,-1.5s-1.5,0.672 -1.5,1.5v1.5h-1.5c-0.829,0 -1.5,0.672 -1.5,1.5s0.671,1.5 1.5,1.5h1.5v1.5c0,0.828 0.671,1.5 1.5,1.5s1.5,-0.672 1.5,-1.5v-1.5h1.5c0.829,0 1.5,-0.672 1.5,-1.5s-0.671,-1.5 -1.5,-1.5ZM16,15l-4.923,-4.923c-1.423,-1.423 -3.731,-1.423 -5.154,0l-2.923,2.923v-7.5c0,-1.379 1.122,-2.5 2.5,-2.5h10c1.378,0 2.5,1.121 2.5,2.5v6c0,0.828 0.671,1.5 1.5,1.5s1.5,-0.672 1.5,-1.5v-6c0,-3.032 -2.467,-5.5 -5.5,-5.5L5.5,0C2.467,0 0,2.468 0,5.5v10c0,3.032 2.467,5.5 5.5,5.5h6c0.829,0 1.5,-0.672 1.5,-1.5v-0.5c0,-1.657 1.343,-3 3,-3v-1Z"/></svg></button>
+<button type="button" class="flutuante" id="editar-flutuante" aria-label="Editar Informações" title="Editar Informações" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18,19v4.7a4.968,4.968 0,0 0,1.879 -1.164l2.656,-2.658A4.954,4.954 0,0 0,23.7 18H19A1,1 0,0 0,18 19Z"/><path d="M7.172,13.828A4,4 0,0 0,6 16.657V18H7.343a4,4 0,0 0,2.829 -1.172L21.5,5.5a2.121,2.121 0,0 0,-3 -3Z"/><path d="M24,4.952a4.087,4.087 0,0 1,-1.08 1.962L11.586,18.243A5.961,5.961 0,0 1,7.343 20H6a2,2 0,0 1,-2 -2V16.657a5.957,5.957 0,0 1,1.758 -4.242L17.086,1.086A4.078,4.078 0,0 1,19.037 0c-0.013,0 -0.024,0 -0.037,0H5A5.006,5.006 0,0 0,0 5V19a5.006,5.006 0,0 0,5 5H16V19a3,3 0,0 1,3 -3h5V5C24,4.984 24,4.969 24,4.952Z"/></svg></button>
 
 <dialog class="visualizador" id="visualizador" aria-label="Foto ampliada">
   <div class="palco">
@@ -511,20 +512,25 @@
     document.querySelector('.nav').classList.toggle('visitante', !dono);
     mostrarFlutuante();
   }
-  // Botão flutuante da aba Fotos (FotosPetFragment.inicializarSistemaOcultarBotao): some
-  // após 5 s sem uso e volta ao mexer na página; com o álbum vazio, fica sempre
+  // Botões flutuantes das abas Fotos e Informações (inicializarSistemaOcultarBotao, nos dois
+  // fragmentos do app): somem após 5 s sem uso e voltam ao mexer na página; com o álbum
+  // vazio, o de fotos fica sempre
+  const FLUTUANTES = { fotos: 'foto-flutuante', info: 'editar-flutuante' };
   let relogioFlutuante;
   function mostrarFlutuante() {
-    const botao = $('foto-flutuante');
     clearTimeout(relogioFlutuante);
-    botao.hidden = !(sessao && pet?.userId === sessao.uid && !$('painel-fotos').hidden);
-    botao.classList.remove('sumiu');
-    if (botao.hidden || !fotos.length) return;
-    relogioFlutuante = setTimeout(() => {
-      // Com o mouse ou o foco do teclado nele, espera
-      if (botao.matches(':focus-visible') || (matchMedia('(hover: hover)').matches && botao.matches(':hover'))) mostrarFlutuante();
-      else botao.classList.add('sumiu');
-    }, 5000);
+    const dono = Boolean(sessao && pet?.userId === sessao.uid);
+    for (const [aba, id] of Object.entries(FLUTUANTES)) {
+      const botao = $(id);
+      botao.hidden = !dono || $('painel-' + aba).hidden;
+      botao.classList.remove('sumiu');
+      if (botao.hidden || (aba === 'fotos' && !fotos.length)) continue;
+      relogioFlutuante = setTimeout(() => {   // só um aparece por vez
+        // Com o mouse ou o foco do teclado nele, espera
+        if (botao.matches(':focus-visible') || (matchMedia('(hover: hover)').matches && botao.matches(':hover'))) mostrarFlutuante();
+        else botao.classList.add('sumiu');
+      }, 5000);
+    }
   }
   for (const evento of ['pointerdown', 'pointermove', 'touchmove', 'scroll', 'keydown']) {
     addEventListener(evento, mostrarFlutuante, { passive: true });
@@ -579,7 +585,7 @@
   $('pet-foto').addEventListener('click', () => {
     if (pet.userId === sessao.uid) opcoesFotoPerfil(); else verFotoPerfil();
   });
-  $('menu-editar').addEventListener('click', () => { location.href = `/perfil/pet/editar/?id=${encodeURIComponent(petId)}`; });
+  for (const id of ['menu-editar', 'editar-flutuante']) $(id).addEventListener('click', () => { location.href = `/perfil/pet/editar/?id=${encodeURIComponent(petId)}`; });
   $('menu-arvore').addEventListener('click', () => abrirAba('arvore'));
   // Transferir Animal (PerfilPetActivity.abrirTransferirAnimal e TransferirAnimalFragment)
   const janelaTransferir = $('transferir');

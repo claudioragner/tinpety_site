@@ -278,6 +278,17 @@
   .foto-quadrada, .visualizador, a:has(img) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
   /* Aviso rápido (equivalente ao Snackbar) */
+  /* "Nova Foto" flutuante (btn_nova_foto_pet do app), igual ao botão de perfil/; some após 5 s sem uso */
+  .flutuante {
+    position: fixed; right: max(20px, calc((100% - 1280px) / 2 + 20px)); bottom: 20px; z-index: 9;
+    display: flex; align-items: center; justify-content: center; width: 56px; height: 56px;
+    border: 0; padding: 0; cursor: pointer; background: var(--brand); color: #fff; border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(26, 26, 46, .35); transition: opacity .2s, transform .2s;
+  }
+  .flutuante.sumiu { opacity: 0; transform: scale(.6); visibility: hidden; transition: opacity .2s, transform .2s, visibility 0s .2s; }
+  @media (hover: hover) { .flutuante:hover { background: var(--brand-dark); } }
+  .flutuante:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .flutuante svg { width: 24px; height: 24px; }
   .toast {
     position: fixed; left: 50%; bottom: 24px; z-index: 100;
     transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
@@ -300,6 +311,7 @@
   }
   /* Celular: 3 colunas de fotos, como no app */
   @media (max-width: 560px) {
+    .toast { bottom: 88px; } /* acima do botão flutuante */
     main.pet-pagina { padding: 20px 12px 40px; }
     .cabecalho { gap: 14px; flex-wrap: wrap; }
     .cabecalho .foto-quadrada { width: 72px; height: 72px; font-size: 28px; border-radius: 12px; }
@@ -379,6 +391,8 @@
     <section role="tabpanel" id="painel-arvore" aria-labelledby="aba-arvore" hidden></section>
   </div>
 </main>
+
+<button type="button" class="flutuante" id="foto-flutuante" aria-label="Nova Foto" title="Nova Foto" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m16,7c0,1.105 -0.895,2 -2,2s-2,-0.895 -2,-2 0.895,-2 2,-2 2,0.895 2,2ZM22.5,18h-1.5v-1.5c0,-0.828 -0.671,-1.5 -1.5,-1.5s-1.5,0.672 -1.5,1.5v1.5h-1.5c-0.829,0 -1.5,0.672 -1.5,1.5s0.671,1.5 1.5,1.5h1.5v1.5c0,0.828 0.671,1.5 1.5,1.5s1.5,-0.672 1.5,-1.5v-1.5h1.5c0.829,0 1.5,-0.672 1.5,-1.5s-0.671,-1.5 -1.5,-1.5ZM16,15l-4.923,-4.923c-1.423,-1.423 -3.731,-1.423 -5.154,0l-2.923,2.923v-7.5c0,-1.379 1.122,-2.5 2.5,-2.5h10c1.378,0 2.5,1.121 2.5,2.5v6c0,0.828 0.671,1.5 1.5,1.5s1.5,-0.672 1.5,-1.5v-6c0,-3.032 -2.467,-5.5 -5.5,-5.5L5.5,0C2.467,0 0,2.468 0,5.5v10c0,3.032 2.467,5.5 5.5,5.5h6c0.829,0 1.5,-0.672 1.5,-1.5v-0.5c0,-1.657 1.343,-3 3,-3v-1Z"/></svg></button>
 
 <dialog class="visualizador" id="visualizador" aria-label="Foto ampliada">
   <div class="palco">
@@ -495,6 +509,25 @@
     document.querySelectorAll('.nav-links [data-visitante]').forEach((li) => { li.hidden = dono; });
     $('btn-compartilhar').hidden = !pet;
     document.querySelector('.nav').classList.toggle('visitante', !dono);
+    mostrarFlutuante();
+  }
+  // Botão flutuante da aba Fotos (FotosPetFragment.inicializarSistemaOcultarBotao): some
+  // após 5 s sem uso e volta ao mexer na página; com o álbum vazio, fica sempre
+  let relogioFlutuante;
+  function mostrarFlutuante() {
+    const botao = $('foto-flutuante');
+    clearTimeout(relogioFlutuante);
+    botao.hidden = !(sessao && pet?.userId === sessao.uid && !$('painel-fotos').hidden);
+    botao.classList.remove('sumiu');
+    if (botao.hidden || !fotos.length) return;
+    relogioFlutuante = setTimeout(() => {
+      // Com o mouse ou o foco do teclado nele, espera
+      if (botao.matches(':focus-visible') || (matchMedia('(hover: hover)').matches && botao.matches(':hover'))) mostrarFlutuante();
+      else botao.classList.add('sumiu');
+    }, 5000);
+  }
+  for (const evento of ['pointerdown', 'pointermove', 'touchmove', 'scroll', 'keydown']) {
+    addEventListener(evento, mostrarFlutuante, { passive: true });
   }
   // Nova Foto (FotosPetFragment.mostrarDialogoEscolhaImagem)
   // Celular: as opções abrem em um menu
@@ -528,7 +561,7 @@
       });
     },
   });
-  $('menu-foto').addEventListener('click', () => escolherFoto());
+  for (const id of ['menu-foto', 'foto-flutuante']) $(id).addEventListener('click', () => escolherFoto());
   // Foto de perfil: o dono vê as opções; os outros abrem a foto (PerfilPetActivity.imgfotoperfilpet)
   const verFotoPerfil = () => abrirFoto(0, [{ url: pet.imageUrl }]);
   const opcoesFotoPerfil = criarOpcoesFoto({
@@ -712,6 +745,7 @@
     }
     if (atualizarEndereco) history.replaceState(null, '', `${location.pathname}${location.search}#${nome}`);
     if (pet && !carregado[nome]) { carregado[nome] = true; ABAS[nome](); }
+    mostrarFlutuante();
   }
   for (const k of Object.keys(ABAS)) $('aba-' + k).addEventListener('click', () => abrirAba(k));
   // Setas do teclado entre as abas
@@ -749,7 +783,8 @@
     try {
       fotos = await buscarFotosPet(petId);
     } catch (e) { falhaNo(painel, e); return; }
-    if (!fotos.length) { vazioNo(painel, 'Nenhuma foto adicionada ainda.'); return; }
+    mostrarFlutuante();   // começa a contar com as fotos na tela
+    if (!fotos.length) { vazioNo(painel, pet.userId === sessao.uid ? 'Adicione a primeira foto do seu pet tocando no botão abaixo' : 'Este pet ainda não tem fotos'); return; }
     const ul = document.createElement('ul');
     ul.className = 'grade-fotos';
     fotos.forEach((f, i) => {

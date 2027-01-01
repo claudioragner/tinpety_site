@@ -77,7 +77,7 @@ function carregarImagem(url) {
 
 /**
  * Cria a janela de escolha de foto (uma por página) e devolve a função que a
- * abre pedindo um arquivo. `aoConfirmar(jpeg, recorte)` recebe o Blob e as
+ * abre pedindo um arquivo ({ camera: true } abre a câmera no celular). `aoConfirmar(jpeg, recorte)` recebe o Blob e as
  * frações { x, y, tamanho }; devolvendo um texto, a foto foi recusada por esse
  * motivo; lançando um Error, a mensagem aparece e dá para tentar de novo.
  */
@@ -234,7 +234,10 @@ export function criarEnquadrador({ titulo, textoBotao, textoOcupado, aoConfirmar
   });
   window.addEventListener('beforeunload', (e) => { if (enviando) e.preventDefault(); });
 
-  return () => $('arquivo-foto').click();
+  return ({ camera = false } = {}) => {
+    if (camera) $('arquivo-foto').setAttribute('capture', 'user'); else $('arquivo-foto').removeAttribute('capture');
+    $('arquivo-foto').click();
+  };
 }
 
 // ─── Campo com sugestões ─────────────────────────────────────────────────

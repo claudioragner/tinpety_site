@@ -438,6 +438,33 @@ export function ouvirPerfil(uid, cb, aoErro) {
 }
 
 /**
+ * Troca a foto do usuário (PetImageRepository.atualizarFotoPerfilUsuario): envia ao
+ * Storage com um nome novo, porque as regras não deixam substituir um arquivo, e
+ * grava os mesmos campos do app. `jpeg`: Blob; `recorte`: { x, y, tamanho }.
+ */
+export async function trocarFotoUsuario(uid, jpeg, recorte) {
+  try {
+    if (navigator.onLine === false) throw new Error('sem conexão');
+    // O SDK do Storage só é baixado por quem troca a foto
+    const { getStorage, connectStorageEmulator, ref, uploadBytes, getDownloadURL } =
+      await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js');
+    const storage = getStorage(auth.app);
+    if (emulador && !storage.emulado) { connectStorageEmulator(storage, '127.0.0.1', 9199); storage.emulado = true; }
+    storage.maxUploadRetryTime = storage.maxOperationRetryTime = 30000;   // o padrão insiste por minutos
+    const arquivo = ref(storage, `imagens/fotoperfilusuario/${crypto.randomUUID()}`);
+    await uploadBytes(arquivo, jpeg, { contentType: 'image/jpeg' });
+    const fotoPerfil = await getDownloadURL(arquivo);
+    // Transação: sem conexão falha na hora, em vez de ficar na fila
+    await comPrazo(() => runTransaction(db, async (t) => {
+      t.update(doc(db, 'usuarios', uid), { fotoPerfil, cropX: recorte.x, cropY: recorte.y, cropSize: recorte.tamanho });
+    }));
+  } catch (e) {
+    console.error(e);
+    throw new Error('Erro ao atualizar foto de perfil. Verifique sua conexão e tente de novo.');
+  }
+}
+
+/**
  * Escuta os pets do usuário em tempo real (pets onde userId == uid).
  * Pets sem foto principal (imageUrl) ficam de fora, como no app, menos os que a
  * perderam na verificação (fotoReprovada): sem isso, sumiriam para o próprio dono.
